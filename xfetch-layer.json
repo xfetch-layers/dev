@@ -1,0 +1,17 @@
+{
+  "manifest_version": 1,
+  "name": "dev",
+  "version": "0.1.0",
+  "description": "Developer workflow toolkit for xfetch",
+  "kind": "layer",
+  "runtime": "native",
+  "entry": "run",
+  "sdk_version": "0.3.3",
+  "min_xfetch_version": "1.0.5",
+  "limits": {
+    "timeout_ms": 30000,
+    "memory_mb": 64,
+    "output_kb": 128,
+    "host_call_kb": 64
+  }
+}

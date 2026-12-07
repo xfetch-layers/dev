@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: xfetch-cli/api
+          ref: dev
+          path: api-src
+      - name: Place API as sibling
+        run: |
+          mkdir -p ../api
+          cp -a api-src/. ../api/
+      - name: Patch local API
+        run: |
+          mkdir -p .cargo
+          printf '[patch.crates-io]\nxfetch-layer-api = { path = "../api/crates/layer-api" }\n' > .cargo/config.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: bash scripts/ci.sh
