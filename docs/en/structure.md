@@ -52,6 +52,9 @@ dev/
     ├── main.rs
     └── features/
         ├── mod.rs
+        ├── feature.rs
+        ├── layer.rs
+        ├── registry.rs
         ├── git/
         │   └── mod.rs
         ├── project/
@@ -71,15 +74,20 @@ dev/
 
 ### `src/main.rs`
 
-Owns the layer protocol:
-
-- reads `LayerRequest` from stdin;
-- handles `command`, `describe`, `pre_fetch` and `post_render`;
-- dispatches `xfetch dev <feature>`;
-- owns the top-level `xfetch dev --help`;
-- writes one `LayerResponse` to stdout.
+The entry point only calls `features::run()`. It contains no protocol,
+argument parsing or feature logic.
 
 ### `src/features/`
+
+`src/features/mod.rs` is the single layer export. The `declare_features!` macro
+declares the feature modules and builds the registry from one list.
+
+- `feature.rs` defines the internal `Feature` trait: `name`, `summary`, `run`
+  and `describe`.
+- `layer.rs` reads `LayerRequest`, handles `command`, `describe`,
+  `pre_fetch` and `post_render`, dispatches features, owns the top-level help
+  and writes one `LayerResponse`.
+- `registry.rs` resolves a feature by name.
 
 Each feature is a folder with its own module and tests:
 
@@ -96,10 +104,10 @@ Current features:
 
 | Module | Command | Purpose |
 | --- | --- | --- |
-| `git.rs` | `xfetch dev git` | Repository, branch, commit, status and upstream |
-| `project.rs` | `xfetch dev project` | Markers, languages and package managers |
-| `tools.rs` | `xfetch dev tools` | Installed tool versions |
-| `review.rs` | `xfetch dev review doc` | Validate documents |
+| `git/` | `xfetch dev git` | Repository, branch, commit, status and upstream |
+| `project/` | `xfetch dev project` | Markers, languages and package managers |
+| `tools/` | `xfetch dev tools` | Installed tool versions |
+| `review/` | `xfetch dev review doc` | Validate documents |
 
 ## Layer manifest
 
@@ -166,17 +174,17 @@ python3 scripts/generate_catalog.py --check
 
 ## Adding a feature
 
-1. Create `src/features/<name>/mod.rs`.
-2. Export it from `src/features/mod.rs`.
-3. Add a dispatch arm in `src/main.rs`.
-4. Add a `LayerCommand` entry in `describe`.
-5. Add a line to the top-level help.
-6. Document it in `README.md` and this file.
-7. Add tests.
-8. Run `bash scripts/ci.sh`.
+1. Create `src/features/<name>/mod.rs` with its `Feature` implementation and
+   `static FEATURE`.
+2. Add `<name>` to `declare_features!` in `src/features/mod.rs`.
+3. Add its feature README and link it from `README.md` and this file.
+4. Add tests.
+5. Run `bash scripts/ci.sh`.
 
-Do not add a new catalog entry and do not split the feature into another
-repository unless it stops being a developer feature.
+Do not edit `src/main.rs`, `src/features/layer.rs` or
+`src/features/registry.rs` for a normal command feature. Do not add a new
+catalog entry and do not split the feature into another repository unless it
+stops being a developer feature.
 
 ## Feature contracts
 

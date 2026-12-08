@@ -2,6 +2,9 @@ use std::process::Command;
 
 use serde_json::{Map, Value};
 
+use xfetch_layer_api::LayerCommand;
+
+use super::feature::Feature;
 use super::{FeatureResult, to_json};
 
 const USAGE: &str = "xfetch dev tools [--json]";
@@ -23,7 +26,7 @@ const TOOLS: &[(&str, &[&str])] = &[
     ("cmake", &["--version"]),
 ];
 
-pub fn run(args: &[String]) -> Result<FeatureResult, String> {
+fn execute(args: &[String]) -> Result<FeatureResult, String> {
     let mut json_output = false;
     for arg in args {
         match arg.as_str() {
@@ -42,6 +45,31 @@ pub fn run(args: &[String]) -> Result<FeatureResult, String> {
     Ok(FeatureResult::ok(output))
 }
 
+pub(crate) struct ToolsFeature;
+
+pub(crate) static FEATURE: ToolsFeature = ToolsFeature;
+
+impl Feature for ToolsFeature {
+    fn name(&self) -> &'static str {
+        "tools"
+    }
+
+    fn summary(&self) -> &'static str {
+        "Installed tool versions"
+    }
+
+    fn run(&self, args: &[String], _cwd: Option<&str>) -> Result<FeatureResult, String> {
+        execute(args)
+    }
+
+    fn describe(&self) -> LayerCommand {
+        LayerCommand {
+            name: "dev tools".to_string(),
+            description: "Show installed tool versions".to_string(),
+            usage: "xfetch dev tools [--json]".to_string(),
+        }
+    }
+}
 fn help() -> String {
     format!(
         "Usage: {USAGE}\n\nShow installed tool versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n"

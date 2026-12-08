@@ -1,7 +1,8 @@
-pub mod git;
-pub mod project;
-pub mod review;
-pub mod tools;
+mod feature;
+mod layer;
+mod registry;
+
+use feature::Feature;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FeatureResult {
@@ -28,3 +29,14 @@ impl FeatureResult {
 pub fn to_json(value: &serde_json::Value) -> Result<String, String> {
     serde_json::to_string_pretty(value).map_err(|err| err.to_string())
 }
+
+macro_rules! declare_features {
+    ($($feature:ident),* $(,)?) => {
+        $(mod $feature;)*
+        static FEATURES: &[&dyn Feature] = &[$(&$feature::FEATURE),*];
+    };
+}
+
+declare_features!(git, project, tools, review);
+
+pub(crate) use layer::run;
