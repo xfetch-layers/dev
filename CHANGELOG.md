@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 08-12-2026
+
+### Changed
+
+- Reworked the layer internals around a feature registry. `src/main.rs` now
+  only calls `features::run()`; `src/features/layer.rs` owns protocol
+  handling, dispatch, help and `describe`; each feature implements the shared
+  `Feature` trait. Adding a feature now requires a new folder plus one entry
+  in `declare_features!` in `src/features/mod.rs`. The XFetch Layers API is
+  unchanged.
+- Slimmed the root README and moved detailed structure and usage guidance to
+  `docs/` and per-feature README files.
+
+## 07-12-2026
 
 ### Added
 

@@ -3,11 +3,14 @@ use std::process::Command;
 
 use serde_json::{Value, json};
 
+use xfetch_layer_api::LayerCommand;
+
+use super::feature::Feature;
 use super::{FeatureResult, to_json};
 
 const USAGE: &str = "xfetch dev git [--json|--short]";
 
-pub fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     let mut json_output = false;
     let mut short = false;
     for arg in args {
@@ -30,6 +33,31 @@ pub fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     Ok(FeatureResult::ok(output))
 }
 
+pub(crate) struct GitFeature;
+
+pub(crate) static FEATURE: GitFeature = GitFeature;
+
+impl Feature for GitFeature {
+    fn name(&self) -> &'static str {
+        "git"
+    }
+
+    fn summary(&self) -> &'static str {
+        "Repository branch, commit, status and upstream"
+    }
+
+    fn run(&self, args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+        execute(args, cwd)
+    }
+
+    fn describe(&self) -> LayerCommand {
+        LayerCommand {
+            name: "dev git".to_string(),
+            description: "Show repository context".to_string(),
+            usage: "xfetch dev git [--json|--short]".to_string(),
+        }
+    }
+}
 fn help() -> String {
     format!(
         "Usage: {USAGE}\n\nShow git repository context for the current project.\n\nOptions:\n  --json    Print a JSON object\n  --short   Print a one-line summary\n  -h, --help\n"

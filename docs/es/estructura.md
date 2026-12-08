@@ -52,6 +52,9 @@ dev/
     ├── main.rs
     └── features/
         ├── mod.rs
+        ├── feature.rs
+        ├── layer.rs
+        ├── registry.rs
         ├── git/
         │   └── mod.rs
         ├── project/
@@ -71,15 +74,21 @@ dev/
 
 ### `src/main.rs`
 
-Es dueño del protocolo de capa:
-
-- lee `LayerRequest` de stdin;
-- gestiona `command`, `describe`, `pre_fetch` y `post_render`;
-- despacha `xfetch dev <feature>`;
-- es dueño del `xfetch dev --help` superior;
-- escribe un `LayerResponse` por stdout.
+El punto de entrada solo llama a `features::run()`. No contiene protocolo,
+parseo de argumentos ni lógica de features.
 
 ### `src/features/`
+
+`src/features/mod.rs` es la única exportación de la capa. El macro
+`declare_features!` declara los módulos de features y construye el registro
+desde una sola lista.
+
+- `feature.rs` define el trait interno `Feature`: `name`, `summary`, `run` y
+  `describe`.
+- `layer.rs` lee `LayerRequest`, gestiona `command`, `describe`, `pre_fetch`
+  y `post_render`, despacha las features, es dueño del help superior y escribe
+  un `LayerResponse`.
+- `registry.rs` resuelve una feature por nombre.
 
 Cada feature es una carpeta con su módulo y sus tests:
 
@@ -96,10 +105,10 @@ Features actuales:
 
 | Módulo | Comando | Propósito |
 | --- | --- | --- |
-| `git.rs` | `xfetch dev git` | Repositorio, rama, commit, estado y upstream |
-| `project.rs` | `xfetch dev project` | Marcadores, lenguajes y package managers |
-| `tools.rs` | `xfetch dev tools` | Versiones de herramientas instaladas |
-| `review.rs` | `xfetch dev review doc` | Validar documentos |
+| `git/` | `xfetch dev git` | Repositorio, rama, commit, estado y upstream |
+| `project/` | `xfetch dev project` | Marcadores, lenguajes y package managers |
+| `tools/` | `xfetch dev tools` | Versiones de herramientas instaladas |
+| `review/` | `xfetch dev review doc` | Validar documentos |
 
 ## Manifiesto de la capa
 
@@ -167,17 +176,17 @@ python3 scripts/generate_catalog.py --check
 
 ## Añadir una feature
 
-1. Crear `src/features/<name>/mod.rs`.
-2. Exportarlo desde `src/features/mod.rs`.
-3. Añadir una rama de dispatch en `src/main.rs`.
-4. Añadir una entrada `LayerCommand` en `describe`.
-5. Añadir una línea al help superior.
-6. Documentarlo en `README.md` y en este fichero.
-7. Añadir tests.
-8. Ejecutar `bash scripts/ci.sh`.
+1. Crear `src/features/<name>/mod.rs` con su implementación de `Feature` y su
+   `static FEATURE`.
+2. Añadir `<name>` a `declare_features!` en `src/features/mod.rs`.
+3. Añadir su README de feature y enlazarlo desde `README.md` y este fichero.
+4. Añadir tests.
+5. Ejecutar `bash scripts/ci.sh`.
 
-No añadas una entrada de catálogo nueva ni separes la feature a otro
-repositorio salvo que deje de ser una feature de desarrollo.
+No edites `src/main.rs`, `src/features/layer.rs` ni
+`src/features/registry.rs` para una feature de comando normal. No añadas una
+entrada de catálogo nueva ni separes la feature a otro repositorio salvo que
+deje de ser una feature de desarrollo.
 
 ## Contrato de features
 
