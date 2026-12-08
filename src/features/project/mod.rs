@@ -2,6 +2,9 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use xfetch_layer_api::LayerCommand;
+
+use super::feature::Feature;
 use super::{FeatureResult, to_json};
 
 const USAGE: &str = "xfetch dev project [--json]";
@@ -58,7 +61,7 @@ const PROJECT_MARKERS: &[&str] = &[
     "compose.yaml",
 ];
 
-pub fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     let mut json_output = false;
     for arg in args {
         match arg.as_str() {
@@ -78,6 +81,31 @@ pub fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     Ok(FeatureResult::ok(output))
 }
 
+pub(crate) struct ProjectFeature;
+
+pub(crate) static FEATURE: ProjectFeature = ProjectFeature;
+
+impl Feature for ProjectFeature {
+    fn name(&self) -> &'static str {
+        "project"
+    }
+
+    fn summary(&self) -> &'static str {
+        "Project markers, languages and package managers"
+    }
+
+    fn run(&self, args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+        execute(args, cwd)
+    }
+
+    fn describe(&self) -> LayerCommand {
+        LayerCommand {
+            name: "dev project".to_string(),
+            description: "Show project markers, languages and package managers".to_string(),
+            usage: "xfetch dev project [--json]".to_string(),
+        }
+    }
+}
 fn help() -> String {
     format!(
         "Usage: {USAGE}\n\nShow project markers, languages and package managers.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n"
