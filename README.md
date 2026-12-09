@@ -3,10 +3,7 @@
 [![CI](https://github.com/xfetch-layers/dev/actions/workflows/ci.yml/badge.svg?branch=dev&event=push)](https://github.com/xfetch-layers/dev/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
 
-One installable developer toolkit for xfetch.
-
-This repository is a single layer. Install it once and use its features through
-`xfetch dev <feature>` subcommands.
+Developer workflow toolkit for xfetch, packaged as one installable layer.
 
 ```bash
 xfetch layer install dev
@@ -32,15 +29,9 @@ xfetch dev git --help
 xfetch dev review doc --help
 ```
 
-## Related documents
+## Documentation
 
 - [Documentation index](docs/README.md)
 - [Layer structure (English)](docs/en/structure.md)
 - [Estructura de la capa (Español)](docs/es/estructura.md)
-- [git feature](src/features/git/README.md)
-- [project feature](src/features/project/README.md)
-- [tools feature](src/features/tools/README.md)
-- [review feature](src/features/review/README.md)
-
-The structure documents cover the repository layout, adding a feature, the
-feature contract, catalog generation, local validation and releases.
+- Feature references: [git](src/features/git/README.md), [project](src/features/project/README.md), [tools](src/features/tools/README.md), [review](src/features/review/README.md)
