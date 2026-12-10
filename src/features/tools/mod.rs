@@ -1,49 +1,14 @@
-use std::process::Command;
-
-use serde_json::{Map, Value};
+mod env;
+pub(crate) mod versions;
 
 use xfetch_layer_api::LayerCommand;
 
+use crate::features::FeatureResult;
+use crate::features::to_json;
+
 use super::feature::Feature;
-use super::{FeatureResult, to_json};
 
-const USAGE: &str = "xfetch dev tools [--json]";
-
-const TOOLS: &[(&str, &[&str])] = &[
-    ("rustc", &["--version"]),
-    ("cargo", &["--version"]),
-    ("git", &["--version"]),
-    ("node", &["--version"]),
-    ("npm", &["--version"]),
-    ("pnpm", &["--version"]),
-    ("yarn", &["--version"]),
-    ("python3", &["--version"]),
-    ("pip3", &["--version"]),
-    ("go", &["version"]),
-    ("java", &["-version"]),
-    ("docker", &["--version"]),
-    ("make", &["--version"]),
-    ("cmake", &["--version"]),
-];
-
-fn execute(args: &[String]) -> Result<FeatureResult, String> {
-    let mut json_output = false;
-    for arg in args {
-        match arg.as_str() {
-            "--json" => json_output = true,
-            "-h" | "--help" => return Ok(FeatureResult::ok(help())),
-            other => return Err(format!("unknown argument '{other}'\n\n{}", help())),
-        }
-    }
-
-    let tools = collect();
-    let output = if json_output {
-        to_json(&json(&tools))?
-    } else {
-        text(&tools)
-    };
-    Ok(FeatureResult::ok(output))
-}
+const USAGE: &str = "xfetch dev tools [versions|env|toolchain]";
 
 pub(crate) struct ToolsFeature;
 
@@ -55,64 +20,67 @@ impl Feature for ToolsFeature {
     }
 
     fn summary(&self) -> &'static str {
-        "Installed tool versions"
+        "Installed tool and toolchain versions"
     }
 
-    fn run(&self, args: &[String], _cwd: Option<&str>) -> Result<FeatureResult, String> {
-        execute(args)
+    fn run(&self, args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+        execute(args, cwd)
     }
 
     fn describe(&self) -> LayerCommand {
         LayerCommand {
             name: "dev tools".to_string(),
-            description: "Show installed tool versions".to_string(),
-            usage: "xfetch dev tools [--json]".to_string(),
+            description: "Installed tool and toolchain versions".to_string(),
+            usage: USAGE.to_string(),
         }
     }
 }
+
+fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    let Some(first) = args.first() else {
+        return versions_command(&[]);
+    };
+    if matches!(first.as_str(), "-h" | "--help" | "help") {
+        return Ok(FeatureResult::ok(help()));
+    }
+    if first.starts_with('-') {
+        return versions_command(args);
+    }
+    let rest = &args[1..];
+    match first.as_str() {
+        "versions" | "list" => versions_command(rest),
+        "env" => env::env(rest),
+        "toolchain" => env::toolchain(rest, cwd),
+        other => Err(format!("unknown tools command '{other}'\n\n{}", help())),
+    }
+}
+
+fn versions_command(args: &[String]) -> Result<FeatureResult, String> {
+    let mut json_output = false;
+    for arg in args {
+        match arg.as_str() {
+            "--json" => json_output = true,
+            "-h" | "--help" => return Ok(FeatureResult::ok(versions_help())),
+            other => {
+                return Err(format!("unknown argument '{other}'\n\n{}", versions_help()));
+            }
+        }
+    }
+    let tools = versions::collect();
+    let output = if json_output {
+        to_json(&versions::json(&tools))?
+    } else {
+        versions::text(&tools)
+    };
+    Ok(FeatureResult::ok(output))
+}
+
 fn help() -> String {
     format!(
-        "Usage: {USAGE}\n\nShow installed tool versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n"
+        "Usage: {USAGE}\n\nInstalled tool and toolchain versions.\n\nCommands:\n  versions    Installed tool versions (default)\n  env         OS, shell, terminal, CI and PATH snapshot\n  toolchain   Pinned versions vs installed tools\n\nRun 'xfetch dev tools <command> --help' for command options.\n"
     )
 }
 
-fn collect() -> Vec<(String, Option<String>)> {
-    TOOLS
-        .iter()
-        .map(|(name, args)| ((*name).to_string(), version(name, args)))
-        .collect()
-}
-
-fn version(name: &str, args: &[&str]) -> Option<String> {
-    let output = Command::new(name).args(args).output().ok()?;
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    stdout
-        .lines()
-        .chain(stderr.lines())
-        .map(str::trim)
-        .find(|line| !line.is_empty())
-        .map(str::to_string)
-}
-
-fn json(tools: &[(String, Option<String>)]) -> Value {
-    let mut map = Map::new();
-    for (name, version) in tools {
-        map.insert(
-            name.clone(),
-            version
-                .as_ref()
-                .map(|value| Value::String(value.clone()))
-                .unwrap_or(Value::Null),
-        );
-    }
-    Value::Object(map)
-}
-
-fn text(tools: &[(String, Option<String>)]) -> String {
-    tools
-        .iter()
-        .map(|(name, version)| format!("{name}: {}", version.as_deref().unwrap_or("not found")))
-        .collect::<Vec<_>>()
-        .join("\n")
+fn versions_help() -> String {
+    "Usage: xfetch dev tools [versions] [--json]\n\nShow installed tool versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
 }
