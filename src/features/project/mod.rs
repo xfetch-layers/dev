@@ -1,85 +1,19 @@
-use std::path::{Path, PathBuf};
+pub(crate) mod detect;
+mod ecosystem;
+mod health;
+mod hygiene;
 
-use serde_json::{Value, json};
+use std::path::PathBuf;
 
 use xfetch_layer_api::LayerCommand;
 
+use crate::features::FeatureResult;
+use crate::features::util::project_root;
+use crate::features::to_json;
+
 use super::feature::Feature;
-use super::{FeatureResult, to_json};
 
-const USAGE: &str = "xfetch dev project [--json]";
-
-const LANGUAGE_MARKERS: &[(&str, &str)] = &[
-    ("Cargo.toml", "Rust"),
-    ("package.json", "JavaScript/TypeScript"),
-    ("tsconfig.json", "TypeScript"),
-    ("pyproject.toml", "Python"),
-    ("requirements.txt", "Python"),
-    ("setup.py", "Python"),
-    ("go.mod", "Go"),
-    ("pom.xml", "Java"),
-    ("build.gradle", "Java/Kotlin"),
-    ("build.gradle.kts", "Kotlin"),
-    ("CMakeLists.txt", "C/C++"),
-    ("Makefile", "C/C++"),
-    ("Gemfile", "Ruby"),
-    ("composer.json", "PHP"),
-    ("mix.exs", "Elixir"),
-];
-
-const MANAGER_MARKERS: &[(&str, &str)] = &[
-    ("Cargo.lock", "cargo"),
-    ("package-lock.json", "npm"),
-    ("pnpm-lock.yaml", "pnpm"),
-    ("yarn.lock", "yarn"),
-    ("bun.lockb", "bun"),
-    ("bun.lock", "bun"),
-    ("poetry.lock", "poetry"),
-    ("uv.lock", "uv"),
-    ("Pipfile.lock", "pipenv"),
-    ("requirements.txt", "pip"),
-    ("go.mod", "go modules"),
-    ("Gemfile.lock", "bundler"),
-    ("composer.lock", "composer"),
-];
-
-const PROJECT_MARKERS: &[&str] = &[
-    ".git",
-    "Cargo.toml",
-    "package.json",
-    "pyproject.toml",
-    "go.mod",
-    "pom.xml",
-    "build.gradle",
-    "build.gradle.kts",
-    "CMakeLists.txt",
-    "Makefile",
-    "Dockerfile",
-    "docker-compose.yml",
-    "docker-compose.yaml",
-    "compose.yml",
-    "compose.yaml",
-];
-
-fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let mut json_output = false;
-    for arg in args {
-        match arg.as_str() {
-            "--json" => json_output = true,
-            "-h" | "--help" => return Ok(FeatureResult::ok(help())),
-            other => return Err(format!("unknown argument '{other}'\n\n{}", help())),
-        }
-    }
-
-    let root = project_root(cwd)?;
-    let project = detect(&root);
-    let output = if json_output {
-        to_json(&project.json())?
-    } else {
-        project.text()
-    };
-    Ok(FeatureResult::ok(output))
-}
+const USAGE: &str = "xfetch dev project [detect|doctor|readme|license|editorconfig|structure|gitignore|todo|size|container|workspace|deps|ci]";
 
 pub(crate) struct ProjectFeature;
 
@@ -91,7 +25,7 @@ impl Feature for ProjectFeature {
     }
 
     fn summary(&self) -> &'static str {
-        "Project markers, languages and package managers"
+        "Project detection, health and hygiene"
     }
 
     fn run(&self, args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
@@ -101,165 +35,72 @@ impl Feature for ProjectFeature {
     fn describe(&self) -> LayerCommand {
         LayerCommand {
             name: "dev project".to_string(),
-            description: "Show project markers, languages and package managers".to_string(),
-            usage: "xfetch dev project [--json]".to_string(),
+            description: "Project detection, health and hygiene".to_string(),
+            usage: USAGE.to_string(),
         }
     }
 }
+
+fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    let Some(first) = args.first() else {
+        return detect_command(&[], cwd);
+    };
+    if matches!(first.as_str(), "-h" | "--help" | "help") {
+        return Ok(FeatureResult::ok(help()));
+    }
+    if first.starts_with('-') {
+        return detect_command(args, cwd);
+    }
+    let rest = &args[1..];
+    match first.as_str() {
+        "detect" | "project" => detect_command(rest, cwd),
+        "doctor" => health::doctor(rest, cwd),
+        "readme" => health::readme(rest, cwd),
+        "license" => health::license(rest, cwd),
+        "editorconfig" => health::editorconfig(rest, cwd),
+        "structure" => health::structure(rest, cwd),
+        "gitignore" => hygiene::gitignore(rest, cwd),
+        "todo" => hygiene::todo(rest, cwd),
+        "size" => hygiene::size(rest, cwd),
+        "container" => ecosystem::container(rest, cwd),
+        "workspace" => ecosystem::workspace(rest, cwd),
+        "deps" => ecosystem::deps(rest, cwd),
+        "ci" => ecosystem::ci(rest, cwd),
+        other => Err(format!("unknown project command '{other}'\n\n{}", help())),
+    }
+}
+
+fn detect_command(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    let mut json_output = false;
+    for arg in args {
+        match arg.as_str() {
+            "--json" => json_output = true,
+            "-h" | "--help" => return Ok(FeatureResult::ok(detect_help())),
+            other => {
+                return Err(format!("unknown argument '{other}'\n\n{}", detect_help()));
+            }
+        }
+    }
+    let root = project_root(cwd)?;
+    let project = detect::detect(&root);
+    let output = if json_output {
+        to_json(&project.json())?
+    } else {
+        project.text()
+    };
+    Ok(FeatureResult::ok(output))
+}
+
+pub(crate) fn root(cwd: Option<&str>) -> Result<PathBuf, String> {
+    project_root(cwd)
+}
+
 fn help() -> String {
     format!(
-        "Usage: {USAGE}\n\nShow project markers, languages and package managers.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n"
+        "Usage: {USAGE}\n\nProject detection, health and hygiene.\n\nCommands:\n  detect         Markers, languages and package managers (default)\n  doctor         Aggregate project health checks\n  readme         README structure check\n  license        License detection and manifest consistency\n  editorconfig   Validate .editorconfig\n  structure      Expected files for the detected project type\n  gitignore      Suggested .gitignore patterns\n  todo           Scan TODO/FIXME/HACK/XXX markers\n  size           Largest files and directories\n  container      Docker/Compose/devcontainer detection\n  workspace      Cargo workspace members and duplicate versions\n  deps           Lockfile and manifest summary\n  ci             Detected CI configuration\n\nRun 'xfetch dev project <command> --help' for command options.\n"
     )
 }
 
-fn project_root(cwd: Option<&str>) -> Result<PathBuf, String> {
-    match cwd {
-        Some(cwd) => Ok(PathBuf::from(cwd)),
-        None => std::env::current_dir().map_err(|err| format!("cannot read current dir: {err}")),
-    }
-}
-
-#[derive(Debug, Clone)]
-struct Project {
-    name: String,
-    root: String,
-    languages: Vec<String>,
-    managers: Vec<String>,
-    markers: Vec<String>,
-}
-
-impl Project {
-    fn json(&self) -> Value {
-        json!({
-            "project": self.name,
-            "root": self.root,
-            "languages": self.languages,
-            "managers": self.managers,
-            "markers": self.markers,
-        })
-    }
-
-    fn text(&self) -> String {
-        format!(
-            "project: {}\nroot: {}\nlanguages: {}\nmanagers: {}\nmarkers: {}",
-            self.name,
-            self.root,
-            join_or_none(&self.languages),
-            join_or_none(&self.managers),
-            join_or_none(&self.markers)
-        )
-    }
-}
-
-fn detect(root: &Path) -> Project {
-    let name = root
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("project")
-        .to_string();
-    let markers = collect_markers(root);
-    let mut languages = dedupe(
-        LANGUAGE_MARKERS
-            .iter()
-            .filter(|(marker, _)| root.join(marker).exists())
-            .map(|(_, language)| language.to_string())
-            .collect(),
-    );
-    let mut managers = dedupe(
-        MANAGER_MARKERS
-            .iter()
-            .filter(|(marker, _)| root.join(marker).exists())
-            .map(|(_, manager)| manager.to_string())
-            .collect(),
-    );
-    languages.sort();
-    managers.sort();
-
-    Project {
-        name,
-        root: display_path(root),
-        languages,
-        managers,
-        markers,
-    }
-}
-
-fn collect_markers(root: &Path) -> Vec<String> {
-    let mut markers = Vec::new();
-    for marker in PROJECT_MARKERS {
-        if root.join(marker).exists() {
-            markers.push((*marker).to_string());
-        }
-    }
-    markers
-}
-
-fn dedupe(values: Vec<String>) -> Vec<String> {
-    let mut seen = std::collections::HashSet::new();
-    values
-        .into_iter()
-        .filter(|value| seen.insert(value.clone()))
-        .collect()
-}
-
-fn display_path(path: &Path) -> String {
-    std::fs::canonicalize(path)
-        .unwrap_or_else(|_| path.to_path_buf())
-        .display()
-        .to_string()
-}
-
-fn join_or_none(values: &[String]) -> String {
-    if values.is_empty() {
-        "none".to_string()
-    } else {
-        values.join(", ")
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::fs;
-    use std::path::PathBuf;
-
-    use super::*;
-
-    fn temp_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "xfetch-dev-project-{}-{}-{}",
-            tag,
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("create temp dir");
-        dir
-    }
-
-    #[test]
-    fn detects_rust_and_node_markers() {
-        let dir = temp_dir("markers");
-        fs::write(dir.join("Cargo.toml"), "").unwrap();
-        fs::write(dir.join("Cargo.lock"), "").unwrap();
-        fs::write(dir.join("package.json"), "{}").unwrap();
-        fs::write(dir.join("package-lock.json"), "{}").unwrap();
-
-        let project = detect(&dir);
-        assert_eq!(project.languages, vec!["JavaScript/TypeScript", "Rust"]);
-        assert_eq!(project.managers, vec!["cargo", "npm"]);
-        assert!(project.markers.contains(&"Cargo.toml".to_string()));
-        let _ = fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn empty_project_has_no_languages_or_managers() {
-        let dir = temp_dir("empty");
-        let project = detect(&dir);
-        assert!(project.languages.is_empty());
-        assert!(project.managers.is_empty());
-        let _ = fs::remove_dir_all(dir);
-    }
+fn detect_help() -> String {
+    "Usage: xfetch dev project [detect] [--json]\n\nShow project markers, languages and package managers.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
 }

@@ -1,5 +1,33 @@
 # Changelog
 
+## 10-12-2026
+
+### Added
+
+- `xfetch dev git` now covers `status`, `branch`, `tags`, `since`, `stash`,
+  `changelog`, `commit`, `hooks`, `tracked-ignored`, `large` and `binary`.
+- `xfetch dev project` now covers `detect`, `doctor`, `readme`, `license`,
+  `editorconfig`, `structure`, `gitignore`, `todo`, `size`, `container`,
+  `workspace`, `deps` and `ci`.
+- `xfetch dev tools` now covers `versions`, `env` and `toolchain`.
+- `xfetch dev review` now covers `doc`, `links`, `shell`, `changelog`, `toc`
+  and `schema`.
+- New `xfetch dev release` feature with `check` and `semver`.
+- New `xfetch dev summary` feature for a one-shot project, git and tool
+  overview.
+- New `xfetch dev check` feature to detect and run project formatters, linters
+  and tests.
+- `src/features/util.rs` with bounded command/file helpers, path resolution and
+  toolchain pin detection.
+- JSON output for every new command.
+- Per-feature README files for the new commands.
+
+### Changed
+
+- Bumped the layer to `0.2.0` in `Cargo.toml`, `xfetch-layer.json` and
+  `index.json`.
+- Moved semver validation into the shared utility module.
+
 ## 08-12-2026
 
 ### Changed

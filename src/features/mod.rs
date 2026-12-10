@@ -1,6 +1,7 @@
 mod feature;
 mod layer;
 mod registry;
+pub(crate) mod util;
 
 use feature::Feature;
 
@@ -37,6 +38,6 @@ macro_rules! declare_features {
     };
 }
 
-declare_features!(git, project, tools, review);
+declare_features!(git, project, tools, review, release, summary, check);
 
 pub(crate) use layer::run;

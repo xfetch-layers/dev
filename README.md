@@ -7,26 +7,31 @@ Developer workflow toolkit for xfetch, packaged as one installable layer.
 
 ```bash
 xfetch layer install dev
-xfetch dev git
-xfetch dev project
-xfetch dev tools
+xfetch dev summary
+xfetch dev git --short
+xfetch dev project doctor
 xfetch dev review doc README.md --format markdown
+xfetch dev release check
 ```
 
 ## Features
 
 | Command | Documentation | Description |
 | --- | --- | --- |
-| `xfetch dev git` (`--json`, `--short`) | [git](src/features/git/README.md) | Repository, branch, commit, status and upstream context |
-| `xfetch dev project [--json]` | [project](src/features/project/README.md) | Project markers, languages and package managers |
-| `xfetch dev tools [--json]` | [tools](src/features/tools/README.md) | Installed tool versions |
-| `xfetch dev review doc <path> [--format ...]` | [review](src/features/review/README.md) | Validate JSON, JSONC, TOML and Markdown documents |
+| `xfetch dev git [command] [--json]` | [git](src/features/git/README.md) | Status, branches, tags, history, commits, hooks and hygiene |
+| `xfetch dev project [command] [--json]` | [project](src/features/project/README.md) | Detection, health checks, hygiene and ecosystem facts |
+| `xfetch dev tools [command] [--json]` | [tools](src/features/tools/README.md) | Tool versions, environment and toolchain pins |
+| `xfetch dev review [command] [--json]` | [review](src/features/review/README.md) | Validate docs, links, shell, changelogs and schemas |
+| `xfetch dev release [check\|semver]` | [release](src/features/release/README.md) | Release preflight and version consistency |
+| `xfetch dev summary [--json]` | [summary](src/features/summary/README.md) | Project, git and tool overview in one call |
+| `xfetch dev check [--run]` | [check](src/features/check/README.md) | Detect and run formatters, linters and tests |
 
 Each feature owns its help:
 
 ```bash
 xfetch dev git --help
-xfetch dev review doc --help
+xfetch dev project --help
+xfetch dev review --help
 ```
 
 ## Documentation
@@ -34,4 +39,4 @@ xfetch dev review doc --help
 - [Documentation index](docs/README.md)
 - [Layer structure (English)](docs/en/structure.md)
 - [Estructura de la capa (Español)](docs/es/estructura.md)
-- Feature references: [git](src/features/git/README.md), [project](src/features/project/README.md), [tools](src/features/tools/README.md), [review](src/features/review/README.md)
+- Feature references: [git](src/features/git/README.md), [project](src/features/project/README.md), [tools](src/features/tools/README.md), [review](src/features/review/README.md), [release](src/features/release/README.md), [summary](src/features/summary/README.md), [check](src/features/check/README.md)

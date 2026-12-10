@@ -15,6 +15,9 @@ xfetch dev git
 xfetch dev project
 xfetch dev tools
 xfetch dev review doc <path> [--format ...]
+xfetch dev release check
+xfetch dev summary
+xfetch dev check
 ```
 
 Las features son módulos de un mismo crate. No son capas independientes y no
@@ -55,21 +58,44 @@ dev/
         ├── feature.rs
         ├── layer.rs
         ├── registry.rs
+        ├── util.rs
         ├── git/
-        │   └── mod.rs
+        │   ├── mod.rs
+        │   ├── context.rs
+        │   ├── state/mod.rs
+        │   ├── history/mod.rs
+        │   ├── workflow/mod.rs
+        │   └── hygiene/mod.rs
         ├── project/
-        │   └── mod.rs
+        │   ├── mod.rs
+        │   ├── detect.rs
+        │   ├── health/mod.rs
+        │   ├── hygiene/mod.rs
+        │   └── ecosystem/mod.rs
         ├── tools/
+        │   ├── mod.rs
+        │   ├── versions.rs
+        │   └── env/mod.rs
+        ├── review/
+        │   ├── mod.rs
+        │   ├── doc.rs
+        │   ├── links.rs
+        │   ├── shell.rs
+        │   ├── changelog.rs
+        │   ├── toc.rs
+        │   ├── schema.rs
+        │   └── parser/
+        │       ├── mod.rs
+        │       ├── json.rs
+        │       ├── jsonc.rs
+        │       ├── toml.rs
+        │       └── markdown.rs
+        ├── release/
         │   └── mod.rs
-        └── review/
-            ├── mod.rs
-            ├── doc.rs
-            └── parser/
-                ├── mod.rs
-                ├── json.rs
-                ├── jsonc.rs
-                ├── toml.rs
-                └── markdown.rs
+        ├── summary/
+        │   └── mod.rs
+        └── check/
+            └── mod.rs
 ```
 
 ### `src/main.rs`
@@ -105,10 +131,13 @@ Features actuales:
 
 | Módulo | Comando | Propósito |
 | --- | --- | --- |
-| `git/` | `xfetch dev git` | Repositorio, rama, commit, estado y upstream |
-| `project/` | `xfetch dev project` | Marcadores, lenguajes y package managers |
-| `tools/` | `xfetch dev tools` | Versiones de herramientas instaladas |
-| `review/` | `xfetch dev review doc` | Validar documentos |
+| `git/` | `xfetch dev git` | Estado, ramas, tags, historial, commits, hooks e higiene |
+| `project/` | `xfetch dev project` | Detección, salud, higiene y ecosistema |
+| `tools/` | `xfetch dev tools` | Versiones, entorno y pins de toolchain |
+| `review/` | `xfetch dev review` | Documentos, enlaces, shell, changelogs, TOC y schemas |
+| `release/` | `xfetch dev release` | Preflight de release y consistencia de versiones |
+| `summary/` | `xfetch dev summary` | Resumen de proyecto, git y herramientas |
+| `check/` | `xfetch dev check` | Detectar y ejecutar formatters, linters y tests |
 
 ## Manifiesto de la capa
 
@@ -118,7 +147,7 @@ Features actuales:
 {
   "manifest_version": 1,
   "name": "dev",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Developer workflow toolkit for xfetch",
   "kind": "layer",
   "runtime": "native",
@@ -148,12 +177,12 @@ xfetch-layer-dev
 ```json
 {
   "schema_version": 1,
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.2.0",
   "entries": [
     {
       "name": "dev",
       "description": "Developer workflow toolkit for xfetch",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "kind": "layer",
       "runtime": "native",
       "path": ".",
@@ -202,11 +231,20 @@ Cada feature debería:
 - no acceder a la red salvo que sea necesario;
 - no leer secretos.
 
-## La feature `review doc`
+## La feature `review`
 
-```bash
-xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown] [--json]
+La feature review agrupa las comprobaciones de documentos:
+
+```text
+xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown]
+xfetch dev review links <path>
+xfetch dev review shell <path>... [--shell bash|sh|zsh]
+xfetch dev review changelog [path]
+xfetch dev review toc <path> [--check]
+xfetch dev review schema check <doc> --schema <file>
 ```
+
+Todos los comandos aceptan `--json` y salen con código `2` si hay errores de validación.
 
 Formatos:
 
