@@ -32,6 +32,50 @@ misma capa `dev`.
 - Los límites de cada feature quedan dentro de `src/features/`.
 - La capa puede crecer sin multiplicar repositorios ni pasos de instalación.
 
+## Arquitectura y patrón de diseño
+
+La capa es un **monolito modular** pragmático organizado **feature-first**
+(package-by-feature, no package-by-layer). Cada directorio de primer nivel bajo
+`src/features/` es una rebanada vertical que es dueña de los comandos, el
+parseo, la IO y la salida de un dominio de desarrollo. Añadir una feature añade
+una rebanada; no añade un crate, un repositorio ni una entrada de catálogo.
+
+Dentro de una rebanada el código sigue cuatro ideas:
+
+1. **Fachada de módulo.** Una carpeta de feature expone una superficie chica y
+   estable desde su `mod.rs`. `mod.rs` solo declara submódulos y reexporta con
+   `pub(crate) use` lo que otro código puede usar. Las rutas de los comandos se
+   mantienen estables aunque la implementación se divida, así los refactors
+   quedan locales.
+2. **Una responsabilidad por módulo.** Cada comando vive en su propio archivo
+   (`doctor.rs`, `license.rs`, `container.rs`, `check.rs`, ...). Los helpers
+   compartidos viven en módulos de soporte con nombre (`args.rs`, `files.rs`,
+   `paths.rs`, `walk.rs`, `markdown.rs`, `versions.rs`) en lugar de un `utils`
+   cajón de sastre.
+3. **Command pattern.** Cada feature implementa el trait `Feature` (`name`,
+   `summary`, `run`, `describe`) y expone un `static FEATURE`. La función
+   `execute` de la feature parsea el primer argumento y despacha al subcomando
+   correspondiente; `describe` devuelve la metadata `LayerCommand` que usan el
+   `--help` y el registro de la capa.
+4. **Collect → model → render.** La colección de datos (filesystem, subprocesos
+   acotados) está separada del parseo y de la presentación. Los comandos arman
+   un modelo/DTO chico y luego lo renderizan como texto, `--short` o JSON. Los
+   parsers y validadores están aislados de la IO.
+
+Convenciones:
+
+- Los tests viven junto al módulo que prueban en `#[cfg(test)] mod tests`.
+- Los límites y constantes viven en el módulo que los posee.
+- `main.rs`, `layer.rs`, `registry.rs` y `feature.rs` quedan finos; el código de
+  una feature no los edita para un comando normal.
+- `util/` también está dividido por concern (`process`, `fs`, `toolchain`,
+  `semver`) y se reexporta mediante una fachada, así los call sites siguen
+  usando `util::project_root` y rutas similares.
+
+No es ports-and-adapters ni clean architecture: no hay capas
+domain/application/infrastructure. Es un **monolito modular feature-first con
+fachadas de módulo y dispatch explícito de comandos**.
+
 ## Layout del repositorio
 
 ```text
@@ -58,10 +102,20 @@ dev/
         ├── feature.rs
         ├── layer.rs
         ├── registry.rs
-        ├── util.rs
+        ├── util/
+        │   ├── mod.rs
+        │   ├── process.rs
+        │   ├── fs.rs
+        │   ├── toolchain.rs
+        │   └── semver.rs
         ├── git/
         │   ├── mod.rs
-        │   ├── context.rs
+        │   ├── context/
+        │   │   ├── mod.rs
+        │   │   ├── git.rs
+        │   │   ├── status.rs
+        │   │   ├── info.rs
+        │   │   └── refs.rs
         │   ├── state/mod.rs
         │   ├── history/mod.rs
         │   ├── workflow/mod.rs
@@ -69,17 +123,42 @@ dev/
         ├── project/
         │   ├── mod.rs
         │   ├── detect.rs
-        │   ├── health/mod.rs
-        │   ├── hygiene/mod.rs
-        │   └── ecosystem/mod.rs
+        │   ├── health/
+        │   │   ├── mod.rs
+        │   │   ├── args.rs
+        │   │   ├── doctor.rs
+        │   │   ├── readme.rs
+        │   │   ├── license.rs
+        │   │   ├── editorconfig.rs
+        │   │   ├── structure.rs
+        │   │   └── files.rs
+        │   ├── hygiene/
+        │   │   ├── mod.rs
+        │   │   ├── args.rs
+        │   │   ├── walk.rs
+        │   │   ├── gitignore.rs
+        │   │   ├── todo.rs
+        │   │   └── size.rs
+        │   └── ecosystem/
+        │       ├── mod.rs
+        │       ├── args.rs
+        │       ├── paths.rs
+        │       ├── container.rs
+        │       ├── workspace.rs
+        │       ├── deps.rs
+        │       └── ci.rs
         ├── tools/
         │   ├── mod.rs
         │   ├── versions.rs
         │   └── env/mod.rs
         ├── review/
         │   ├── mod.rs
+        │   ├── markdown.rs
         │   ├── doc.rs
-        │   ├── links.rs
+        │   ├── links/
+        │   │   ├── mod.rs
+        │   │   ├── files.rs
+        │   │   └── targets.rs
         │   ├── shell.rs
         │   ├── changelog.rs
         │   ├── toc.rs
@@ -91,7 +170,11 @@ dev/
         │       ├── toml.rs
         │       └── markdown.rs
         ├── release/
-        │   └── mod.rs
+        │   ├── mod.rs
+        │   ├── args.rs
+        │   ├── check.rs
+        │   ├── semver.rs
+        │   └── versions.rs
         ├── summary/
         │   └── mod.rs
         └── check/
@@ -116,16 +199,22 @@ desde una sola lista.
   un `LayerResponse`.
 - `registry.rs` resuelve una feature por nombre.
 
-Cada feature es una carpeta con su módulo y sus tests:
+Cada feature es una carpeta con su árbol de módulos y sus tests. Los módulos de
+comando mantienen juntos el parseo de argumentos, la salida de texto, la salida
+JSON opcional y la ayuda de la feature; los helpers compartidos siguen la
+convención de una responsabilidad por módulo descrita arriba.
 
-- parseo de argumentos;
-- salida de texto;
-- salida JSON opcional;
-- ayuda de la feature;
-- tests.
+Ejemplos de la división:
 
-`review/` mantiene el comando de documento en `doc.rs` y separa los validadores
-de formato bajo `review/parser/` (`json`, `jsonc`, `toml`, `markdown`).
+- `git/context/` separa el runner de git, el parseo de estado, el modelo
+  recolectado y los helpers de refs, con `mod.rs` como fachada.
+- `project/health/`, `project/hygiene/` y `project/ecosystem/` agrupan comandos
+  por concern y mantienen locales sus helpers (`files`, `walk`, `paths`,
+  `args`).
+- `release/` separa el shell de la feature, `check`, `semver` y los lectores de
+  versión.
+- `review/` mantiene el comando de documento en `doc.rs`, comparte los slugs de
+  Markdown en `markdown.rs` y divide el chequeo de enlaces bajo `review/links/`.
 
 Features actuales:
 
@@ -138,6 +227,39 @@ Features actuales:
 | `release/` | `xfetch dev release` | Preflight de release y consistencia de versiones |
 | `summary/` | `xfetch dev summary` | Resumen de proyecto, git y herramientas |
 | `check/` | `xfetch dev check` | Detectar y ejecutar formatters, linters y tests |
+
+## Utilidades de desarrollo candidatas
+
+Adiciones read-only y offline que encajan en la capa `dev` y **no** se solapan
+con la capa `security`. Mantienen el contrato de feature (`--help`, `--json`
+cuando hay datos estructurados, IO acotada, sin red, sin secretos) y salen con
+código `2` ante errores de validación.
+
+| Candidata | Comando | Por qué encaja |
+| --- | --- | --- |
+| Diff de claves de entorno | `xfetch dev project env` | Compara claves entre `.env`, `.env.example` y `.env.sample`; reporta faltantes/sobrantes, nunca valores. |
+| Inventario de scripts | `xfetch dev project scripts` | Lista scripts de `package.json`, targets de Makefile, tareas de justfile/Taskfile y alias de Cargo. |
+| Higiene de archivos | `xfetch dev review file-hygiene` | Whitespace al final, CRLF, falta de newline final, BOM y líneas largas. |
+| Marcadores de merge | `xfetch dev review conflicts` | Detecta marcadores `<<<<<<<` / `>>>>>>>` que quedaron en archivos versionados. |
+| Resumen de diff | `xfetch dev git diffstat [ref]` | Resumen acotado de archivos y líneas cambiadas desde un ref. |
+| Contribuidores | `xfetch dev git contributors` | Resumen acotado de autores/commits desde el historial local. |
+| Actividad | `xfetch dev git activity` | Conteo de commits por período desde el historial local. |
+| Worktrees | `xfetch dev git worktrees` | Lista worktrees y su estado. |
+| Doctor de herramientas | `xfetch dev tools doctor` | Compara pins de toolchain y requisitos de CI contra las herramientas instaladas. |
+| Estadísticas de lenguajes | `xfetch dev project languages` | Conteo de archivos/LOC por lenguaje, reutilizando el walker de higiene. |
+| Notas de release | `xfetch dev release notes` | Borrador de notas desde commits convencionales desde el último tag. |
+| Puertos expuestos | `xfetch dev project ports` | Lee `EXPOSE` y entradas `ports` de Compose en archivos de contenedor. |
+| Explicar CI | `xfetch dev ci explain` | Resume jobs, matriz y triggers de workflows desde archivos locales. |
+
+### Límite con la capa `security`
+
+La capa `security` es dueña de la colección de inventario, la firma/verificación
+con OpenSSH, la comparación de reportes y la metadata de archivos (permisos,
+owner, mode, inode, tamaños, timestamps). El hashing, la generación de
+manifiestos, el escaneo de secretos y el manejo de claves SSH también pertenecen
+allí. `dev` puede apuntar a archivos pero no debe leer secretos, hashear ni
+firmar artefactos, ni reportar metadata de seguridad, por eso esas candidatas
+quedan deliberadamente fuera de esta lista.
 
 ## Manifiesto de la capa
 

@@ -32,6 +32,48 @@ not have independent catalog entries. Adding a feature means updating the same
 - Feature boundaries stay inside `src/features/`.
 - The layer can grow without multiplying repositories or install steps.
 
+## Architecture and design pattern
+
+The layer is a pragmatic **modular monolith** organized **feature-first**
+(package-by-feature, not package-by-layer). Each top-level directory under
+`src/features/` is a vertical slice that owns the commands, parsing, IO and
+output for one developer domain. Adding a feature adds a slice; it does not add
+a crate, a repository or a catalog entry.
+
+Inside a slice the code follows four ideas:
+
+1. **Module façade.** A feature folder exposes a small, stable surface from its
+   `mod.rs`. `mod.rs` only declares submodules and re-exports the items other
+   code may use with `pub(crate) use`. Command paths stay stable even when the
+   implementation is split, so refactors remain local.
+2. **One responsibility per module.** Each command lives in its own file
+   (`doctor.rs`, `license.rs`, `container.rs`, `check.rs`, ...). Cross-command
+   helpers live in named support modules (`args.rs`, `files.rs`, `paths.rs`,
+   `walk.rs`, `markdown.rs`, `versions.rs`) instead of a catch-all `utils` file.
+3. **Command pattern.** Every feature implements the `Feature` trait (`name`,
+   `summary`, `run`, `describe`) and exposes a `static FEATURE`. The feature
+   `execute` function parses the first argument and dispatches to the matching
+   subcommand; `describe` returns the `LayerCommand` metadata used for `--help`
+   and the layer registry.
+4. **Collect → model → render.** Data collection (filesystem, bounded
+   subprocesses) is separated from parsing and from presentation. Commands build
+   a small model/DTO and then render it as text, `--short` or JSON. Parsers and
+   validators are isolated from IO.
+
+Conventions:
+
+- Tests are co-located with the module they exercise in `#[cfg(test)] mod tests`.
+- Limits and constants live in the module that owns them.
+- `main.rs`, `layer.rs`, `registry.rs` and `feature.rs` stay thin; feature code
+  does not edit them for a normal command.
+- `util/` is itself split by concern (`process`, `fs`, `toolchain`, `semver`)
+  and re-exported through a façade, so call sites still use
+  `util::project_root` and similar paths.
+
+This is not a ports-and-adapters or clean-architecture setup: there is no
+domain/application/infrastructure layering. It is a **feature-first modular
+monolith with module façades and explicit command dispatch**.
+
 ## Repository layout
 
 ```text
@@ -58,10 +100,20 @@ dev/
         ├── feature.rs
         ├── layer.rs
         ├── registry.rs
-        ├── util.rs
+        ├── util/
+        │   ├── mod.rs
+        │   ├── process.rs
+        │   ├── fs.rs
+        │   ├── toolchain.rs
+        │   └── semver.rs
         ├── git/
         │   ├── mod.rs
-        │   ├── context.rs
+        │   ├── context/
+        │   │   ├── mod.rs
+        │   │   ├── git.rs
+        │   │   ├── status.rs
+        │   │   ├── info.rs
+        │   │   └── refs.rs
         │   ├── state/mod.rs
         │   ├── history/mod.rs
         │   ├── workflow/mod.rs
@@ -69,17 +121,42 @@ dev/
         ├── project/
         │   ├── mod.rs
         │   ├── detect.rs
-        │   ├── health/mod.rs
-        │   ├── hygiene/mod.rs
-        │   └── ecosystem/mod.rs
+        │   ├── health/
+        │   │   ├── mod.rs
+        │   │   ├── args.rs
+        │   │   ├── doctor.rs
+        │   │   ├── readme.rs
+        │   │   ├── license.rs
+        │   │   ├── editorconfig.rs
+        │   │   ├── structure.rs
+        │   │   └── files.rs
+        │   ├── hygiene/
+        │   │   ├── mod.rs
+        │   │   ├── args.rs
+        │   │   ├── walk.rs
+        │   │   ├── gitignore.rs
+        │   │   ├── todo.rs
+        │   │   └── size.rs
+        │   └── ecosystem/
+        │       ├── mod.rs
+        │       ├── args.rs
+        │       ├── paths.rs
+        │       ├── container.rs
+        │       ├── workspace.rs
+        │       ├── deps.rs
+        │       └── ci.rs
         ├── tools/
         │   ├── mod.rs
         │   ├── versions.rs
         │   └── env/mod.rs
         ├── review/
         │   ├── mod.rs
+        │   ├── markdown.rs
         │   ├── doc.rs
-        │   ├── links.rs
+        │   ├── links/
+        │   │   ├── mod.rs
+        │   │   ├── files.rs
+        │   │   └── targets.rs
         │   ├── shell.rs
         │   ├── changelog.rs
         │   ├── toc.rs
@@ -91,7 +168,11 @@ dev/
         │       ├── toml.rs
         │       └── markdown.rs
         ├── release/
-        │   └── mod.rs
+        │   ├── mod.rs
+        │   ├── args.rs
+        │   ├── check.rs
+        │   ├── semver.rs
+        │   └── versions.rs
         ├── summary/
         │   └── mod.rs
         └── check/
@@ -115,16 +196,20 @@ declares the feature modules and builds the registry from one list.
   and writes one `LayerResponse`.
 - `registry.rs` resolves a feature by name.
 
-Each feature is a folder with its own module and tests:
+Each feature is a folder with its own module tree and tests. Command modules
+keep argument parsing, text output, optional JSON output and feature help
+together; shared helpers follow the module-per-responsibility convention
+described above.
 
-- argument parsing;
-- text output;
-- optional JSON output;
-- feature help;
-- tests.
+Examples of the split:
 
-`review/` keeps the document command in `doc.rs` and splits the format
-validators under `review/parser/` (`json`, `jsonc`, `toml`, `markdown`).
+- `git/context/` separates the git runner, status parsing, the collected model
+  and ref helpers, with `mod.rs` as the façade.
+- `project/health/`, `project/hygiene/` and `project/ecosystem/` group commands
+  by concern and keep their helpers (`files`, `walk`, `paths`, `args`) local.
+- `release/` splits the feature shell, `check`, `semver` and version readers.
+- `review/` keeps the document command in `doc.rs`, shares Markdown slugs in
+  `markdown.rs` and splits link checking under `review/links/`.
 
 Current features:
 
@@ -137,6 +222,38 @@ Current features:
 | `release/` | `xfetch dev release` | Release preflight and version consistency |
 | `summary/` | `xfetch dev summary` | Project, git and tool overview |
 | `check/` | `xfetch dev check` | Detect and run formatters, linters and tests |
+
+## Candidate developer utilities
+
+Read-only, offline additions that fit the `dev` layer and do **not** overlap
+the `security` layer. They keep the feature contract (`--help`, `--json` where
+structured, bounded IO, no network, no secrets) and exit with code `2` on
+validation errors.
+
+| Candidate | Command | Why it fits |
+| --- | --- | --- |
+| Environment key diff | `xfetch dev project env` | Compare keys across `.env`, `.env.example` and `.env.sample`; report missing/extra keys, never values. |
+| Script inventory | `xfetch dev project scripts` | List `package.json` scripts, Makefile targets, justfile/Taskfile tasks and Cargo aliases. |
+| File hygiene | `xfetch dev review file-hygiene` | Trailing whitespace, CRLF, missing final newline, BOM and long lines. |
+| Merge markers | `xfetch dev review conflicts` | Detect leftover `<<<<<<<` / `>>>>>>>` markers in tracked files. |
+| Diff summary | `xfetch dev git diffstat [ref]` | Bounded changed-file and line summary since a ref. |
+| Contributors | `xfetch dev git contributors` | Bounded author/commit summary from local history. |
+| Activity | `xfetch dev git activity` | Commit counts per period from local history. |
+| Worktrees | `xfetch dev git worktrees` | List worktrees and their state. |
+| Tool doctor | `xfetch dev tools doctor` | Compare toolchain pins and CI requirements against installed tools. |
+| Language stats | `xfetch dev project languages` | File/LOC counts per language, reusing the hygiene walker. |
+| Release notes | `xfetch dev release notes` | Draft notes from conventional commits since the last tag. |
+| Exposed ports | `xfetch dev project ports` | Read `EXPOSE` and Compose `ports` entries from container files. |
+| CI explain | `xfetch dev ci explain` | Summarize workflow jobs, matrix and triggers from local files. |
+
+### Boundary with the `security` layer
+
+The `security` layer owns inventory collection, OpenSSH signing/verification,
+report comparison and file metadata (permissions, owner, mode, inode, sizes,
+timestamps). Hashing, manifest generation, secret scanning and SSH key handling
+also belong there. `dev` may point at files but must not read secrets, hash or
+sign artifacts, or report security metadata, so those candidates are
+deliberately excluded from this list.
 
 ## Layer manifest
 

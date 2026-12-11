@@ -1,6 +1,7 @@
 mod changelog;
 mod doc;
 mod links;
+mod markdown;
 mod parser;
 mod schema;
 mod shell;
