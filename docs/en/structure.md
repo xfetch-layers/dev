@@ -22,7 +22,7 @@ xfetch dev check
 The features are modules in one crate. They are not independent layers and do
 not have independent catalog entries. Adding a feature means updating the same
 `dev` layer. Git state lives in the separate `git` layer published from
-`xfetch-layers/github`; use `xfetch git ...` for repository commands.
+`xfetch-layers/git`; use `xfetch git ...` for repository commands.
 
 ## Why this model
 

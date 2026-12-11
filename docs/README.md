@@ -11,7 +11,7 @@ desarrollo: `project`, `tools`, `review`, `release`, `summary` y `check`.
 
 ## Feature references
 
-The `git` layer lives in [`xfetch-layers/github`](https://github.com/xfetch-layers/github).
+The `git` layer lives in [`xfetch-layers/git`](https://github.com/xfetch-layers/git).
 
 - [project](../src/features/project/README.md)
 - [tools](../src/features/tools/README.md)

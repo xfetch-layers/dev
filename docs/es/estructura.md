@@ -22,7 +22,7 @@ xfetch dev check
 Las features son módulos de un mismo crate. No son capas independientes y no
 tienen entradas de catálogo independientes. Añadir una feature es actualizar la
 misma capa `dev`. El estado de git vive en la capa `git` independiente publicada
-desde `xfetch-layers/github`; usá `xfetch git ...` para los comandos de
+desde `xfetch-layers/git`; usá `xfetch git ...` para los comandos de
 repositorio.
 
 ## Por qué este modelo

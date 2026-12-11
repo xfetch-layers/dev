@@ -6,7 +6,7 @@
 Developer workflow toolkit for xfetch, packaged as one installable layer.
 
 Git state lives in the separate `git` layer from
-[`xfetch-layers/github`](https://github.com/xfetch-layers/github): install it
+[`xfetch-layers/git`](https://github.com/xfetch-layers/git): install it
 with `xfetch layer install git` and use `xfetch git ...`.
 
 ```bash
