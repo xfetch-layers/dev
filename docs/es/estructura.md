@@ -11,7 +11,6 @@ xfetch layer install dev
 y expone un conjunto de features para desarrolladores:
 
 ```bash
-xfetch dev git
 xfetch dev project
 xfetch dev tools
 xfetch dev review doc <path> [--format ...]
@@ -22,7 +21,9 @@ xfetch dev check
 
 Las features son módulos de un mismo crate. No son capas independientes y no
 tienen entradas de catálogo independientes. Añadir una feature es actualizar la
-misma capa `dev`.
+misma capa `dev`. El estado de git vive en la capa `git` independiente publicada
+desde `xfetch-layers/github`; usá `xfetch git ...` para los comandos de
+repositorio.
 
 ## Por qué este modelo
 
@@ -108,18 +109,6 @@ dev/
         │   ├── fs.rs
         │   ├── toolchain.rs
         │   └── semver.rs
-        ├── git/
-        │   ├── mod.rs
-        │   ├── context/
-        │   │   ├── mod.rs
-        │   │   ├── git.rs
-        │   │   ├── status.rs
-        │   │   ├── info.rs
-        │   │   └── refs.rs
-        │   ├── state/mod.rs
-        │   ├── history/mod.rs
-        │   ├── workflow/mod.rs
-        │   └── hygiene/mod.rs
         ├── project/
         │   ├── mod.rs
         │   ├── detect.rs
@@ -206,8 +195,6 @@ convención de una responsabilidad por módulo descrita arriba.
 
 Ejemplos de la división:
 
-- `git/context/` separa el runner de git, el parseo de estado, el modelo
-  recolectado y los helpers de refs, con `mod.rs` como fachada.
 - `project/health/`, `project/hygiene/` y `project/ecosystem/` agrupan comandos
   por concern y mantienen locales sus helpers (`files`, `walk`, `paths`,
   `args`).
@@ -220,12 +207,11 @@ Features actuales:
 
 | Módulo | Comando | Propósito |
 | --- | --- | --- |
-| `git/` | `xfetch dev git` | Estado, ramas, tags, historial, commits, hooks e higiene |
 | `project/` | `xfetch dev project` | Detección, salud, higiene y ecosistema |
 | `tools/` | `xfetch dev tools` | Versiones, entorno y pins de toolchain |
 | `review/` | `xfetch dev review` | Documentos, enlaces, shell, changelogs, TOC y schemas |
 | `release/` | `xfetch dev release` | Preflight de release y consistencia de versiones |
-| `summary/` | `xfetch dev summary` | Resumen de proyecto, git y herramientas |
+| `summary/` | `xfetch dev summary` | Resumen de proyecto y herramientas |
 | `check/` | `xfetch dev check` | Detectar y ejecutar formatters, linters y tests |
 
 ## Utilidades de desarrollo candidatas
@@ -241,10 +227,6 @@ código `2` ante errores de validación.
 | Inventario de scripts | `xfetch dev project scripts` | Lista scripts de `package.json`, targets de Makefile, tareas de justfile/Taskfile y alias de Cargo. |
 | Higiene de archivos | `xfetch dev review file-hygiene` | Whitespace al final, CRLF, falta de newline final, BOM y líneas largas. |
 | Marcadores de merge | `xfetch dev review conflicts` | Detecta marcadores `<<<<<<<` / `>>>>>>>` que quedaron en archivos versionados. |
-| Resumen de diff | `xfetch dev git diffstat [ref]` | Resumen acotado de archivos y líneas cambiadas desde un ref. |
-| Contribuidores | `xfetch dev git contributors` | Resumen acotado de autores/commits desde el historial local. |
-| Actividad | `xfetch dev git activity` | Conteo de commits por período desde el historial local. |
-| Worktrees | `xfetch dev git worktrees` | Lista worktrees y su estado. |
 | Doctor de herramientas | `xfetch dev tools doctor` | Compara pins de toolchain y requisitos de CI contra las herramientas instaladas. |
 | Estadísticas de lenguajes | `xfetch dev project languages` | Conteo de archivos/LOC por lenguaje, reutilizando el walker de higiene. |
 | Notas de release | `xfetch dev release notes` | Borrador de notas desde commits convencionales desde el último tag. |
@@ -411,7 +393,7 @@ python3 -m json.tool index.json
 ```bash
 cargo build
 xfetch layer install .
-xfetch dev git --short
+xfetch git --short
 ```
 
 La ruta directa usa el working tree. Un install por nombre desde catálogo usa

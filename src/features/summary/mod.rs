@@ -19,7 +19,7 @@ impl Feature for SummaryFeature {
     }
 
     fn summary(&self) -> &'static str {
-        "One-shot project, git and tool overview"
+        "One-shot project and tool overview"
     }
 
     fn run(&self, args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
@@ -29,7 +29,7 @@ impl Feature for SummaryFeature {
     fn describe(&self) -> LayerCommand {
         LayerCommand {
             name: "dev summary".to_string(),
-            description: "One-shot project, git and tool overview".to_string(),
+            description: "One-shot project and tool overview".to_string(),
             usage: USAGE.to_string(),
         }
     }
@@ -47,8 +47,6 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
 
     let root = crate::features::util::project_root(cwd)?;
     let project = crate::features::project::detect::detect(&root);
-    let git = crate::features::git::context::collect(cwd).ok();
-
     let mut tools = Map::new();
     for (name, version) in crate::features::tools::versions::collect() {
         if matches!(
@@ -66,19 +64,13 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
 
     let value = json!({
         "project": project.json(),
-        "git": git.as_ref().map(|context| context.json()),
         "tools": Value::Object(tools),
     });
     let output = if json_output {
         to_json(&value)?
     } else {
         let mut text = project.text();
-        text.push('\n');
-        match &git {
-            Some(context) => text.push_str(&context.text()),
-            None => text.push_str("git: not a repository"),
-        }
-        text.push_str("\ntools:");
+        text.push_str("\n\ntools:");
         for (name, version) in value["tools"].as_object().into_iter().flatten() {
             text.push_str(&format!(
                 "\n  {name}: {}",
@@ -91,5 +83,5 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
 }
 
 fn help() -> String {
-    "Usage: xfetch dev summary [--json]\n\nCombine project detection, git state and key tool versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
+    "Usage: xfetch dev summary [--json]\n\nCombine project detection and key tool versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
 }

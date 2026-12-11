@@ -4,14 +4,15 @@
 - [Estructura en español](es/estructura.md)
 
 `xfetch-layers/dev` is one installable layer bundle with several developer
-features: `git`, `project`, `tools`, `review`, `release`, `summary` and `check`.
+features: `project`, `tools`, `review`, `release`, `summary` and `check`.
 
 `xfetch-layers/dev` es una sola capa instalable con varias features de
-desarrollo: `git`, `project`, `tools`, `review`, `release`, `summary` y `check`.
+desarrollo: `project`, `tools`, `review`, `release`, `summary` y `check`.
 
 ## Feature references
 
-- [git](../src/features/git/README.md)
+The `git` layer lives in [`xfetch-layers/github`](https://github.com/xfetch-layers/github).
+
 - [project](../src/features/project/README.md)
 - [tools](../src/features/tools/README.md)
 - [review](../src/features/review/README.md)

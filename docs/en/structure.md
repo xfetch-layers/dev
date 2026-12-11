@@ -11,7 +11,6 @@ xfetch layer install dev
 and exposes a set of developer features:
 
 ```bash
-xfetch dev git
 xfetch dev project
 xfetch dev tools
 xfetch dev review doc <path> [--format ...]
@@ -22,7 +21,8 @@ xfetch dev check
 
 The features are modules in one crate. They are not independent layers and do
 not have independent catalog entries. Adding a feature means updating the same
-`dev` layer.
+`dev` layer. Git state lives in the separate `git` layer published from
+`xfetch-layers/github`; use `xfetch git ...` for repository commands.
 
 ## Why this model
 
@@ -106,18 +106,6 @@ dev/
         │   ├── fs.rs
         │   ├── toolchain.rs
         │   └── semver.rs
-        ├── git/
-        │   ├── mod.rs
-        │   ├── context/
-        │   │   ├── mod.rs
-        │   │   ├── git.rs
-        │   │   ├── status.rs
-        │   │   ├── info.rs
-        │   │   └── refs.rs
-        │   ├── state/mod.rs
-        │   ├── history/mod.rs
-        │   ├── workflow/mod.rs
-        │   └── hygiene/mod.rs
         ├── project/
         │   ├── mod.rs
         │   ├── detect.rs
@@ -203,8 +191,6 @@ described above.
 
 Examples of the split:
 
-- `git/context/` separates the git runner, status parsing, the collected model
-  and ref helpers, with `mod.rs` as the façade.
 - `project/health/`, `project/hygiene/` and `project/ecosystem/` group commands
   by concern and keep their helpers (`files`, `walk`, `paths`, `args`) local.
 - `release/` splits the feature shell, `check`, `semver` and version readers.
@@ -215,12 +201,11 @@ Current features:
 
 | Module | Command | Purpose |
 | --- | --- | --- |
-| `git/` | `xfetch dev git` | Status, branches, tags, history, commits, hooks and hygiene |
 | `project/` | `xfetch dev project` | Detection, health checks, hygiene and ecosystem facts |
 | `tools/` | `xfetch dev tools` | Tool versions, environment and toolchain pins |
 | `review/` | `xfetch dev review` | Documents, links, shell, changelogs, TOC and schemas |
 | `release/` | `xfetch dev release` | Release preflight and version consistency |
-| `summary/` | `xfetch dev summary` | Project, git and tool overview |
+| `summary/` | `xfetch dev summary` | Project and tool overview |
 | `check/` | `xfetch dev check` | Detect and run formatters, linters and tests |
 
 ## Candidate developer utilities
@@ -236,10 +221,6 @@ validation errors.
 | Script inventory | `xfetch dev project scripts` | List `package.json` scripts, Makefile targets, justfile/Taskfile tasks and Cargo aliases. |
 | File hygiene | `xfetch dev review file-hygiene` | Trailing whitespace, CRLF, missing final newline, BOM and long lines. |
 | Merge markers | `xfetch dev review conflicts` | Detect leftover `<<<<<<<` / `>>>>>>>` markers in tracked files. |
-| Diff summary | `xfetch dev git diffstat [ref]` | Bounded changed-file and line summary since a ref. |
-| Contributors | `xfetch dev git contributors` | Bounded author/commit summary from local history. |
-| Activity | `xfetch dev git activity` | Commit counts per period from local history. |
-| Worktrees | `xfetch dev git worktrees` | List worktrees and their state. |
 | Tool doctor | `xfetch dev tools doctor` | Compare toolchain pins and CI requirements against installed tools. |
 | Language stats | `xfetch dev project languages` | File/LOC counts per language, reusing the hygiene walker. |
 | Release notes | `xfetch dev release notes` | Draft notes from conventional commits since the last tag. |
@@ -403,7 +384,7 @@ python3 -m json.tool index.json
 ```bash
 cargo build
 xfetch layer install .
-xfetch dev git --short
+xfetch git --short
 ```
 
 The direct path uses the working tree. A catalog install by name uses

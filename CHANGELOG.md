@@ -1,5 +1,14 @@
 # Changelog
 
+## 11-12-2026
+
+### Changed
+
+- Moved the git feature out of `dev` into the standalone `git` layer published
+  from `xfetch-layers/github`. `xfetch dev git ...` is now `xfetch git ...`.
+- `xfetch dev summary` no longer includes git state. Use `xfetch git --short`
+  for repository context and `xfetch dev summary` for project and tools.
+
 ## 10-12-2026
 
 ### Added
