@@ -1,0 +1,76 @@
+# Publicación de dev
+
+La capa `dev` es una capa nativa distribuida desde
+`github.com/xfetch-layers/dev` y se instala desde fuente mediante el catálogo
+enrutado.
+
+## Fuentes de versión
+
+La versión debe coincidir en:
+
+- `Cargo.toml` (`package.version`)
+- `xfetch-layer.json` (`version`)
+- `index.json` (`catalog_version` y `entries[0].version`)
+- `CHANGELOG.md` (la sección del release)
+
+La versión de catálogo se genera desde el manifiesto con
+`scripts/generate_catalog.py`. La línea actual es **0.2.0**.
+
+## Checklist de release
+
+1. Sube `version` en `Cargo.toml` y `xfetch-layer.json`.
+2. Actualiza `CHANGELOG.md` con la fecha y los cambios.
+3. Regenera el catálogo:
+
+   ```bash
+   python3 scripts/generate_catalog.py
+   ```
+
+4. Ejecuta las comprobaciones locales completas:
+
+   ```bash
+   bash scripts/ci.sh
+   ```
+
+5. Verifica el preflight de release:
+
+   ```bash
+   xfetch dev release check
+   xfetch dev release semver
+   ```
+
+6. Commitea los cambios de versión, changelog e índice.
+7. Crea y sube el tag de release (`vX.Y.Z`) y publica desde el repositorio de la
+   categoría.
+8. Confirma que la ruta `dev` en `xfetch-layers/catalog` apunta a este
+   repositorio y que su URL `index` está actualizada.
+
+## Reglas de versionado
+
+- Usa versiones semánticas: `major.minor.patch` con sufijos opcionales de
+  pre-release/build.
+- Una feature o comando nuevo sube la minor; los arreglos suben la patch.
+- Mantén `sdk_version` (`0.3.3`) y `min_xfetch_version` (`1.0.5`) correctos en
+  el manifiesto y en la entrada de catálogo.
+- No crees una entrada de catálogo por feature. Publica la misma capa `dev` con
+  una versión nueva.
+
+## Notas de distribución
+
+- La capa se instala nativa y corre sin sandbox; los usuarios la instalan desde
+  el catálogo con `xfetch layer install dev`.
+- La instalación desde catálogo compila el contenido commiteado del
+  repositorio. Los cambios locales del árbol de trabajo solo se usan con
+  `xfetch layer install .`.
+- No hay un workflow de release de binarios separado en este repositorio; CI
+  valida el crate y el índice del catálogo.
+- Un worktree sucio o un tag ausente hacen que `xfetch dev release check`
+  informe advertencias, pero los desajustes de versión y manifiestos ausentes
+  hacen fallar el check.
+
+## Documentos relacionados
+
+- [Desarrollo](04-desarrollo.md)
+- [Pruebas](05-pruebas.md)
+- [Solución de problemas](07-solucion-de-problemas.md)
+- [Estructura de la capa](estructura.md)

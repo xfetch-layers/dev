@@ -1,0 +1,74 @@
+# Dev release
+
+The `dev` layer is a native layer distributed from
+`github.com/xfetch-layers/dev` and installed from source through the routed
+catalog.
+
+## Version sources
+
+The version must agree in:
+
+- `Cargo.toml` (`package.version`)
+- `xfetch-layer.json` (`version`)
+- `index.json` (`catalog_version` and `entries[0].version`)
+- `CHANGELOG.md` (the release section)
+
+The catalog version is generated from the manifest by
+`scripts/generate_catalog.py`. The current release line is **0.2.0**.
+
+## Release checklist
+
+1. Bump `version` in `Cargo.toml` and `xfetch-layer.json`.
+2. Update `CHANGELOG.md` with the release date and changes.
+3. Regenerate the catalog:
+
+   ```bash
+   python3 scripts/generate_catalog.py
+   ```
+
+4. Run the full local checks:
+
+   ```bash
+   bash scripts/ci.sh
+   ```
+
+5. Verify the release preflight:
+
+   ```bash
+   xfetch dev release check
+   xfetch dev release semver
+   ```
+
+6. Commit the version, changelog and index changes.
+7. Create and push the release tag (`vX.Y.Z`), then publish from the category
+   repository.
+8. Confirm that the `dev` route in `xfetch-layers/catalog` points at this
+   repository and that its `index` URL is current.
+
+## Versioning rules
+
+- Use semantic versions: `major.minor.patch` with optional pre-release/build
+  suffixes.
+- A new feature or command bumps the minor version; fixes bump the patch.
+- Keep `sdk_version` (`0.3.3`) and `min_xfetch_version` (`1.0.5`) accurate in
+  both the manifest and the catalog entry.
+- Do not create a new catalog entry for a feature. Release the same `dev` layer
+  with a new version.
+
+## Distribution notes
+
+- The layer is installed native and runs unsandboxed; users install it from the
+  catalog with `xfetch layer install dev`.
+- The catalog install builds from the committed repository content. Local
+  working-tree changes are only used by `xfetch layer install .`.
+- There is no separate binary release workflow in this repository; CI validates
+  the crate and the catalog index.
+- A dirty worktree or a missing tag makes `xfetch dev release check` report
+  warnings, but version mismatches and missing manifests fail the check.
+
+## Related documents
+
+- [Development](04-development.md)
+- [Testing](05-testing.md)
+- [Troubleshooting](07-troubleshooting.md)
+- [Layer structure](structure.md)
