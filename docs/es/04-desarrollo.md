@@ -1,0 +1,80 @@
+# Desarrollo de dev
+
+Esta página cubre el flujo de desarrollo diario de la capa `dev`. La
+arquitectura y el layout de módulos están documentados en
+[Estructura de la capa](estructura.md); esta página se centra en compilar,
+probar y extender la capa.
+
+## Requisitos
+
+- Rust 1.97.0 o superior (`rust-version = "1.97.0"`).
+- xfetch 1.0.5 o superior para instalar y ejecutar la capa.
+- `git`, `cargo`, `rustfmt` y `clippy`.
+- Python 3 para `scripts/generate_catalog.py`.
+
+## Compilar e instalar localmente
+
+```bash
+cargo build --release
+xfetch layer install .
+xfetch dev summary
+```
+
+`xfetch layer install .` compila el árbol de trabajo e instala el binario
+nativo. Una instalación por nombre desde el catálogo solo ve el contenido
+commiteado del repositorio.
+
+Durante el desarrollo multi-repo, apunta el crate de API a un checkout local con
+un `.cargo/config.toml` gitignoreado:
+
+```toml
+[patch.crates-io]
+xfetch-layer-api = { path = "../../api/crates/layer-api" }
+```
+
+La dependencia publicada es `xfetch-layer-api = "0.3.3"`.
+
+## Añadir una feature
+
+1. Crea `src/features/<nombre>/mod.rs` con la implementación de `Feature` y un
+   `static FEATURE`.
+2. Añade `<nombre>` a `declare_features!` en `src/features/mod.rs`.
+3. Mantén el código de comandos en la carpeta de la feature y divide helpers por
+   responsabilidad (`args.rs`, `files.rs`, `walk.rs`, `paths.rs`, etc.).
+4. Añade un README de la feature y enlázalo desde `docs/README.md`.
+5. Añade tests junto al módulo y ejecuta `bash scripts/ci.sh`.
+6. Añade la feature a la documentación (`02-uso`, `03-contratos-de-features`).
+
+No edites `src/main.rs`, `src/features/layer.rs` ni
+`src/features/registry.rs` para una feature de comando normal.
+
+## Añadir un comando a una feature existente
+
+- Registra el comando en el dispatch/help del `mod.rs` de la feature.
+- Implementa el comando en su propio módulo o en el módulo de responsabilidad
+  existente.
+- Mantén el comportamiento de `--help` y `--json` coherente con el resto de la
+  feature.
+- Extiende el README de la feature, `02-uso.md` y
+  `03-contratos-de-features.md`.
+- Añade tests unitarios para la nueva salida y los caminos de error.
+
+## Convenciones de dependencias y módulos
+
+- Un crate de capa, módulos feature-first bajo `src/features/`.
+- `main.rs`, `layer.rs`, `feature.rs` y `registry.rs` se mantienen finos.
+- Los módulos de feature son dueños de su parsing, salida y tests.
+- Los helpers compartidos solo van a `src/features/util/` cuando más de una
+  feature los necesita; se dividen por responsabilidad (`fs`, `semver`,
+  `process`, ...).
+- La capa permanece offline y de solo lectura salvo que un comando indique lo
+  contrario.
+
+## Validación local
+
+```bash
+bash scripts/ci.sh
+```
+
+Ver [Pruebas](05-pruebas.md) para los comandos individuales y
+[Publicación](06-publicacion.md) para la checklist de release.

@@ -1,0 +1,375 @@
+# Dev layer usage
+
+This page lists every command, option and output mode exposed by the `dev`
+layer. The layer is invoked through xfetch:
+
+```bash
+xfetch dev <feature> [command] [options]
+```
+
+## Conventions
+
+- `xfetch dev --help` prints the feature list; `xfetch dev <feature> --help`
+  prints that feature's help; `xfetch dev <feature> <command> --help` prints the
+  command help.
+- Every feature accepts `--json` where a structured result is useful.
+- Paths are resolved against the layer request working directory (the directory
+  where xfetch was invoked).
+- Human-readable output goes to stdout; diagnostics go to stderr.
+- The layer is read-only and offline. It never installs tools, writes files or
+  reads secrets.
+- Exit code `0` means success; `2` means invalid input or a validation failure.
+  A failing `xfetch dev check --run` also exits `2`.
+
+## Command index
+
+```text
+xfetch dev project [detect] [--json]
+xfetch dev project doctor [--json]
+xfetch dev project readme [--json]
+xfetch dev project license [--json]
+xfetch dev project editorconfig [--json]
+xfetch dev project structure [--json]
+xfetch dev project gitignore [--json]
+xfetch dev project todo [--json]
+xfetch dev project size [--limit N] [--json]
+xfetch dev project container [--json]
+xfetch dev project workspace [--json]
+xfetch dev project deps [--json]
+xfetch dev project ci [--json]
+
+xfetch dev tools [versions|list] [--json]
+xfetch dev tools env [--json]
+xfetch dev tools toolchain [--json]
+
+xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown] [--json]
+xfetch dev review links <path> [--json]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
+xfetch dev review changelog [path] [--json]
+xfetch dev review toc <path> [--check] [--json]
+xfetch dev review schema check <doc> --schema <file> [--json]
+
+xfetch dev release [check] [--json]
+xfetch dev release semver [version] [--json]
+
+xfetch dev summary [--json]
+
+xfetch dev check [--list|--run] [--json]
+```
+
+## project
+
+Detection, health checks and hygiene for the current project.
+
+### `project` / `project detect`
+
+```bash
+xfetch dev project
+xfetch dev project detect --json
+```
+
+Reports marker files, detected languages and package managers.
+
+### `project doctor`
+
+```bash
+xfetch dev project doctor
+xfetch dev project doctor --json
+```
+
+Aggregates the health checks into one report.
+
+### `project readme`
+
+Checks the README structure: title, install, usage, license, contributing,
+tests and badges.
+
+```bash
+xfetch dev project readme --json
+```
+
+### `project license`
+
+Detects the license file and compares it with manifest metadata.
+
+```bash
+xfetch dev project license --json
+```
+
+### `project editorconfig`
+
+Validates `.editorconfig` structure and values.
+
+```bash
+xfetch dev project editorconfig --json
+```
+
+### `project structure`
+
+Checks the expected files for the detected project type.
+
+```bash
+xfetch dev project structure --json
+```
+
+### `project gitignore`
+
+Suggests `.gitignore` patterns for the detected project type.
+
+```bash
+xfetch dev project gitignore --json
+```
+
+### `project todo`
+
+Scans TODO/FIXME/HACK/XXX markers.
+
+```bash
+xfetch dev project todo --json
+```
+
+### `project size`
+
+Lists the largest files and directories.
+
+```bash
+xfetch dev project size
+xfetch dev project size --limit 30 --json
+```
+
+`--limit <N>` sets the number of entries (default: 15).
+
+### `project container`
+
+Detects Dockerfile, Compose and devcontainer configuration.
+
+```bash
+xfetch dev project container --json
+```
+
+### `project workspace`
+
+Lists Cargo workspace members and duplicate dependency versions.
+
+```bash
+xfetch dev project workspace --json
+```
+
+### `project deps`
+
+Summarises lockfiles and manifests.
+
+```bash
+xfetch dev project deps --json
+```
+
+### `project ci`
+
+Detects CI configuration and GitHub workflow triggers.
+
+```bash
+xfetch dev project ci --json
+```
+
+## tools
+
+Installed tool versions, environment facts and toolchain pin checks.
+
+### `tools` / `tools versions`
+
+```bash
+xfetch dev tools
+xfetch dev tools versions --json
+```
+
+Reports Rust, Cargo, Git, Node.js, npm, pnpm, Yarn, Python, pip, Go, Java,
+Docker, Make and CMake. Missing tools render `null` in JSON.
+
+`list` is an alias of `versions`.
+
+### `tools env`
+
+```bash
+xfetch dev tools env
+xfetch dev tools env --json
+```
+
+Reports OS, shell, terminal, CI, locale and PATH facts without printing
+secret-looking variables.
+
+### `tools toolchain`
+
+```bash
+xfetch dev tools toolchain
+xfetch dev tools toolchain --json
+```
+
+Compares pins in `rust-toolchain.toml`, `rust-toolchain`, `.nvmrc`,
+`.python-version`, `go.mod` and similar files with the installed tools.
+
+## review
+
+Validate documents, links, shell scripts, changelogs and JSON schemas.
+
+### `review doc`
+
+```bash
+xfetch dev review doc README.md
+xfetch dev review doc Cargo.toml --format toml
+xfetch dev review doc config.jsonc --format jsonc
+xfetch dev review doc package.json --json
+```
+
+`--format` accepts `auto`, `json`, `jsonc`, `toml` and `markdown`; `auto`
+infers from the extension. The Markdown check covers balanced fenced code
+blocks, ATX heading spacing and control characters. It is not a full CommonMark
+lint.
+
+### `review links`
+
+```bash
+xfetch dev review links README.md
+xfetch dev review links docs/ --json
+```
+
+Resolves relative links and `#anchors` inside the file. External URLs are
+ignored.
+
+### `review shell`
+
+```bash
+xfetch dev review shell scripts/ci.sh
+xfetch dev review shell scripts/*.sh --shell bash
+xfetch dev review shell script.zsh --shell zsh --json
+```
+
+`--shell` accepts `bash` (default), `sh` or `zsh`. The interpreter runs with
+`-n`; nothing is executed.
+
+### `review changelog`
+
+```bash
+xfetch dev review changelog
+xfetch dev review changelog CHANGELOG.md --json
+```
+
+Checks the Keep a Changelog shape: title, `Unreleased`/version sections, dates
+and recognised change groups. The default path is `CHANGELOG.md`.
+
+### `review toc`
+
+```bash
+xfetch dev review toc README.md
+xfetch dev review toc README.md --check
+xfetch dev review toc README.md --check --json
+```
+
+Prints a table of contents, or verifies that `#anchor` links resolve to
+headings with `--check`.
+
+### `review schema check`
+
+```bash
+xfetch dev review schema check manifest.json --schema schema.json
+xfetch dev review schema check manifest.json --schema schema.json --json
+```
+
+Validates JSON against the supported JSON Schema subset: `type`, `required`,
+`properties`, `additionalProperties`, `items`, `enum`, `const`, `minLength`,
+`maxLength`, `minimum` and `maximum`.
+
+## release
+
+Release preflight and version consistency.
+
+### `release` / `release check`
+
+```bash
+xfetch dev release
+xfetch dev release check --json
+```
+
+Compares versions in `Cargo.toml`, `xfetch-layer.json`, `index.json` and
+`CHANGELOG.md`, then reports Git cleanliness and whether the release tag exists.
+Mismatches and missing manifests fail. A missing changelog entry, a dirty tree
+or a missing tag are reported as warnings.
+
+### `release semver`
+
+```bash
+xfetch dev release semver
+xfetch dev release semver 0.2.0
+xfetch dev release semver v1.2.3-rc.1+build
+xfetch dev release semver 0.2.0 --json
+```
+
+Without an argument it validates every version found in the manifests. Invalid
+versions exit with code `2`.
+
+## summary
+
+```bash
+xfetch dev summary
+xfetch dev summary --json
+```
+
+Combines project detection with the versions of `rustc`, `cargo`, `node`,
+`python3`, `go` and `docker` in one object. `--json` returns `project` and
+`tools`.
+
+Git state is not part of this summary. Use the separate `git` layer:
+
+```bash
+xfetch layer install git --repo https://github.com/xfetch-layers/git.git
+xfetch git --short
+```
+
+## check
+
+```bash
+xfetch dev check
+xfetch dev check --list
+xfetch dev check --json
+xfetch dev check --run
+```
+
+By default it only reports which commands were detected and whether their
+program is installed. `--run` executes every available command and exits `2`
+if any of them fails. `--list` is the default report-only mode.
+
+Detection matrix:
+
+| Project | Commands |
+| --- | --- |
+| Rust (`Cargo.toml`) | `cargo fmt --check`, `cargo clippy`, `cargo test` |
+| Node (`package.json`) | `lint`, `typecheck`, `test`, `build` via the lockfile manager |
+| Python (`pyproject.toml`) | `ruff check`, `pytest` when configured |
+| Make (`Makefile`) | `make check` when a `check` target exists |
+
+Only detected commands are run; nothing is installed. Output is bounded.
+
+## JSON output
+
+Structured commands print one JSON object with stable keys and no progress
+output on stdout. Diagnostics go to stderr, so output can be piped directly to
+`jq`. Example validation report:
+
+```json
+{
+  "path": "README.md",
+  "format": "markdown",
+  "valid": false,
+  "errors": ["line 2: unclosed fenced code block"]
+}
+```
+
+`tools` JSON output is keyed by tool name; missing tools use `null`. `summary`
+returns an object with `project` and `tools`.
+
+## Related documents
+
+- [Overview](01-overview.md)
+- [Feature contracts](03-feature-contracts.md)
+- [Layer structure](structure.md)
+- [Troubleshooting](07-troubleshooting.md)
+- Feature READMEs under `src/features/`
