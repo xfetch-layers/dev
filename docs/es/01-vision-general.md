@@ -82,9 +82,7 @@ xfetch dev review doc --help
 - [Publicación](06-publicacion.md)
 - [Solución de problemas](07-solucion-de-problemas.md)
 - [Estructura de la capa](estructura.md)
-- Referencias de features: [project](../../src/features/project/README.md),
-  [tools](../../src/features/tools/README.md),
-  [review](../../src/features/review/README.md),
-  [release](../../src/features/release/README.md),
-  [summary](../../src/features/summary/README.md),
-  [check](../../src/features/check/README.md)
+- Referencias de features: [project](features/project.md),
+  [tools](features/tools.md), [review](features/review.md),
+  [release](features/release.md), [summary](features/summary.md),
+  [check](features/check.md)

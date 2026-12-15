@@ -22,12 +22,12 @@ xfetch dev release check
 
 | Command | Documentation | Description |
 | --- | --- | --- |
-| `xfetch dev project [command] [--json]` | [project](src/features/project/README.md) | Detection, health checks, hygiene and ecosystem facts |
-| `xfetch dev tools [command] [--json]` | [tools](src/features/tools/README.md) | Tool versions, environment and toolchain pins |
-| `xfetch dev review [command] [--json]` | [review](src/features/review/README.md) | Validate docs, links, shell, changelogs and schemas |
-| `xfetch dev release [check\|semver]` | [release](src/features/release/README.md) | Release preflight and version consistency |
-| `xfetch dev summary [--json]` | [summary](src/features/summary/README.md) | Project and tool overview in one call |
-| `xfetch dev check [--run]` | [check](src/features/check/README.md) | Detect and run formatters, linters and tests |
+| `xfetch dev project [command] [--json]` | [project](docs/en/features/project.md) | Detection, health checks, hygiene and ecosystem facts |
+| `xfetch dev tools [command] [--json]` | [tools](docs/en/features/tools.md) | Tool versions, environment and toolchain pins |
+| `xfetch dev review [command] [--json]` | [review](docs/en/features/review.md) | Validate docs, links, shell, changelogs and schemas |
+| `xfetch dev release [check\|semver]` | [release](docs/en/features/release.md) | Release preflight and version consistency |
+| `xfetch dev summary [--json]` | [summary](docs/en/features/summary.md) | Project and tool overview in one call |
+| `xfetch dev check [--run]` | [check](docs/en/features/check.md) | Detect and run formatters, linters and tests |
 
 Each feature owns its help:
 
@@ -41,4 +41,5 @@ xfetch dev review --help
 - [Documentation index](docs/README.md)
 - [Layer structure (English)](docs/en/structure.md)
 - [Estructura de la capa (Español)](docs/es/estructura.md)
-- Feature references: [project](src/features/project/README.md), [tools](src/features/tools/README.md), [review](src/features/review/README.md), [release](src/features/release/README.md), [summary](src/features/summary/README.md), [check](src/features/check/README.md)
+- Feature references (English): [project](docs/en/features/project.md), [tools](docs/en/features/tools.md), [review](docs/en/features/review.md), [release](docs/en/features/release.md), [summary](docs/en/features/summary.md), [check](docs/en/features/check.md)
+- Referencias de features (Español): [project](docs/es/features/project.md), [tools](docs/es/features/tools.md), [review](docs/es/features/review.md), [release](docs/es/features/release.md), [summary](docs/es/features/summary.md), [check](docs/es/features/check.md)

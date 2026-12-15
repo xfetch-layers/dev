@@ -44,9 +44,14 @@ La dependencia publicada es `xfetch-layer-api = "0.3.3"`.
    módulos de apoyo cortos dentro. Los helpers de grupo quedan al lado de las
    carpetas de comandos (`args.rs`, `files.rs`, `paths.rs`); los helpers de toda
    la feature viven en la raíz de la feature (`walk.rs`, `format.rs`, etc.).
-4. Añade un README de la feature y enlázalo desde `docs/README.md`.
-5. Añade tests junto al módulo y ejecuta `bash scripts/ci.sh`.
-6. Añade la feature a la documentación (`02-uso`, `03-contratos-de-features`).
+4. Añade documentación de la feature en ambos idiomas en
+   `docs/en/features/<nombre>.md` y `docs/es/features/<nombre>.md`, cubriendo
+   la morfología completa de cada subcomando, opciones, salidas y contratos
+   JSON. No pongas archivos Markdown bajo `src/features/`.
+5. Enlaza la feature desde `README.md`, `docs/README.md`,
+   `02-uso.md`/`02-usage.md` y `03-contratos-de-features.md`/
+   `03-feature-contracts.md`.
+6. Añade tests junto al módulo y ejecuta `bash scripts/ci.sh`.
 
 No edites `src/main.rs`, `src/features/layer.rs` ni
 `src/features/registry.rs` para una feature de comando normal.
@@ -58,8 +63,9 @@ No edites `src/main.rs`, `src/features/layer.rs` ni
   (`<comando>/mod.rs`), con módulos de apoyo dentro cuando haga falta.
 - Mantén el comportamiento de `--help` y `--json` coherente con el resto de la
   feature.
-- Extiende el README de la feature, `02-uso.md` y
-  `03-contratos-de-features.md`.
+- Extiende `docs/en/features/<feature>.md` y `docs/es/features/<feature>.md`
+  con la morfología completa del comando, además de `02-uso.md`/`02-usage.md` y
+  `03-contratos-de-features.md`/`03-feature-contracts.md`.
 - Añade tests unitarios para la nueva salida y los caminos de error.
 
 ## Convenciones de dependencias y módulos
@@ -67,6 +73,8 @@ No edites `src/main.rs`, `src/features/layer.rs` ni
 - Un crate de capa, módulos feature-first bajo `src/features/`.
 - `main.rs`, `layer.rs`, `feature.rs` y `registry.rs` se mantienen finos.
 - Los módulos de feature son dueños de su parsing, salida y tests.
+- No viven archivos Markdown bajo `src/`: la documentación de features vive en
+  `docs/en/features/` y `docs/es/features/`.
 - Un subcomando = una carpeta con su nombre; los helpers de grupo quedan al lado
   de las carpetas de comandos y los de toda la feature en la raíz de la feature.
 - Los helpers compartidos solo van a `src/features/util/` cuando más de una

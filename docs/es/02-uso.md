@@ -7,6 +7,12 @@ capa `dev`. La capa se invoca a través de xfetch:
 xfetch dev <feature> [comando] [opciones]
 ```
 
+Para la morfología completa de cada subcomando (argumentos, opciones, valores
+por defecto, salida y contratos JSON), ver las referencias de features:
+[project](features/project.md), [tools](features/tools.md),
+[review](features/review.md), [release](features/release.md),
+[summary](features/summary.md), [check](features/check.md).
+
 ## Convenciones
 
 - `xfetch dev --help` muestra la lista de features; `xfetch dev <feature>
@@ -34,8 +40,8 @@ xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
 xfetch dev project todo [--json]
-xfetch dev project scripts [path] [--type <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
-xfetch dev project languages [path] [--primary] [--limit N] [--glyphs|--no-glyphs] [--json]
+xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
+xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project frameworks [path] [--primary] [--kind <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
 xfetch dev project size [--limit N] [--json]
 xfetch dev project container [--json]
@@ -347,9 +353,9 @@ xfetch dev release check --json
 ```
 
 Compara versiones en `Cargo.toml`, `xfetch-layer.json`, `index.json` y
-`CHANGELOG.md`, e informa la limpieza de Git y si existe el tag de release. Los
-desajustes y manifiestos ausentes fallan. Una entrada de changelog ausente, un
-árbol sucio o un tag ausente se informan como advertencias.
+`CHANGELOG.md`. Los desajustes y manifiestos ausentes fallan; una entrada de
+changelog ausente se informa como advertencia. Las comprobaciones de limpieza de
+Git y del tag de release viven en la capa `git` (`xfetch git release <version>`).
 
 ### `release semver`
 
@@ -430,4 +436,4 @@ usan `null`. `summary` devuelve un objeto con `project` y `tools`.
 - [Contratos de features](03-contratos-de-features.md)
 - [Estructura de la capa](estructura.md)
 - [Solución de problemas](07-solucion-de-problemas.md)
-- READMEs de features bajo `src/features/`
+- Referencias de features: [project](features/project.md), [tools](features/tools.md), [review](features/review.md), [release](features/release.md), [summary](features/summary.md), [check](features/check.md)

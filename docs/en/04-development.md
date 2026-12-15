@@ -43,9 +43,14 @@ The published dependency is `xfetch-layer-api = "0.3.3"`.
    support modules inside. Group helpers stay beside the command folders
    (`args.rs`, `files.rs`, `paths.rs`); feature-wide helpers live at the feature
    root (`walk.rs`, `format.rs`, etc.).
-4. Add a feature README and link it from `docs/README.md`.
-5. Add tests next to the module and run `bash scripts/ci.sh`.
-6. Add the feature to the documentation (`02-usage`, `03-feature-contracts`).
+4. Add feature documentation in both languages at
+   `docs/en/features/<name>.md` and `docs/es/features/<name>.md`, covering
+   every subcommand's full command morphology, options, outputs and JSON
+   contracts. Do not place Markdown files under `src/features/`.
+5. Link the feature from `README.md`, `docs/README.md`,
+   `02-usage.md`/`02-uso.md` and `03-feature-contracts.md`/
+   `03-contratos-de-features.md`.
+6. Add tests next to the module and run `bash scripts/ci.sh`.
 
 Do not edit `src/main.rs`, `src/features/layer.rs` or
 `src/features/registry.rs` for a normal command feature.
@@ -56,7 +61,9 @@ Do not edit `src/main.rs`, `src/features/layer.rs` or
 - Implement the command in its own folder named after the command
   (`<command>/mod.rs`), with support modules inside when needed.
 - Keep `--help` and `--json` behavior consistent with the rest of the feature.
-- Extend the feature README, `02-usage.md` and `03-feature-contracts.md`.
+- Extend `docs/en/features/<feature>.md` and `docs/es/features/<feature>.md`
+  with the full command morphology, plus `02-usage.md`/`02-uso.md` and
+  `03-feature-contracts.md`/`03-contratos-de-features.md`.
 - Add unit tests for the new output and error paths.
 
 ## Dependency and module conventions
@@ -64,6 +71,8 @@ Do not edit `src/main.rs`, `src/features/layer.rs` or
 - One layer crate, feature-first modules under `src/features/`.
 - `main.rs`, `layer.rs`, `feature.rs` and `registry.rs` stay thin.
 - Feature modules own their parsing, output and tests.
+- No Markdown files live under `src/`: feature documentation lives in
+  `docs/en/features/` and `docs/es/features/`.
 - One subcommand = one folder with its name; group helpers stay beside command
   folders and feature-wide helpers stay at the feature root.
 - Shared helpers only go in `src/features/util/` when more than one feature

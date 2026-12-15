@@ -94,9 +94,9 @@ xfetch dev tools toolchain --json
 
 ## `release check` reports warnings
 
-A dirty worktree, a missing changelog entry or a missing tag are warnings, not
-failures. Commit the changes, update `CHANGELOG.md` and create the tag before
-publishing. Version mismatches or missing manifests are failures.
+A missing changelog entry is a warning, not a failure. Version mismatches or
+missing manifests are failures. Git cleanliness and release tag checks belong to
+the `git` layer; run `xfetch git release <version>` after committing and tagging.
 
 ## A catalog install uses old code
 

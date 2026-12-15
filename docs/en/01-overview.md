@@ -81,9 +81,7 @@ xfetch dev review doc --help
 - [Release](06-release.md)
 - [Troubleshooting](07-troubleshooting.md)
 - [Layer structure](structure.md)
-- Feature references: [project](../../src/features/project/README.md),
-  [tools](../../src/features/tools/README.md),
-  [review](../../src/features/review/README.md),
-  [release](../../src/features/release/README.md),
-  [summary](../../src/features/summary/README.md),
-  [check](../../src/features/check/README.md)
+- Feature references: [project](features/project.md),
+  [tools](features/tools.md), [review](features/review.md),
+  [release](features/release.md), [summary](features/summary.md),
+  [check](features/check.md)

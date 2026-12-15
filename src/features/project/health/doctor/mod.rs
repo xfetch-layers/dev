@@ -15,10 +15,6 @@ pub(crate) fn doctor(args: &[String], cwd: Option<&str>) -> Result<FeatureResult
     let root = project_root(cwd)?;
     let project = detect::detect(&root);
 
-    let git_ok = util::run("git", &["rev-parse", "--show-toplevel"], cwd)
-        .map(|captured| captured.success)
-        .unwrap_or(false);
-
     let mut checks: Vec<Value> = Vec::new();
     let mut warnings = 0;
     let mut check = |name: &str, ok: bool, detail: &str| {
@@ -32,7 +28,6 @@ pub(crate) fn doctor(args: &[String], cwd: Option<&str>) -> Result<FeatureResult
         }));
     };
 
-    check("git", git_ok, if git_ok { "repository detected" } else { "not a git repository" });
     let readme = find_readme(&root);
     check("readme", readme.is_some(), readme.as_ref().map(|path| util::file_name(path)).unwrap_or_else(|| "missing".to_string()).as_str());
     let license = find_license(&root);

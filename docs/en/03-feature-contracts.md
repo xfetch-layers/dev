@@ -5,8 +5,13 @@ The `dev` layer is one feature-first crate with six vertical slices under
 (`name`, `summary`, `run`, `describe`) and exposes a `static FEATURE`; the
 layer runner in `layer.rs` handles the protocol and delegates.
 
-This page defines what each feature promises. The detailed command syntax is in
-[Usage](02-usage.md); the module layout is in [Layer structure](structure.md).
+This page defines what each feature promises. The detailed command syntax and
+complete command morphology are in [Usage](02-usage.md) and the per-feature
+references under [features/](features/) ([project](features/project.md),
+[tools](features/tools.md), [review](features/review.md),
+[release](features/release.md), [summary](features/summary.md),
+[check](features/check.md)); the module layout is in
+[Layer structure](structure.md).
 
 ## Common contract
 
@@ -97,20 +102,20 @@ error.
 
 **Commands:** `check` (default), `semver [version]`.
 
-**Inputs:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`,
-the Git worktree and tags.
+**Inputs:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`.
 
 **Outputs:** check results or JSON; `semver` validates one version or every
 manifest version.
 
 **Guarantees:**
 - Mismatched versions or missing manifests fail the check.
-- A missing changelog entry, dirty worktree or missing tag are warnings.
-- Git checks are skipped gracefully outside a repository.
+- A missing changelog entry is a warning.
 - No tag, commit or publish action is performed.
+- Git cleanliness and tag checks belong to the `git` layer
+  (`xfetch git release <version>`).
 
-**Failure modes:** invalid semver values exit `2`; a non-release-ready tree
-returns a failing check with the reasons.
+**Failure modes:** invalid semver values exit `2`; mismatched or missing
+versions return a failing check with the reasons.
 
 ## `summary`
 
