@@ -32,7 +32,7 @@ The catalog version is generated from the manifest by
    bash scripts/ci.sh
    ```
 
-5. Verify the release preflight:
+5. Verify the version and manifest preflight:
 
    ```bash
    xfetch dev release check
@@ -42,7 +42,13 @@ The catalog version is generated from the manifest by
 6. Commit the version, changelog and index changes.
 7. Create and push the release tag (`vX.Y.Z`), then publish from the category
    repository.
-8. Confirm that the `dev` route in `xfetch-layers/catalog` points at this
+8. Verify the Git-side release checks in the `git` layer:
+
+   ```bash
+   xfetch git release 0.2.0
+   ```
+
+9. Confirm that the `dev` route in `xfetch-layers/catalog` points at this
    repository and that its `index` URL is current.
 
 ## Versioning rules
@@ -63,8 +69,9 @@ The catalog version is generated from the manifest by
   working-tree changes are only used by `xfetch layer install .`.
 - There is no separate binary release workflow in this repository; CI validates
   the crate and the catalog index.
-- A dirty worktree or a missing tag makes `xfetch dev release check` report
-  warnings, but version mismatches and missing manifests fail the check.
+- `xfetch dev release check` verifies version files and `CHANGELOG.md`;
+  version mismatches and missing manifests fail the check. Git cleanliness and
+  release tags are checked by the `git` layer with `xfetch git release <version>`.
 
 ## Related documents
 

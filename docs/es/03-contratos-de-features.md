@@ -5,8 +5,12 @@ La capa `dev` es un crate feature-first con seis slices verticales bajo
 `summary`, `run`, `describe`) y expone un `static FEATURE`; el runner de
 `layer.rs` maneja el protocolo y delega.
 
-Esta página define lo que promete cada feature. La sintaxis detallada de los
-comandos está en [Uso](02-uso.md); el layout de módulos en
+Esta página define lo que promete cada feature. La sintaxis detallada y la
+morfología completa de comandos están en [Uso](02-uso.md) y en las referencias
+de features bajo [features/](features/) ([project](features/project.md),
+[tools](features/tools.md), [review](features/review.md),
+[release](features/release.md), [summary](features/summary.md),
+[check](features/check.md)); el layout de módulos está en
 [Estructura de la capa](estructura.md).
 
 ## Contrato común
@@ -100,21 +104,20 @@ consistentes.
 
 **Comandos:** `check` (por defecto), `semver [version]`.
 
-**Entradas:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`,
-el worktree de Git y los tags.
+**Entradas:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`.
 
 **Salidas:** resultado de check o JSON; `semver` valida una versión o todas las
 de los manifiestos.
 
 **Garantías:**
 - Versiones desalineadas o manifiestos ausentes hacen fallar el check.
-- Una entrada de changelog ausente, un worktree sucio o un tag ausente son
-  advertencias.
-- Las comprobaciones de Git se omiten sin fallar fuera de un repositorio.
+- Una entrada de changelog ausente es una advertencia.
 - No se crea tag, commit ni publicación.
+- Las comprobaciones de limpieza y tag de Git pertenecen a la capa `git`
+  (`xfetch git release <version>`).
 
-**Modos de fallo:** versiones semver inválidas salen con `2`; un árbol no listo
-para release devuelve un check fallido con los motivos.
+**Modos de fallo:** versiones semver inválidas salen con `2`; versiones
+desalineadas o ausentes devuelven un check fallido con los motivos.
 
 ## `summary`
 

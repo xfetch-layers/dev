@@ -40,23 +40,3 @@ pub(super) fn changelog_mentions(path: &Path, version: &str) -> bool {
         .map(|text| text.contains(version))
         .unwrap_or(false)
 }
-
-pub(super) fn git_clean(cwd: Option<&str>) -> Option<bool> {
-    let captured = util::run("git", &["status", "--porcelain"], cwd).ok()?;
-    if !captured.success {
-        return None;
-    }
-    Some(captured.stdout.trim().is_empty())
-}
-
-pub(super) fn tag_exists(cwd: Option<&str>, version: &str) -> bool {
-    for tag in [format!("v{version}"), version.to_string()] {
-        if let Ok(captured) = util::run("git", &["tag", "-l", &tag], cwd)
-            && captured.success
-            && !captured.stdout.trim().is_empty()
-        {
-            return true;
-        }
-    }
-    false
-}

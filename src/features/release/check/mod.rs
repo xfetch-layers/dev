@@ -4,7 +4,7 @@ use crate::features::{FeatureResult, to_json, util};
 
 use super::args::parse_json;
 use super::versions::{
-    cargo_version, changelog_mentions, git_clean, index_version, manifest_version, tag_exists,
+    cargo_version, changelog_mentions, index_version, manifest_version,
 };
 
 pub(super) fn check(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
@@ -27,11 +27,6 @@ pub(super) fn check(args: &[String], cwd: Option<&str>) -> Result<FeatureResult,
         .collect::<std::collections::HashSet<_>>()
         .len()
         <= 1;
-    let clean = git_clean(cwd);
-    let tag = manifest
-        .as_deref()
-        .map(|version| tag_exists(cwd, version));
-
     let mut checks = Vec::new();
     let mut add = |name: &str, ok: bool, detail: String| {
         checks.push(json!({ "check": name, "status": if ok { "ok" } else { "warn" }, "detail": detail }));
@@ -41,8 +36,6 @@ pub(super) fn check(args: &[String], cwd: Option<&str>) -> Result<FeatureResult,
     add("index version", index.is_some(), index.clone().unwrap_or_else(|| "missing".to_string()));
     add("version consistency", consistent, if consistent { "all versions match".to_string() } else { format!("cargo={cargo:?} manifest={manifest:?} index={index:?}") });
     add("changelog", changelog.unwrap_or(false), format!("mentions {}", changelog_version.unwrap_or_else(|| "?".to_string())));
-    add("git clean", clean.unwrap_or(false), match clean { Some(true) => "clean".to_string(), Some(false) => "uncommitted changes".to_string(), None => "not a git repository".to_string() });
-    add("git tag", tag.unwrap_or(false), match tag { Some(true) => "tag exists".to_string(), Some(false) => "tag missing".to_string(), None => "no version".to_string() });
 
     let valid = consistent && cargo.is_some() && manifest.is_some() && index.is_some();
     let value = json!({

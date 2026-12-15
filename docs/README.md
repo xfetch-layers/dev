@@ -3,8 +3,8 @@
 `xfetch-layers/dev` is one installable layer bundle with several developer
 features: `project`, `tools`, `review`, `release`, `summary` and `check`.
 
-- [English documentation](#english)
-- [Documentación en español](#español)
+- [English documentation](en/01-overview.md)
+- [Documentación en español](es/01-vision-general.md)
 
 ## English
 
@@ -30,11 +30,16 @@ features: `project`, `tools`, `review`, `release`, `summary` and `check`.
 
 ## Feature references
 
+Full command morphology, options, outputs and JSON contracts for every feature
+and subcommand live under `en/features/` and `es/features/`.
+
 The `git` layer lives in [`xfetch-layers/git`](https://github.com/xfetch-layers/git).
 
-- [project](../src/features/project/README.md)
-- [tools](../src/features/tools/README.md)
-- [review](../src/features/review/README.md)
-- [release](../src/features/release/README.md)
-- [summary](../src/features/summary/README.md)
-- [check](../src/features/check/README.md)
+| Feature | English | Español |
+| --- | --- | --- |
+| `project` | [en/features/project.md](en/features/project.md) | [es/features/project.md](es/features/project.md) |
+| `tools` | [en/features/tools.md](en/features/tools.md) | [es/features/tools.md](es/features/tools.md) |
+| `review` | [en/features/review.md](en/features/review.md) | [es/features/review.md](es/features/review.md) |
+| `release` | [en/features/release.md](en/features/release.md) | [es/features/release.md](es/features/release.md) |
+| `summary` | [en/features/summary.md](en/features/summary.md) | [es/features/summary.md](es/features/summary.md) |
+| `check` | [en/features/check.md](en/features/check.md) | [es/features/check.md](es/features/check.md) |

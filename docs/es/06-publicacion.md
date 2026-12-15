@@ -32,7 +32,7 @@ La versión de catálogo se genera desde el manifiesto con
    bash scripts/ci.sh
    ```
 
-5. Verifica el preflight de release:
+5. Verifica el preflight de versiones y manifiestos:
 
    ```bash
    xfetch dev release check
@@ -42,7 +42,13 @@ La versión de catálogo se genera desde el manifiesto con
 6. Commitea los cambios de versión, changelog e índice.
 7. Crea y sube el tag de release (`vX.Y.Z`) y publica desde el repositorio de la
    categoría.
-8. Confirma que la ruta `dev` en `xfetch-layers/catalog` apunta a este
+8. Verifica las comprobaciones Git del release en la capa `git`:
+
+   ```bash
+   xfetch git release 0.2.0
+   ```
+
+9. Confirma que la ruta `dev` en `xfetch-layers/catalog` apunta a este
    repositorio y que su URL `index` está actualizada.
 
 ## Reglas de versionado
@@ -64,9 +70,10 @@ La versión de catálogo se genera desde el manifiesto con
   `xfetch layer install .`.
 - No hay un workflow de release de binarios separado en este repositorio; CI
   valida el crate y el índice del catálogo.
-- Un worktree sucio o un tag ausente hacen que `xfetch dev release check`
-  informe advertencias, pero los desajustes de versión y manifiestos ausentes
-  hacen fallar el check.
+- `xfetch dev release check` verifica los archivos de versión y `CHANGELOG.md`;
+  los desajustes de versión y manifiestos ausentes hacen fallar el check. La
+  limpieza del worktree y los tags de release los comprueba la capa `git` con
+  `xfetch git release <version>`.
 
 ## Documentos relacionados
 

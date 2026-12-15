@@ -96,10 +96,10 @@ xfetch dev tools toolchain --json
 
 ## `release check` reporta advertencias
 
-Un worktree sucio, una entrada de changelog ausente o un tag ausente son
-advertencias, no fallos. Commitea los cambios, actualiza `CHANGELOG.md` y crea el
-tag antes de publicar. Los desajustes de versión o manifiestos ausentes sí son
-fallos.
+Una entrada de changelog ausente es una advertencia, no un fallo. Los desajustes
+de versión o manifiestos ausentes sí son fallos. La limpieza del worktree y el
+tag de release pertenecen a la capa `git`; ejecuta `xfetch git release <version>`
+después de commitear y etiquetar.
 
 ## Una instalación desde catálogo usa código antiguo
 

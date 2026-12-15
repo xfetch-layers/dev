@@ -7,6 +7,12 @@ layer. The layer is invoked through xfetch:
 xfetch dev <feature> [command] [options]
 ```
 
+For the complete morphology of every subcommand (arguments, options, defaults,
+output and JSON contracts), see the per-feature references:
+[project](features/project.md), [tools](features/tools.md),
+[review](features/review.md), [release](features/release.md),
+[summary](features/summary.md), [check](features/check.md).
+
 ## Conventions
 
 - `xfetch dev --help` prints the feature list; `xfetch dev <feature> --help`
@@ -32,8 +38,8 @@ xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
 xfetch dev project todo [--json]
-xfetch dev project scripts [path] [--type <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
-xfetch dev project languages [path] [--primary] [--limit N] [--glyphs|--no-glyphs] [--json]
+xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
+xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project frameworks [path] [--primary] [--kind <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
 xfetch dev project size [--limit N] [--json]
 xfetch dev project container [--json]
@@ -342,9 +348,9 @@ xfetch dev release check --json
 ```
 
 Compares versions in `Cargo.toml`, `xfetch-layer.json`, `index.json` and
-`CHANGELOG.md`, then reports Git cleanliness and whether the release tag exists.
-Mismatches and missing manifests fail. A missing changelog entry, a dirty tree
-or a missing tag are reported as warnings.
+`CHANGELOG.md`. Mismatches and missing manifests fail; a missing changelog entry
+is reported as a warning. Git cleanliness and release tag checks live in the
+`git` layer (`xfetch git release <version>`).
 
 ### `release semver`
 
@@ -424,4 +430,4 @@ returns an object with `project` and `tools`.
 - [Feature contracts](03-feature-contracts.md)
 - [Layer structure](structure.md)
 - [Troubleshooting](07-troubleshooting.md)
-- Feature READMEs under `src/features/`
+- Feature references: [project](features/project.md), [tools](features/tools.md), [review](features/review.md), [release](features/release.md), [summary](features/summary.md), [check](features/check.md)
