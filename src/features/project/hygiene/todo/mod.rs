@@ -6,7 +6,7 @@ use crate::features::to_json;
 use crate::features::util;
 
 use super::args::parse_json;
-use super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
+use super::super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
 
 const MAX_TEXT_FILE: u64 = 1024 * 1024;
 const MAX_TODO_MATCHES: usize = 500;

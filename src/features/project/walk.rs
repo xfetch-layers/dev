@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::features::util;
 
-pub(super) const MAX_WALK_FILES: usize = 50_000;
-pub(super) const MAX_WALK_DEPTH: usize = 24;
+pub(crate) const MAX_WALK_FILES: usize = 50_000;
+pub(crate) const MAX_WALK_DEPTH: usize = 24;
 
 const SKIP_DIRS: &[&str] = &[
     ".git",
@@ -22,7 +22,7 @@ const SKIP_DIRS: &[&str] = &[
     "__pycache__",
 ];
 
-pub(super) fn walk(root: &Path, max_files: usize, max_depth: usize) -> Vec<PathBuf> {
+pub(crate) fn walk(root: &Path, max_files: usize, max_depth: usize) -> Vec<PathBuf> {
     let mut files = Vec::new();
     walk_inner(root, 0, max_depth, max_files, &mut files);
     files
@@ -58,7 +58,7 @@ fn walk_inner(dir: &Path, depth: usize, max_depth: usize, max_files: usize, file
     }
 }
 
-pub(super) fn relative_path(root: &Path, path: &Path) -> String {
+pub(crate) fn relative_path(root: &Path, path: &Path) -> String {
     path.strip_prefix(root)
         .unwrap_or(path)
         .display()

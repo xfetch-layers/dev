@@ -1,7 +1,12 @@
 pub(crate) mod detect;
 mod ecosystem;
+mod format;
+mod frameworks;
 mod health;
 mod hygiene;
+mod languages;
+mod scripts;
+mod walk;
 
 use std::path::PathBuf;
 
@@ -13,7 +18,7 @@ use crate::features::to_json;
 
 use super::feature::Feature;
 
-const USAGE: &str = "xfetch dev project [detect|doctor|readme|license|editorconfig|structure|gitignore|todo|size|container|workspace|deps|ci]";
+const USAGE: &str = "xfetch dev project [detect|doctor|readme|license|editorconfig|structure|gitignore|todo|scripts|languages|frameworks|size|container|workspace|deps|ci]";
 
 pub(crate) struct ProjectFeature;
 
@@ -61,6 +66,9 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
         "structure" => health::structure(rest, cwd),
         "gitignore" => hygiene::gitignore(rest, cwd),
         "todo" => hygiene::todo(rest, cwd),
+        "scripts" => scripts::scripts(rest, cwd),
+        "languages" => languages::languages(rest, cwd),
+        "frameworks" => frameworks::frameworks(rest, cwd),
         "size" => hygiene::size(rest, cwd),
         "container" => ecosystem::container(rest, cwd),
         "workspace" => ecosystem::workspace(rest, cwd),
@@ -97,7 +105,7 @@ pub(crate) fn root(cwd: Option<&str>) -> Result<PathBuf, String> {
 
 fn help() -> String {
     format!(
-        "Usage: {USAGE}\n\nProject detection, health and hygiene.\n\nCommands:\n  detect         Markers, languages and package managers (default)\n  doctor         Aggregate project health checks\n  readme         README structure check\n  license        License detection and manifest consistency\n  editorconfig   Validate .editorconfig\n  structure      Expected files for the detected project type\n  gitignore      Suggested .gitignore patterns\n  todo           Scan TODO/FIXME/HACK/XXX markers\n  size           Largest files and directories\n  container      Docker/Compose/devcontainer detection\n  workspace      Cargo workspace members and duplicate versions\n  deps           Lockfile and manifest summary\n  ci             Detected CI configuration\n\nRun 'xfetch dev project <command> --help' for command options.\n"
+        "Usage: {USAGE}\n\nProject detection, health and hygiene.\n\nCommands:\n  detect         Markers, languages and package managers (default)\n  doctor         Aggregate project health checks\n  readme         README structure check\n  license        License detection and manifest consistency\n  editorconfig   Validate .editorconfig\n  structure      Expected files for the detected project type\n  gitignore      Suggested .gitignore patterns\n  todo           Scan TODO/FIXME/HACK/XXX markers\n  scripts        List script files with type and path\n  languages      Count files, bytes and lines per language\n  frameworks     Detect frameworks and tooling from manifests\n  size           Largest files and directories\n  container      Docker/Compose/devcontainer detection\n  workspace      Cargo workspace members and duplicate versions\n  deps           Lockfile and manifest summary\n  ci             Detected CI configuration\n\nRun 'xfetch dev project <command> --help' for command options.\n"
     )
 }
 

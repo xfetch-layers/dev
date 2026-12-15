@@ -32,6 +32,9 @@ xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
 xfetch dev project todo [--json]
+xfetch dev project scripts [path] [--type <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
+xfetch dev project languages [path] [--primary] [--limit N] [--glyphs|--no-glyphs] [--json]
+xfetch dev project frameworks [path] [--primary] [--kind <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
 xfetch dev project size [--limit N] [--json]
 xfetch dev project container [--json]
 xfetch dev project workspace [--json]
@@ -169,6 +172,55 @@ Detects CI configuration and GitHub workflow triggers.
 
 ```bash
 xfetch dev project ci --json
+```
+
+### `project scripts`
+
+Lists script files detected by extension or shebang, showing the name and the
+path below it. A Nerd Font glyph is shown per type by default; use
+`--no-glyphs` to hide it. `--type` filters by type (for example `sh,ps1`) and
+`--limit` caps the number of entries. The optional `[path]` selects the
+directory to scan; it defaults to the current directory.
+
+```bash
+xfetch dev project scripts
+xfetch dev project scripts site --type sh,ps1 --no-glyphs
+xfetch dev project scripts --json
+```
+
+### `project languages`
+
+Counts files, bytes and lines per language (detected by extension or special
+filename). Languages are sorted by size; a Nerd Font glyph is shown per language
+by default, hidden with `--no-glyphs`. `--limit` caps the list, `--primary`
+shows only the predominant language and the optional `[path]` selects the
+directory to scan (defaults to the current directory).
+
+```bash
+xfetch dev project languages
+xfetch dev project languages site --no-glyphs
+xfetch dev project languages --primary
+xfetch dev project languages --json
+```
+
+### `project frameworks`
+
+Detects frameworks and tooling from manifests (`package.json`, `Cargo.toml`,
+`pyproject.toml`, `composer.json`, `requirements.txt`, `go.mod`, `Gemfile`,
+`pom.xml`, `build.gradle`, `pubspec.yaml`, `mix.exs`, `*.csproj`,
+`Package.swift`) and config filenames (`vite.config.*`, `next.config.*`,
+`manage.py`, `tauri.conf.json`, ...). Frameworks are grouped by kind, with a
+Nerd Font glyph per kind by default, hidden with `--no-glyphs`. `--kind` filters
+by kind (frontend, backend, mobile, desktop, ml, ui, build, testing),
+`--primary` shows only the top framework, `--limit` caps the list, `--json`
+prints the data and the optional `[path]` selects the directory to scan
+(defaults to the current directory).
+
+```bash
+xfetch dev project frameworks
+xfetch dev project frameworks --kind backend,testing --no-glyphs
+xfetch dev project frameworks --primary
+xfetch dev project frameworks --json
 ```
 
 ## tools

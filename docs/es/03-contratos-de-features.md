@@ -27,7 +27,7 @@ Cada feature:
 **Propósito:** reportar datos del proyecto actual sin modificarlo.
 
 **Comandos:** `detect` (por defecto), `doctor`, `readme`, `license`,
-`editorconfig`, `structure`, `gitignore`, `todo`, `size`, `container`,
+`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`, `frameworks`, `size`, `container`,
 `workspace`, `deps`, `ci`.
 
 **Entradas:** el directorio del proyecto (`cwd` del request), más `--limit` para

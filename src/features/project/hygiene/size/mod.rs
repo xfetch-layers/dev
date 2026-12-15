@@ -6,7 +6,8 @@ use crate::features::FeatureResult;
 use crate::features::project::root as project_root;
 use crate::features::to_json;
 
-use super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
+use super::super::format::human_bytes;
+use super::super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
 
 pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     let mut json_output = false;
@@ -82,31 +83,6 @@ pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, 
     Ok(FeatureResult::ok(output))
 }
 
-fn human_bytes(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
-    let mut value = bytes as f64;
-    let mut unit = 0;
-    while value >= 1024.0 && unit < UNITS.len() - 1 {
-        value /= 1024.0;
-        unit += 1;
-    }
-    if unit == 0 {
-        format!("{} {}", bytes, UNITS[unit])
-    } else {
-        format!("{value:.1} {}", UNITS[unit])
-    }
-}
-
 fn size_help() -> String {
     "Usage: xfetch dev project size [--limit N] [--json]\n\nShow the largest files and directories.\n\nOptions:\n  --limit <N>  Number of entries (default: 15)\n  --json       Print a JSON object\n  -h, --help\n".to_string()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn formats_bytes() {
-        assert_eq!(human_bytes(2048), "2.0 KiB");
-    }
 }

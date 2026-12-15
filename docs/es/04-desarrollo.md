@@ -37,10 +37,13 @@ La dependencia publicada es `xfetch-layer-api = "0.3.3"`.
 ## Añadir una feature
 
 1. Crea `src/features/<nombre>/mod.rs` con la implementación de `Feature` y un
-   `static FEATURE`.
+   `static FEATURE`. Si la feature tiene subcomandos, da a cada subcomando su
+   propia carpeta (`<subcomando>/mod.rs`).
 2. Añade `<nombre>` a `declare_features!` en `src/features/mod.rs`.
-3. Mantén el código de comandos en la carpeta de la feature y divide helpers por
-   responsabilidad (`args.rs`, `files.rs`, `walk.rs`, `paths.rs`, etc.).
+3. Mantén cada comando en su propia carpeta con el nombre del comando, con
+   módulos de apoyo cortos dentro. Los helpers de grupo quedan al lado de las
+   carpetas de comandos (`args.rs`, `files.rs`, `paths.rs`); los helpers de toda
+   la feature viven en la raíz de la feature (`walk.rs`, `format.rs`, etc.).
 4. Añade un README de la feature y enlázalo desde `docs/README.md`.
 5. Añade tests junto al módulo y ejecuta `bash scripts/ci.sh`.
 6. Añade la feature a la documentación (`02-uso`, `03-contratos-de-features`).
@@ -51,8 +54,8 @@ No edites `src/main.rs`, `src/features/layer.rs` ni
 ## Añadir un comando a una feature existente
 
 - Registra el comando en el dispatch/help del `mod.rs` de la feature.
-- Implementa el comando en su propio módulo o en el módulo de responsabilidad
-  existente.
+- Implementa el comando en su propia carpeta con el nombre del comando
+  (`<comando>/mod.rs`), con módulos de apoyo dentro cuando haga falta.
 - Mantén el comportamiento de `--help` y `--json` coherente con el resto de la
   feature.
 - Extiende el README de la feature, `02-uso.md` y
@@ -64,6 +67,8 @@ No edites `src/main.rs`, `src/features/layer.rs` ni
 - Un crate de capa, módulos feature-first bajo `src/features/`.
 - `main.rs`, `layer.rs`, `feature.rs` y `registry.rs` se mantienen finos.
 - Los módulos de feature son dueños de su parsing, salida y tests.
+- Un subcomando = una carpeta con su nombre; los helpers de grupo quedan al lado
+  de las carpetas de comandos y los de toda la feature en la raíz de la feature.
 - Los helpers compartidos solo van a `src/features/util/` cuando más de una
   feature los necesita; se dividen por responsabilidad (`fs`, `semver`,
   `process`, ...).
