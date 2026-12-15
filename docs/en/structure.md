@@ -1,283 +1,70 @@
-# Dev layer structure
+# Structure
 
-## One repository, one layer, many features
+> X: **Feature-first modular monolith: one crate with features as vertical slices that own commands, parsing, IO and tests; module façades, explicit command dispatch, a thin protocol core, and each feature's documentation separated from code under `docs/<lang>/features/`.**
 
-`xfetch-layers/dev` is a **single layer**. It is installed once:
+## Where everything lives
 
-```bash
-xfetch layer install dev
-```
-
-and exposes a set of developer features:
-
-```bash
-xfetch dev git
-xfetch dev project
-xfetch dev tools
-xfetch dev review doc <path> [--format ...]
-```
-
-The features are modules in one crate. They are not independent layers and do
-not have independent catalog entries. Adding a feature means updating the same
-`dev` layer.
-
-## Why this model
-
-- One install, one update, one version.
-- Shared argument parsing, JSON output, help and tests.
-- No catalog noise: one entry, `dev`.
-- Feature boundaries stay inside `src/features/`.
-- The layer can grow without multiplying repositories or install steps.
-
-## Repository layout
+Four top-level territories separate code, documentation, automation and layer
+metadata. Arrows explain what belongs at each level and what may live inside.
 
 ```text
-dev/
-├── Cargo.toml
-├── Cargo.lock
-├── xfetch-layer.json
-├── index.json
-├── README.md
-├── CHANGELOG.md
-├── .gitignore
-├── .github/workflows/ci.yml
-├── scripts/
-│   ├── generate_catalog.py
-│   └── ci.sh
-├── docs/
-│   ├── README.md
-│   ├── en/structure.md
-│   └── es/estructura.md
-└── src/
-    ├── main.rs
-    └── features/
-        ├── mod.rs
-        ├── feature.rs
-        ├── layer.rs
-        ├── registry.rs
-        ├── git/
-        │   └── mod.rs
-        ├── project/
-        │   └── mod.rs
-        ├── tools/
-        │   └── mod.rs
-        └── review/
-            ├── mod.rs
-            ├── doc.rs
-            └── parser/
-                ├── mod.rs
-                ├── json.rs
-                ├── jsonc.rs
-                ├── toml.rs
-                └── markdown.rs
+dev/                                  -> repository root: one crate, one installable layer
+├── Cargo.toml, Cargo.lock, xfetch-layer.json, index.json, README.md, CHANGELOG.md
+│                                     -> crate, layer manifest, catalog entry, entry point and history
+├── src/                              -> CODE ONLY: no Markdown files live here
+│   ├── main.rs                       -> binary entry point; calls features::run()
+│   └── features/                     -> one folder per feature (vertical slice)
+│       ├── mod.rs, feature.rs, layer.rs, registry.rs -> thin protocol core and feature registry
+│       ├── util/                     -> shared helpers by concern (fs, process, semver, toolchain)
+│       └── <feature>/                -> mod.rs façade + Feature impl + dispatch/help
+│           ├── <subcommand>/         -> mod.rs + support files (args, detect, render, validate, options)
+│           ├── <group>/              -> optional group façade + group helpers + subcommand folders
+│           └── <helper>.rs           -> feature-wide helpers (walk, format, markdown, versions)
+├── docs/                             -> DOCUMENTATION ONLY: mirrors languages
+│   ├── README.md                     -> documentation index
+│   ├── en/                           -> guides 01–07, structure.md map/index, features/<feature>.md, structure/*.md
+│   └── es/                           -> guides 01–07, estructura.md map/index, features/<feature>.md, structure/*.md
+├── scripts/                          -> generate_catalog.py and ci.sh
+└── .github/workflows/ci.yml          -> continuous integration
 ```
 
-### `src/main.rs`
+### Rules of place and subdivision
 
-The entry point only calls `features::run()`. It contains no protocol,
-argument parsing or feature logic.
+- **Domains never mix.** Code lives under `src/`, docs under `docs/`, automation
+  under `scripts/` and `.github/`, metadata at the root. No `.md` file belongs
+  under `src/`.
+- **One feature = one code folder + one doc file per language.** A feature
+  `<feature>` lives in `src/features/<feature>/` and is documented in
+  `docs/en/features/<feature>.md` and `docs/es/features/<feature>.md`.
+  `mod.rs` is its façade; each subcommand gets a folder with `mod.rs` plus
+  short support modules; feature-wide helpers stay at the feature root; helpers
+  shared by several features live in `util/`. Tests stay beside their module.
+- **Docs mirror by language and audience.** `docs/en/` and `docs/es/` each hold
+  general guides, `structure.md`/`estructura.md` as essential map and index,
+  `features/` with one full-morphology file per feature, and `structure/` with
+  the detailed chapters linked below. `docs/README.md` indexes both languages.
+- **Thin core, explicit growth.** `main.rs`, `layer.rs`, `registry.rs` and
+  `feature.rs` stay thin. Adding a feature adds one slice, two feature docs,
+  links and tests; adding a subcommand adds one folder and its section in both
+  feature docs.
 
-### `src/features/`
+## Summary of the rest
 
-`src/features/mod.rs` is the single layer export. The `declare_features!` macro
-declares the feature modules and builds the registry from one list.
+This page is the essential map; remaining material is split into focused docs:
 
-- `feature.rs` defines the internal `Feature` trait: `name`, `summary`, `run`
-  and `describe`.
-- `layer.rs` reads `LayerRequest`, handles `command`, `describe`,
-  `pre_fetch` and `post_render`, dispatches features, owns the top-level help
-  and writes one `LayerResponse`.
-- `registry.rs` resolves a feature by name.
+- **Model and architecture:** one installable layer with feature modules in one
+  crate; feature-first modular monolith with façades, command dispatch and
+  collect → model → render. Git state lives in the separate `git` layer.
+- **Code and packaging:** full repository tree, module split examples, `review`
+  walkthrough, layer manifest, catalog entry and release checklist.
+- **Development and scope:** adding features/commands, contracts, validation,
+  local install, `xfetch-layer-api` dependency model, candidate utilities and
+  the boundary with `security`.
 
-Each feature is a folder with its own module and tests:
+## Structure detail index
 
-- argument parsing;
-- text output;
-- optional JSON output;
-- feature help;
-- tests.
-
-`review/` keeps the document command in `doc.rs` and splits the format
-validators under `review/parser/` (`json`, `jsonc`, `toml`, `markdown`).
-
-Current features:
-
-| Module | Command | Purpose |
-| --- | --- | --- |
-| `git/` | `xfetch dev git` | Repository, branch, commit, status and upstream |
-| `project/` | `xfetch dev project` | Markers, languages and package managers |
-| `tools/` | `xfetch dev tools` | Installed tool versions |
-| `review/` | `xfetch dev review doc` | Validate documents |
-
-## Layer manifest
-
-`xfetch-layer.json` at the repository root:
-
-```json
-{
-  "manifest_version": 1,
-  "name": "dev",
-  "version": "0.1.0",
-  "description": "Developer workflow toolkit for xfetch",
-  "kind": "layer",
-  "runtime": "native",
-  "entry": "run",
-  "sdk_version": "0.3.3",
-  "min_xfetch_version": "1.0.5",
-  "limits": {
-    "timeout_ms": 30000,
-    "memory_mb": 64,
-    "output_kb": 128,
-    "host_call_kb": 64
-  }
-}
-```
-
-The directory name, manifest name, install name and binary name all use `dev`:
-
-```text
-xfetch-layer-dev
-```
-
-## Catalog entry
-
-`index.json` contains exactly one entry:
-
-```json
-{
-  "schema_version": 1,
-  "catalog_version": "0.1.0",
-  "entries": [
-    {
-      "name": "dev",
-      "description": "Developer workflow toolkit for xfetch",
-      "version": "0.1.0",
-      "kind": "layer",
-      "runtime": "native",
-      "path": ".",
-      "install": "dev",
-      "sdk_version": "0.3.3",
-      "min_xfetch_version": "1.0.5"
-    }
-  ]
-}
-```
-
-`path` is `.` because the repository root is the layer source.
-
-Generate it with:
-
-```bash
-python3 scripts/generate_catalog.py
-python3 scripts/generate_catalog.py --check
-```
-
-## Adding a feature
-
-1. Create `src/features/<name>/mod.rs` with its `Feature` implementation and
-   `static FEATURE`.
-2. Add `<name>` to `declare_features!` in `src/features/mod.rs`.
-3. Add its feature README and link it from `README.md` and this file.
-4. Add tests.
-5. Run `bash scripts/ci.sh`.
-
-Do not edit `src/main.rs`, `src/features/layer.rs` or
-`src/features/registry.rs` for a normal command feature. Do not add a new
-catalog entry and do not split the feature into another repository unless it
-stops being a developer feature.
-
-## Feature contracts
-
-Every feature should:
-
-- accept `--help`;
-- support `--json` when it produces structured data;
-- print human-readable text by default;
-- keep stdout for the result and stderr for diagnostics;
-- return a non-zero exit code for invalid input when it is a validator;
-- bound file reads and subprocess output;
-- avoid network access unless explicitly required;
-- not read secrets.
-
-## The `review doc` feature
-
-```bash
-xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown] [--json]
-```
-
-Formats:
-
-- `auto`: infer from `.json`, `.jsonc`, `.toml`, `.md` or `.markdown`;
-- `json`: strict JSON;
-- `jsonc`: JSON with comments;
-- `toml`: TOML;
-- `markdown`: balanced fenced code blocks, ATX heading spacing and control
-  characters.
-
-Invalid documents exit with code `2`. The JSON report is:
-
-```json
-{
-  "path": "README.md",
-  "format": "markdown",
-  "valid": false,
-  "errors": ["line 2: unclosed fenced code block"]
-}
-```
-
-The Markdown check is intentionally structural, not a full CommonMark lint.
-
-## Validation
-
-```bash
-bash scripts/ci.sh
-```
-
-It runs:
-
-```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-python3 scripts/generate_catalog.py --check
-python3 -m json.tool index.json
-```
-
-## Local install
-
-```bash
-cargo build
-xfetch layer install .
-xfetch dev git --short
-```
-
-The direct path uses the working tree. A catalog install by name uses
-`XFETCH_LAYER_REPO` and only sees committed repository content.
-
-## Dependency model
-
-`Cargo.toml` declares the published version:
-
-```toml
-[dependencies]
-xfetch-layer-api = "0.3.3"
-```
-
-Local development uses a gitignored `.cargo/config.toml`:
-
-```toml
-[patch.crates-io]
-xfetch-layer-api = { path = "../../api/crates/layer-api" }
-```
-
-CI generates the same patch from a sibling API clone. When
-`xfetch-layer-api` 0.3.3 is published, the patch is no longer required.
-
-## Release
-
-1. Bump `version` in `Cargo.toml` and `xfetch-layer.json`.
-2. Update `CHANGELOG.md`.
-3. Regenerate `index.json`.
-4. Run `bash scripts/ci.sh`.
-5. Tag and publish from the category repository.
-6. Ensure the `dev` route in `xfetch-layers/catalog` points at this repository.
+- [01 Architecture](structure/01-architecture.md) — model, why it exists, design pattern and conventions.
+- [02 Code layout](structure/02-code-layout.md) — full tree, core files, split examples and `review`.
+- [03 Layer and release](structure/03-layer-and-release.md) — manifest, catalog entry and release checklist.
+- [04 Development](structure/04-development.md) — adding features, contracts, validation, install and dependencies.
+- [05 Candidates and boundaries](structure/05-candidates-and-boundaries.md) — candidate utilities and `security` boundary.
