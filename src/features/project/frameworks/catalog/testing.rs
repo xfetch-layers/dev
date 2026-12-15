@@ -1,0 +1,60 @@
+use super::{Definition, Kind};
+
+pub(super) static ENTRIES: &[Definition] = &[
+    Definition {
+        name: "pytest",
+        key: "pytest",
+        kind: Kind::Testing,
+        glyph: None,
+        deps: &["pytest"],
+        files: &[],
+    },
+    Definition {
+        name: "Jest",
+        key: "jest",
+        kind: Kind::Testing,
+        glyph: None,
+        deps: &["jest"],
+        files: &[],
+    },
+    Definition {
+        name: "Vitest",
+        key: "vitest",
+        kind: Kind::Testing,
+        glyph: None,
+        deps: &["vitest"],
+        files: &[],
+    },
+    Definition {
+        name: "Playwright",
+        key: "playwright",
+        kind: Kind::Testing,
+        glyph: None,
+        deps: &["@playwright/test", "playwright"],
+        files: &[],
+    },
+    Definition {
+        name: "Cypress",
+        key: "cypress",
+        kind: Kind::Testing,
+        glyph: None,
+        deps: &["cypress"],
+        files: &[],
+    },
+    Definition {
+        name: "RSpec",
+        key: "rspec",
+        kind: Kind::Testing,
+        glyph: None,
+        deps: &["rspec"],
+        files: &[],
+    },
+    Definition {
+        name: "JUnit",
+        key: "junit",
+        kind: Kind::Testing,
+        glyph: None,
+        deps: &["junit", "org.junit.jupiter", "junit-jupiter"],
+        files: &[],
+    },
+];

@@ -1,0 +1,60 @@
+use super::super::{Definition, Kind};
+
+pub(super) static ENTRIES: &[Definition] = &[
+    Definition {
+        name: "Laravel",
+        key: "laravel",
+        kind: Kind::Backend,
+        glyph: Some('\u{e73f}'),
+        deps: &["laravel/framework"],
+        files: &[],
+    },
+    Definition {
+        name: "Symfony",
+        key: "symfony",
+        kind: Kind::Backend,
+        glyph: None,
+        deps: &["symfony/framework-bundle", "symfony/console"],
+        files: &[],
+    },
+    Definition {
+        name: "Rails",
+        key: "rails",
+        kind: Kind::Backend,
+        glyph: None,
+        deps: &["rails"],
+        files: &[],
+    },
+    Definition {
+        name: "Sinatra",
+        key: "sinatra",
+        kind: Kind::Backend,
+        glyph: None,
+        deps: &["sinatra"],
+        files: &[],
+    },
+    Definition {
+        name: "Phoenix",
+        key: "phoenix",
+        kind: Kind::Backend,
+        glyph: None,
+        deps: &["phoenix"],
+        files: &[],
+    },
+    Definition {
+        name: "Vapor",
+        key: "vapor",
+        kind: Kind::Backend,
+        glyph: None,
+        deps: &["vapor"],
+        files: &[],
+    },
+    Definition {
+        name: "ASP.NET Core",
+        key: "aspnetcore",
+        kind: Kind::Backend,
+        glyph: None,
+        deps: &["microsoft.net.sdk.web", "microsoft.aspnetcore"],
+        files: &[],
+    },
+];

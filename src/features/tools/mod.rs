@@ -1,4 +1,6 @@
+mod args;
 mod env;
+mod toolchain;
 pub(crate) mod versions;
 
 use xfetch_layer_api::LayerCommand;
@@ -50,7 +52,7 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     match first.as_str() {
         "versions" | "list" => versions_command(rest),
         "env" => env::env(rest),
-        "toolchain" => env::toolchain(rest, cwd),
+        "toolchain" => toolchain::toolchain(rest, cwd),
         other => Err(format!("unknown tools command '{other}'\n\n{}", help())),
     }
 }

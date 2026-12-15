@@ -25,7 +25,7 @@ Every feature:
 **Purpose:** report facts about the current project without modifying it.
 
 **Commands:** `detect` (default), `doctor`, `readme`, `license`,
-`editorconfig`, `structure`, `gitignore`, `todo`, `size`, `container`,
+`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`, `frameworks`, `size`, `container`,
 `workspace`, `deps`, `ci`.
 
 **Inputs:** the project directory (layer request `cwd`), plus `--limit` for

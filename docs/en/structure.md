@@ -46,10 +46,13 @@ Inside a slice the code follows four ideas:
    `mod.rs`. `mod.rs` only declares submodules and re-exports the items other
    code may use with `pub(crate) use`. Command paths stay stable even when the
    implementation is split, so refactors remain local.
-2. **One responsibility per module.** Each command lives in its own file
-   (`doctor.rs`, `license.rs`, `container.rs`, `check.rs`, ...). Cross-command
-   helpers live in named support modules (`args.rs`, `files.rs`, `paths.rs`,
-   `walk.rs`, `markdown.rs`, `versions.rs`) instead of a catch-all `utils` file.
+2. **One responsibility per module.** Each subcommand lives in its own folder
+   named after the command (`doctor/mod.rs`, `container/mod.rs`, `check/mod.rs`,
+   ...), with short support modules inside when needed (`validate.rs`,
+   `detect.rs`, `render.rs`, `options.rs`). Helpers shared by sibling commands
+   stay beside those folders (`args.rs`, `files.rs`, `paths.rs`); helpers shared
+   across the whole feature live at the feature root (`walk.rs`, `format.rs`,
+   `markdown.rs`, `versions.rs`) instead of a catch-all `utils` file.
 3. **Command pattern.** Every feature implements the `Feature` trait (`name`,
    `summary`, `run`, `describe`) and exposes a `static FEATURE`. The feature
    `execute` function parses the first argument and dispatches to the matching
@@ -63,6 +66,9 @@ Inside a slice the code follows four ideas:
 Conventions:
 
 - Tests are co-located with the module they exercise in `#[cfg(test)] mod tests`.
+- **One subcommand = one folder with its name.** The command folder contains
+  `mod.rs` plus its support modules; the module facade stays at the feature or
+  group level.
 - Limits and constants live in the module that owns them.
 - `main.rs`, `layer.rs`, `registry.rs` and `feature.rs` stay thin; feature code
   does not edit them for a normal command.
@@ -108,47 +114,96 @@ dev/
         │   └── semver.rs
         ├── project/
         │   ├── mod.rs
-        │   ├── detect.rs
+        │   ├── walk.rs
+        │   ├── format.rs
+        │   ├── detect/
+        │   │   └── mod.rs
+        │   ├── scripts/
+        │   │   ├── mod.rs
+        │   │   ├── types.rs
+        │   │   ├── detect.rs
+        │   │   └── render.rs
+        │   ├── languages/
+        │   │   ├── mod.rs
+        │   │   ├── language.rs
+        │   │   ├── classify.rs
+        │   │   ├── stats.rs
+        │   │   └── render.rs
+        │   ├── frameworks/
+        │   │   ├── mod.rs
+        │   │   ├── options.rs
+        │   │   ├── scan.rs
+        │   │   ├── matchers.rs
+        │   │   ├── render.rs
+        │   │   ├── catalog/
+        │   │   │   ├── mod.rs
+        │   │   │   ├── frontend.rs
+        │   │   │   ├── backend/
+        │   │   │   │   ├── mod.rs
+        │   │   │   │   ├── node.rs
+        │   │   │   │   ├── rust.rs
+        │   │   │   │   ├── python.rs
+        │   │   │   │   ├── jvm.rs
+        │   │   │   │   ├── other.rs
+        │   │   │   │   └── go.rs
+        │   │   │   ├── mobile.rs
+        │   │   │   ├── desktop.rs
+        │   │   │   ├── ml.rs
+        │   │   │   ├── ui.rs
+        │   │   │   ├── build.rs
+        │   │   │   └── testing.rs
+        │   │   └── manifests/
+        │   │       ├── mod.rs
+        │   │       ├── json.rs
+        │   │       ├── cargo.rs
+        │   │       ├── python.rs
+        │   │       ├── go.rs
+        │   │       └── ruby.rs
         │   ├── health/
         │   │   ├── mod.rs
         │   │   ├── args.rs
-        │   │   ├── doctor.rs
-        │   │   ├── readme.rs
-        │   │   ├── license.rs
-        │   │   ├── editorconfig.rs
-        │   │   ├── structure.rs
-        │   │   └── files.rs
+        │   │   ├── files.rs
+        │   │   ├── doctor/mod.rs
+        │   │   ├── readme/mod.rs
+        │   │   ├── license/mod.rs
+        │   │   ├── editorconfig/mod.rs
+        │   │   └── structure/mod.rs
         │   ├── hygiene/
         │   │   ├── mod.rs
         │   │   ├── args.rs
-        │   │   ├── walk.rs
-        │   │   ├── gitignore.rs
-        │   │   ├── todo.rs
-        │   │   └── size.rs
+        │   │   ├── gitignore/mod.rs
+        │   │   ├── todo/mod.rs
+        │   │   └── size/mod.rs
         │   └── ecosystem/
         │       ├── mod.rs
         │       ├── args.rs
         │       ├── paths.rs
-        │       ├── container.rs
-        │       ├── workspace.rs
-        │       ├── deps.rs
-        │       └── ci.rs
+        │       ├── container/mod.rs
+        │       ├── workspace/mod.rs
+        │       ├── deps/mod.rs
+        │       └── ci/mod.rs
         ├── tools/
         │   ├── mod.rs
-        │   ├── versions.rs
-        │   └── env/mod.rs
+        │   ├── args.rs
+        │   ├── versions/mod.rs
+        │   ├── env/mod.rs
+        │   └── toolchain/mod.rs
         ├── review/
         │   ├── mod.rs
         │   ├── markdown.rs
-        │   ├── doc.rs
+        │   ├── doc/mod.rs
         │   ├── links/
         │   │   ├── mod.rs
         │   │   ├── files.rs
         │   │   └── targets.rs
-        │   ├── shell.rs
-        │   ├── changelog.rs
-        │   ├── toc.rs
-        │   ├── schema.rs
+        │   ├── shell/mod.rs
+        │   ├── changelog/
+        │   │   ├── mod.rs
+        │   │   └── validate.rs
+        │   ├── toc/mod.rs
+        │   ├── schema/
+        │   │   ├── mod.rs
+        │   │   └── validate.rs
         │   └── parser/
         │       ├── mod.rs
         │       ├── json.rs
@@ -158,13 +213,15 @@ dev/
         ├── release/
         │   ├── mod.rs
         │   ├── args.rs
-        │   ├── check.rs
-        │   ├── semver.rs
+        │   ├── check/mod.rs
+        │   ├── semver/mod.rs
         │   └── versions.rs
         ├── summary/
         │   └── mod.rs
         └── check/
-            └── mod.rs
+            ├── mod.rs
+            ├── detect.rs
+            └── render.rs
 ```
 
 ### `src/main.rs`
@@ -192,10 +249,23 @@ described above.
 Examples of the split:
 
 - `project/health/`, `project/hygiene/` and `project/ecosystem/` group commands
-  by concern and keep their helpers (`files`, `walk`, `paths`, `args`) local.
-- `release/` splits the feature shell, `check`, `semver` and version readers.
-- `review/` keeps the document command in `doc.rs`, shares Markdown slugs in
-  `markdown.rs` and splits link checking under `review/links/`.
+  by concern; every command has its own folder (`doctor/`, `size/`, `workspace/`,
+  ...) and group helpers (`args`, `files`, `paths`) stay at the group root.
+  `walk.rs` and `format.rs` live at `project/` because several subfeatures share
+  them.
+- `project/scripts/`, `project/languages/` and `project/frameworks/` live
+  directly under `project/` because they are project inventories, and give each
+  subfeature a folder named after its command with support modules inside
+  (`types`, `classify`, `detect`, `render`, `options`, `catalog`, `manifests`,
+  `scan`, ...).
+- `release/` splits the feature shell, `check/`, `semver/` and the version
+  reader helpers (`args`, `versions`).
+- `review/` gives every subcommand its own folder (`doc/`, `links/`, `shell/`,
+  `changelog/`, `toc/`, `schema/`); validators live in `validate.rs`, while
+  `markdown.rs` and `parser/` hold shared helpers.
+- `tools/` gives `versions`, `env` and `toolchain` their own folders plus a
+  shared `args.rs`; `check/` splits detection (`detect.rs`) from rendering
+  (`render.rs`).
 
 Current features:
 
@@ -218,11 +288,10 @@ validation errors.
 | Candidate | Command | Why it fits |
 | --- | --- | --- |
 | Environment key diff | `xfetch dev project env` | Compare keys across `.env`, `.env.example` and `.env.sample`; report missing/extra keys, never values. |
-| Script inventory | `xfetch dev project scripts` | List `package.json` scripts, Makefile targets, justfile/Taskfile tasks and Cargo aliases. |
+| Script inventory | `xfetch dev project tasks` | List `package.json` scripts, Makefile targets, justfile/Taskfile tasks and Cargo aliases. |
 | File hygiene | `xfetch dev review file-hygiene` | Trailing whitespace, CRLF, missing final newline, BOM and long lines. |
 | Merge markers | `xfetch dev review conflicts` | Detect leftover `<<<<<<<` / `>>>>>>>` markers in tracked files. |
 | Tool doctor | `xfetch dev tools doctor` | Compare toolchain pins and CI requirements against installed tools. |
-| Language stats | `xfetch dev project languages` | File/LOC counts per language, reusing the hygiene walker. |
 | Release notes | `xfetch dev release notes` | Draft notes from conventional commits since the last tag. |
 | Exposed ports | `xfetch dev project ports` | Read `EXPOSE` and Compose `ports` entries from container files. |
 | CI explain | `xfetch dev ci explain` | Summarize workflow jobs, matrix and triggers from local files. |
@@ -302,7 +371,8 @@ python3 scripts/generate_catalog.py --check
 ## Adding a feature
 
 1. Create `src/features/<name>/mod.rs` with its `Feature` implementation and
-   `static FEATURE`.
+   `static FEATURE`. If the feature has subcommands, create one folder per
+   subcommand named after it (`<subcommand>/mod.rs`).
 2. Add `<name>` to `declare_features!` in `src/features/mod.rs`.
 3. Add its feature README and link it from `README.md` and this file.
 4. Add tests.

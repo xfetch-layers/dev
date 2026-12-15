@@ -1,5 +1,28 @@
 # Changelog
 
+## 15-12-2026
+
+### Added
+
+- `xfetch dev project scripts`: lists script files detected by extension or
+  shebang, showing the name and the path below it, with a Nerd Font glyph per
+  type by default. An optional `[path]` selects the directory to scan (defaults
+  to the current directory). `--no-glyphs` hides the glyph, `--type` filters by
+  type and `--limit` caps the number of entries. The command is read-only and
+  bounded and never reads the executable bit or file metadata.
+- `xfetch dev project languages`: counts files, bytes and lines per language
+  (extension or special filename), sorted by size, with a Nerd Font glyph per
+  language by default. Accepts an optional `[path]`, `--primary` (only the
+  predominant language), `--no-glyphs`, `--limit` and `--json`. Line counting is
+  bounded by per-file and total read budgets.
+- `xfetch dev project frameworks`: detects frameworks and tooling from manifests
+  (`package.json`, `Cargo.toml`, `pyproject.toml`, `composer.json`,
+  `requirements.txt`, `go.mod`, `Gemfile`, `pom.xml`, `build.gradle`,
+  `pubspec.yaml`, `mix.exs`, `*.csproj`, `Package.swift`) and config filenames.
+  Accepts an optional `[path]`, `--primary`, `--kind` (frontend, backend,
+  mobile, desktop, ml, ui, build, testing), `--no-glyphs`, `--limit` and
+  `--json`.
+
 ## 11-12-2026
 
 ### Changed
