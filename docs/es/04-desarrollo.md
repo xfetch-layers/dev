@@ -40,10 +40,12 @@ La dependencia publicada es `xfetch-layer-api = "0.3.3"`.
    `static FEATURE`. Si la feature tiene subcomandos, da a cada subcomando su
    propia carpeta (`<subcomando>/mod.rs`).
 2. Añade `<nombre>` a `declare_features!` en `src/features/mod.rs`.
-3. Mantén cada comando en su propia carpeta con el nombre del comando, con
-   módulos de apoyo cortos dentro. Los helpers de grupo quedan al lado de las
-   carpetas de comandos (`args.rs`, `files.rs`, `paths.rs`); los helpers de toda
-   la feature viven en la raíz de la feature (`walk.rs`, `format.rs`, etc.).
+3. Mantén cada comando en su propia carpeta con el nombre del comando, con un
+   `help.rs` y, cuando tiene tests, un `tests.rs` hermano dentro. Los helpers de
+   grupo quedan al lado de las carpetas de comandos (`files.rs`, `paths.rs`);
+   los helpers de toda la feature viven en la raíz de la feature (`walk.rs`,
+   `format.rs`, etc.). El parseo compartido de flags viene de
+   `util::parse_json_args` y `util::is_help` (`src/features/util/args.rs`).
 4. Añade documentación de la feature en ambos idiomas en
    `docs/en/features/<nombre>.md` y `docs/es/features/<nombre>.md`, cubriendo
    la morfología completa de cada subcomando, opciones, salidas y contratos
@@ -51,7 +53,8 @@ La dependencia publicada es `xfetch-layer-api = "0.3.3"`.
 5. Enlaza la feature desde `README.md`, `docs/README.md`,
    `02-uso.md`/`02-usage.md` y `03-contratos-de-features.md`/
    `03-feature-contracts.md`.
-6. Añade tests junto al módulo y ejecuta `bash scripts/ci.sh`.
+6. Añade tests en un `tests.rs` hermano declarado con `#[cfg(test)] mod tests;`
+   y ejecuta `bash scripts/ci.sh`.
 
 No edites `src/main.rs`, `src/features/layer.rs` ni
 `src/features/registry.rs` para una feature de comando normal.

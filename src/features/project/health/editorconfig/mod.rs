@@ -1,15 +1,15 @@
+mod help;
+use help::help;
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::args::parse_json_flag;
-
 pub(crate) fn editorconfig(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = parse_json_flag(args, editorconfig_help)? else {
-        return Ok(FeatureResult::ok(editorconfig_help()));
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
     };
     let root = project_root(cwd)?;
     let path = root.join(".editorconfig");
@@ -128,24 +128,5 @@ fn validate_editorconfig_property(key: &str, value: &str) -> Option<String> {
     }
 }
 
-fn editorconfig_help() -> String {
-    "Usage: xfetch dev project editorconfig [--json]\n\nValidate .editorconfig structure and values.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn validates_editorconfig_values() {
-        let (sections, errors) = validate_editorconfig("root = true\n\n[*]\nindent_style = space\nindent_size = 4\n");
-        assert_eq!(sections, 1);
-        assert!(errors.is_empty());
-    }
-
-    #[test]
-    fn flags_bad_editorconfig() {
-        let (_, errors) = validate_editorconfig("root = true\n\n[*]\nindent_style = tabs\nend_of_line = mac\n");
-        assert_eq!(errors.len(), 2);
-    }
-}
+mod tests;

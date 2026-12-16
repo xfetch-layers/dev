@@ -1,35 +1,40 @@
+mod help;
+use help::help;
 use std::cmp::Reverse;
 
 use serde_json::json;
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 
 use super::super::format::human_bytes;
 use super::super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
 
 pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| crate::features::util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
     let mut limit = 15usize;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
             "--json" => json_output = true,
-            "-h" | "--help" => return Ok(FeatureResult::ok(size_help())),
+            "-h" | "--help" => return Ok(FeatureResult::ok(help())),
             "--limit" => {
                 index += 1;
                 limit = args
                     .get(index)
                     .and_then(|value| value.parse().ok())
-                    .ok_or_else(|| format!("--limit needs a number\n\n{}", size_help()))?;
+                    .ok_or_else(|| format!("--limit needs a number\n\n{}", help()))?;
             }
             value if value.starts_with("--limit=") => {
                 limit = value["--limit=".len()..]
                     .parse()
-                    .map_err(|_| format!("invalid --limit\n\n{}", size_help()))?;
+                    .map_err(|_| format!("invalid --limit\n\n{}", help()))?;
             }
-            value => return Err(format!("unknown argument '{value}'\n\n{}", size_help())),
+            value => return Err(format!("unknown argument '{value}'\n\n{}", help())),
         }
         index += 1;
     }
@@ -83,6 +88,3 @@ pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, 
     Ok(FeatureResult::ok(output))
 }
 
-fn size_help() -> String {
-    "Usage: xfetch dev project size [--limit N] [--json]\n\nShow the largest files and directories.\n\nOptions:\n  --limit <N>  Number of entries (default: 15)\n  --json       Print a JSON object\n  -h, --help\n".to_string()
-}

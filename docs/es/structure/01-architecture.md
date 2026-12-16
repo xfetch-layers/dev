@@ -49,31 +49,42 @@ una rebanada; no añade un crate, un repositorio ni una entrada de catálogo.
 Dentro de una rebanada el código sigue cuatro ideas:
 
 1. **Fachada de módulo.** Una carpeta de feature expone una superficie chica y
-   estable desde su `mod.rs`. `mod.rs` solo declara submódulos y reexporta con
-   `pub(crate) use` lo que otro código puede usar. Las rutas de los comandos se
+   estable desde su `mod.rs`. El `mod.rs` de la feature posee la implementación
+   de `Feature`, el dispatch de comandos y la ayuda del nivel feature. Las
+   fachadas de grupo como `health/mod.rs` solo declaran submódulos y reexportan
+   con `pub(crate) use` lo que otro código puede usar; los módulos de feature
+   reexportan solo sus puntos de entrada curados. Las rutas de los comandos se
    mantienen estables aunque la implementación se divida, así los refactors
    quedan locales.
 2. **Una responsabilidad por módulo.** Cada subcomando vive en su propia carpeta
    con el nombre del comando (`doctor/mod.rs`, `container/mod.rs`,
    `check/mod.rs`, ...), con módulos de apoyo cortos dentro cuando hace falta
    (`validate.rs`, `detect.rs`, `render.rs`, `options.rs`). Los helpers
-   compartidos por comandos hermanos quedan al lado de esas carpetas (`args.rs`,
-   `files.rs`, `paths.rs`); los helpers compartidos por toda la feature viven en
-   la raíz de la feature (`walk.rs`, `format.rs`, `versions.rs`)
-   en lugar de un `utils` cajón de sastre.
+   compartidos por comandos hermanos quedan al lado de esas carpetas (`files.rs`,
+   `paths.rs`); los helpers compartidos por toda la feature viven en la raíz de
+   la feature (`walk.rs`, `format.rs`, `versions.rs`) en lugar de un `utils`
+   cajón de sastre. El parseo compartido de flags CLI vive en `util/args.rs`.
 3. **Command pattern.** Cada feature implementa el trait `Feature` (`name`,
    `summary`, `run`, `describe`) y expone un `static FEATURE`. La función
    `execute` de la feature parsea el primer argumento y despacha al subcomando
    correspondiente; `describe` devuelve la metadata `LayerCommand` que usan el
-   `--help` y el registro de la capa.
+   `--help` y el registro de la capa, y reutiliza `summary()` como descripción.
+   La ayuda es gradual: `xfetch dev --help` lista features, la ayuda de una
+   feature lista sus comandos y la de un comando muestra solo su uso y sus
+   opciones.
 4. **Collect → model → render.** La colección de datos (filesystem, subprocesos
    acotados) está separada del parseo y de la presentación. Los comandos arman
-   un modelo/DTO chico y luego lo renderizan como texto, `--short` o JSON. Los
-   parsers y validadores están aislados de la IO.
+   un modelo/DTO chico y luego lo renderizan como texto o JSON. Los parsers y
+   validadores están aislados de la IO.
 
 Convenciones:
 
-- Los tests viven junto al módulo que prueban en `#[cfg(test)] mod tests`.
+- Los tests viven junto al módulo que prueban en un `tests.rs` hermano
+declarado con `#[cfg(test)] mod tests;`. No se usan módulos de tests inline.
+- El texto de ayuda se separa por nivel en archivos `help.rs`:
+  `features/help.rs` para la capa, `<feature>/help.rs` para una feature y
+  `<command>/help.rs` para un comando. Los módulos de comando poseen el
+  parseo/dispatch y llaman a su `help.rs`.
 - **El código queda libre de Markdown.** La documentación de features vive en
   `docs/en/features/<feature>.md` y `docs/es/features/<feature>.md`; no hay
   archivos `.md` bajo `src/`.
@@ -83,9 +94,12 @@ Convenciones:
 - Los límites y constantes viven en el módulo que los posee.
 - `main.rs`, `layer.rs`, `registry.rs` y `feature.rs` quedan finos; el código de
   una feature no los edita para un comando normal.
-- `util/` también está dividido por concern (`process`, `fs`, `toolchain`,
-  `semver`) y se reexporta mediante una fachada, así los call sites siguen
-  usando `util::project_root` y rutas similares.
+- `util/` también está dividido por concern (`args`, `process`, `fs`,
+  `toolchain`, `semver`) y se reexporta mediante una fachada, así los call
+  sites siguen usando `util::project_root`, `util::parse_json_args` y rutas
+  similares. El parser compartido de `--json`/ayuda vive en `util/args.rs` para
+  comandos con solo flags JSON/ayuda; los comandos con opciones extra las
+  manejan localmente usando `util::is_help` y las mismas convenciones.
 
 No es ports-and-adapters ni clean architecture: no hay capas
 domain/application/infrastructure. Es un **monolito modular feature-first con

@@ -5,9 +5,9 @@ use xfetch_layer_api::{
     write_layer_description, write_layer_response,
 };
 
+use super::help::{DESCRIPTION, help};
 use super::registry;
-
-const DESCRIPTION: &str = "Developer workflow toolkit for xfetch";
+use super::util::is_help;
 
 pub(crate) fn run() {
     if let Err(err) = run_layer() {
@@ -40,15 +40,28 @@ fn read_request() -> Result<LayerRequest, String> {
     parse_layer_request(&input)
 }
 
-fn command(request: &LayerRequest) -> Result<(), String> {
-    let Some(name) = request.argv.first().map(String::as_str) else {
-        return write_layer_response(&LayerResponse::text(help()));
+fn resolve_command(
+    argv: &[String],
+) -> Result<Option<&'static dyn super::feature::Feature>, String> {
+    let Some(name) = argv.first().map(String::as_str) else {
+        return Ok(None);
     };
-    if matches!(name, "-h" | "--help" | "help") {
-        return write_layer_response(&LayerResponse::text(help()));
+    if is_help(name) {
+        return Ok(None);
     }
-    let Some(feature) = registry::find(name) else {
-        return Err(format!("unknown feature '{name}'\n\n{}", help()));
+    if name.starts_with('-') && argv.iter().any(|arg| is_help(arg)) {
+        return Ok(None);
+    }
+    match registry::find(name) {
+        Some(feature) => Ok(Some(feature)),
+        None if argv.iter().any(|arg| is_help(arg)) => Ok(None),
+        None => Err(format!("unknown feature '{name}'\n\n{}", help())),
+    }
+}
+
+fn command(request: &LayerRequest) -> Result<(), String> {
+    let Some(feature) = resolve_command(&request.argv)? else {
+        return write_layer_response(&LayerResponse::text(help()));
     };
     let result = feature.run(&request.argv[1..], request.cwd.as_deref())?;
     write_layer_response(&LayerResponse {
@@ -66,23 +79,10 @@ fn describe() -> Result<(), String> {
         .collect::<Vec<_>>()
         .join("|");
     let mut description = LayerDescription::new("dev", env!("CARGO_PKG_VERSION"), DESCRIPTION);
-    description.usage = format!("xfetch dev <{names}> [options]");
+    description.usage = format!("xfetch dev <{names}>");
     description.commands = features.iter().map(|feature| feature.describe()).collect();
     write_layer_description(&description)
 }
 
-fn help() -> String {
-    let features = registry::features();
-    let names = features
-        .iter()
-        .map(|feature| feature.name())
-        .collect::<Vec<_>>()
-        .join("|");
-    let mut output =
-        format!("Usage: xfetch dev <{names}> [options]\n\n{DESCRIPTION}.\n\nFeatures:\n");
-    for feature in features {
-        output.push_str(&format!("  {:<9} {}\n", feature.name(), feature.summary()));
-    }
-    output.push_str("\nRun 'xfetch dev <feature> --help' for feature options.\n");
-    output
-}
+#[cfg(test)]
+mod tests;

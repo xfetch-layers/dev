@@ -51,7 +51,7 @@ xfetch dev tools [versions|list] [--json]
 xfetch dev tools env [--json]
 xfetch dev tools toolchain [--json]
 
-xfetch dev review doc <path> [--format auto|<format>] [--json]
+xfetch dev review doc <path> [--format auto|<format>] [--json] [--line]
 xfetch dev review links <path> [--json]
 xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [path] [--json]
@@ -150,7 +150,7 @@ xfetch dev project size --limit 30 --json
 
 ### `project container`
 
-Detects Dockerfile, Compose and devcontainer configuration.
+Detects Dockerfile, Compose, devcontainer and `.dockerignore` configuration.
 
 ```bash
 xfetch dev project container --json
@@ -166,7 +166,7 @@ xfetch dev project workspace --json
 
 ### `project deps`
 
-Summarises lockfiles and manifests.
+Summarises lockfiles.
 
 ```bash
 xfetch dev project deps --json
@@ -186,7 +186,8 @@ Lists script files detected by extension or shebang, showing the name and the
 path below it. A Nerd Font glyph is shown per type by default; use
 `--no-glyphs` to hide it. `--type` filters by type (for example `sh,ps1`) and
 `--limit` caps the number of entries. The optional `[path]` selects the
-directory to scan; it defaults to the current directory.
+directory to scan; it defaults to the project root (the layer request
+working directory).
 
 ```bash
 xfetch dev project scripts
@@ -200,7 +201,7 @@ Counts files, bytes and lines per language (detected by extension or special
 filename). Languages are sorted by size; a Nerd Font glyph is shown per language
 by default, hidden with `--no-glyphs`. `--limit` caps the list, `--primary`
 shows only the predominant language and the optional `[path]` selects the
-directory to scan (defaults to the current directory).
+directory to scan (defaults to the project root).
 
 ```bash
 xfetch dev project languages
@@ -220,7 +221,7 @@ Nerd Font glyph per kind by default, hidden with `--no-glyphs`. `--kind` filters
 by kind (frontend, backend, mobile, desktop, ml, ui, build, testing),
 `--primary` shows only the top framework, `--limit` caps the list, `--json`
 prints the data and the optional `[path]` selects the directory to scan
-(defaults to the current directory).
+(defaults to the project root).
 
 ```bash
 xfetch dev project frameworks
@@ -278,6 +279,7 @@ xfetch dev review doc config.jsonc --format jsonc
 xfetch dev review doc package.json --json
 xfetch dev review doc docs/ --format md
 xfetch dev review doc config.yaml --format yaml
+xfetch dev review doc README.md --line
 ```
 
 `--format` accepts `auto` or any supported format: `openapi`, `asyncapi`,
@@ -288,9 +290,10 @@ xfetch dev review doc config.yaml --format yaml
 `auto` infers from the filename or extension, including `Dockerfile`,
 `openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`, `.editorconfig` and
 `Cargo.lock`. A directory requires an explicit format and validates every
-matching file. The pure `reviewers` crate provides all validators without
-external dependencies; see [review](../features/review.md) for the complete
-check matrix.
+matching file. `--line` adds the offending source line with the previous and
+next lines, or a `diagnostics` array with `--json`. The pure `reviewers` crate
+provides all validators without external dependencies; see
+[review](features/review.md) for the complete check matrix.
 
 ### `review links`
 
@@ -408,7 +411,7 @@ Detection matrix:
 
 | Project | Commands |
 | --- | --- |
-| Rust (`Cargo.toml`) | `cargo fmt --check`, `cargo clippy`, `cargo test` |
+| Rust (`Cargo.toml`) | `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
 | Node (`package.json`) | `lint`, `typecheck`, `test`, `build` via the lockfile manager |
 | Python (`pyproject.toml`) | `ruff check`, `pytest` when configured |
 | Make (`Makefile`) | `make check` when a `check` target exists |

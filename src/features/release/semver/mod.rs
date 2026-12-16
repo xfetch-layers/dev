@@ -1,3 +1,5 @@
+mod help;
+use help::help;
 use serde_json::{Value, json};
 
 use crate::features::{FeatureResult, to_json, util};
@@ -5,16 +7,24 @@ use crate::features::{FeatureResult, to_json, util};
 use super::versions::{cargo_version, index_version, manifest_version};
 
 pub(super) fn semver(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
     let mut candidate = None;
     for arg in args {
         match arg.as_str() {
             "--json" => json_output = true,
-            "-h" | "--help" => return Ok(FeatureResult::ok(semver_help())),
+            "-h" | "--help" => return Ok(FeatureResult::ok(help())),
             value if value.starts_with('-') => {
-                return Err(format!("unknown argument '{value}'\n\n{}", semver_help()));
+                return Err(format!("unknown argument '{value}'\n\n{}", help()));
             }
-            value => candidate = Some(value.to_string()),
+            value => {
+                if candidate.is_some() {
+                    return Err(format!("only one version is accepted\n\n{}", help()));
+                }
+                candidate = Some(value.to_string());
+            }
         }
     }
     let values: Vec<(String, String)> = match candidate {
@@ -65,6 +75,5 @@ pub(super) fn semver(args: &[String], cwd: Option<&str>) -> Result<FeatureResult
     }
 }
 
-fn semver_help() -> String {
-    "Usage: xfetch dev release semver [version] [--json]\n\nValidate a version, or all manifest versions when none is given.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}
+#[cfg(test)]
+mod tests;

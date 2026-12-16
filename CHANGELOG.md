@@ -11,6 +11,16 @@
 - Markdown health checks in `review doc --format md`: required level-1 heading,
   balanced fenced code blocks, inline code, emphasis markers, front matter,
   ATX heading spacing and control characters.
+- `xfetch dev review doc --line` adds source context to validation errors:
+  previous, offending and next lines in text output, and a `diagnostics` array
+  with `message`, `line`, `source` and `context` in `--json` output.
+- Progressive `--help` across features and subcommands: each level shows only
+  its own synopsis/options, `--help` wins over unrelated arguments, aliases
+  (`project`, `list`) and `=`-value forms are documented, and help text matches
+  the implemented flags. `--help` text lives in per-level `help.rs` modules,
+  shared `--json` parsing was consolidated in `features/util/args.rs`, default
+  command parsing/help moved into `project/detect` and `tools/versions`, and all
+  inline tests were moved to sibling `tests.rs` modules.
 - Document format validators now come from the external `reviewers` crate
   (`reviewers = "0.1.0"` from crates.io, source at
   `github.com/rscluster/reviewers`), a pure `std` library with no external

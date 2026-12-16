@@ -1,6 +1,10 @@
+mod help;
+use help::help;
 use std::path::Path;
 
 use serde_json::{Value, json};
+
+use crate::features::{FeatureResult, to_json, util};
 
 pub(crate) const LANGUAGE_MARKERS: &[(&str, &str)] = &[
     ("Cargo.toml", "Rust"),
@@ -112,7 +116,7 @@ pub(crate) fn detect(root: &Path) -> Project {
 
     Project {
         name,
-        root: display_path(root),
+        root: util::display_path(root),
         languages,
         managers,
         markers,
@@ -137,18 +141,25 @@ pub(crate) fn dedupe(values: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn display_path(path: &Path) -> String {
-    std::fs::canonicalize(path)
-        .unwrap_or_else(|_| path.to_path_buf())
-        .display()
-        .to_string()
-}
-
 pub(crate) fn join_or_none(values: &[String]) -> String {
     if values.is_empty() {
         "none".to_string()
     } else {
         values.join(", ")
     }
+}
+
+pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    let Some(json_output) = util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
+    let root = util::project_root(cwd)?;
+    let project = detect(&root);
+    let output = if json_output {
+        to_json(&project.json())?
+    } else {
+        project.text()
+    };
+    Ok(FeatureResult::ok(output))
 }
 

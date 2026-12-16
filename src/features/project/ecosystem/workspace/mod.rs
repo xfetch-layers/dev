@@ -1,21 +1,21 @@
+mod help;
+use help::help;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::args::parse_json;
 use super::paths::relative;
 
 pub(crate) fn workspace(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, workspace_help)?;
-    if help {
-        return Ok(FeatureResult::ok(workspace_help()));
-    }
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let root = project_root(cwd)?;
     let manifest = root.join("Cargo.toml");
     let text = match std::fs::read_to_string(&manifest) {
@@ -174,6 +174,3 @@ fn duplicate_versions(lock: &Path) -> Vec<Value> {
         .collect()
 }
 
-fn workspace_help() -> String {
-    "Usage: xfetch dev project workspace [--json]\n\nList Cargo workspace members and duplicate dependency versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

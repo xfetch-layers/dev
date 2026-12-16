@@ -1,3 +1,5 @@
+mod help;
+use help::{USAGE, help};
 use serde_json::json;
 
 use xfetch_layer_api::LayerCommand;
@@ -12,8 +14,6 @@ use render::render;
 
 mod detect;
 mod render;
-
-const USAGE: &str = "xfetch dev check [--list] [--run] [--json]";
 
 pub(crate) struct CheckFeature;
 
@@ -35,13 +35,16 @@ impl Feature for CheckFeature {
     fn describe(&self) -> LayerCommand {
         LayerCommand {
             name: "dev check".to_string(),
-            description: "Detect and run project formatters, linters and tests".to_string(),
+            description: self.summary().to_string(),
             usage: USAGE.to_string(),
         }
     }
 }
 
 fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
     let mut run = false;
     for arg in args {
@@ -73,6 +76,3 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     }
 }
 
-fn help() -> String {
-    "Usage: xfetch dev check [--list] [--run] [--json]\n\nDetect project formatters, linters and tests. Report only unless --run is given.\n\nOptions:\n  --run     Execute the detected commands\n  --list    Only list commands (default)\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

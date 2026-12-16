@@ -1,17 +1,16 @@
+mod help;
+use help::help;
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
 use crate::features::project::health::ci_files;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 
-use super::args::parse_json;
-
 pub(crate) fn ci(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, ci_help)?;
-    if help {
-        return Ok(FeatureResult::ok(ci_help()));
-    }
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let root = project_root(cwd)?;
     let files = ci_files(&root);
     let mut workflows = Vec::new();
@@ -85,20 +84,5 @@ fn parse_triggers(text: &str) -> Vec<String> {
     triggers
 }
 
-fn ci_help() -> String {
-    "Usage: xfetch dev project ci [--json]\n\nDetect CI configuration and GitHub workflow triggers.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_workflow_triggers() {
-        let text = "name: CI\non:\n  push:\n  pull_request:\n  workflow_dispatch:\njobs:\n";
-        assert_eq!(
-            parse_triggers(text),
-            vec!["push", "pull_request", "workflow_dispatch"]
-        );
-    }
-}
+mod tests;

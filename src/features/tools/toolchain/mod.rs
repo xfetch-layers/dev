@@ -1,15 +1,14 @@
+mod help;
+use help::help;
 use serde_json::json;
 
 use crate::features::FeatureResult;
 use crate::features::util;
 
-use super::args::parse_json;
-
 pub(crate) fn toolchain(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, toolchain_help)?;
-    if help {
-        return Ok(FeatureResult::ok(toolchain_help()));
-    }
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let root = util::project_root(cwd)?;
     let pins = util::pinned_toolchain(&root);
     let mut entries = Vec::new();
@@ -54,6 +53,3 @@ pub(crate) fn toolchain(args: &[String], cwd: Option<&str>) -> Result<FeatureRes
     Ok(FeatureResult::ok(output))
 }
 
-fn toolchain_help() -> String {
-    "Usage: xfetch dev tools toolchain [--json]\n\nCompare pinned toolchain versions with installed tools.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

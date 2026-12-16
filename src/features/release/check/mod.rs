@@ -1,15 +1,16 @@
+mod help;
+use help::help;
 use serde_json::json;
 
 use crate::features::{FeatureResult, to_json, util};
 
-use super::args::parse_json;
 use super::versions::{
     cargo_version, changelog_mentions, index_version, manifest_version,
 };
 
 pub(super) fn check(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = parse_json(args, check_help)? else {
-        return Ok(FeatureResult::ok(check_help()));
+    let Some(json_output) = util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
     };
     let root = util::project_root(cwd)?;
     let cargo = cargo_version(&root.join("Cargo.toml"));
@@ -69,6 +70,3 @@ pub(super) fn check(args: &[String], cwd: Option<&str>) -> Result<FeatureResult,
     }
 }
 
-fn check_help() -> String {
-    "Usage: xfetch dev release [check] [--json]\n\nVerify that Cargo.toml, xfetch-layer.json, index.json and CHANGELOG.md agree.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

@@ -25,8 +25,9 @@ Formas de ayuda:
 - `xfetch dev tools <comando> --help` muestra la ayuda del comando.
 
 Todos los subcomandos aceptan `-h`/`--help` y `--json`. Opciones o subcomandos
-desconocidos salen con `2`. Las rutas relativas de `toolchain` se resuelven
-contra el directorio de trabajo del `LayerRequest`.
+desconocidos salen con `2`. `toolchain` no recibe rutas; los archivos de pins se leen
+desde la raíz del proyecto resuelta a partir del directorio de trabajo del
+`LayerRequest`.
 
 ## `tools` / `tools versions` / `tools list`
 

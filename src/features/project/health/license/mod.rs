@@ -1,19 +1,20 @@
+mod help;
+use help::help;
 use std::fs;
 use std::path::Path;
 
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::args::parse_json_flag;
 use super::files::find_license;
 
 pub(crate) fn license(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = parse_json_flag(args, license_help)? else {
-        return Ok(FeatureResult::ok(license_help()));
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
     };
     let root = project_root(cwd)?;
     let path = find_license(&root);
@@ -120,16 +121,5 @@ fn license_matches(detected: &str, manifest: &str) -> bool {
     }
 }
 
-fn license_help() -> String {
-    "Usage: xfetch dev project license [--json]\n\nDetect the license file and compare it with manifest metadata.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn detects_mit_license() {
-        assert_eq!(detect_license("MIT License\n\nPermission is hereby granted, free of charge"), Some("MIT".to_string()));
-    }
-}
+mod tests;
