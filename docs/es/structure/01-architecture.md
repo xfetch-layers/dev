@@ -23,14 +23,11 @@ xfetch dev check
 
 Las features son módulos de un mismo crate. No son capas independientes y no
 tienen entradas de catálogo independientes. Añadir una feature es actualizar la
-misma capa `dev`. Los validadores de formato de documento puros viven en
-`libs/reviewers`, un miembro del workspace puro `std` sin IO ni dependencias
-externas. La capa declara `reviewers = "0.1.0"` como si estuviera publicado, con
-un `[patch.crates-io]` temporal que apunta a la copia local del workspace; el
-crate puede mudarse a su propio repositorio y publicarse en crates.io sin tocar
-el código de las features. El estado de git vive en la capa
-`git` independiente publicada desde `xfetch-layers/git`; usá `xfetch git ...`
-para los comandos de repositorio.
+misma capa `dev`. Los validadores de formato de documento puros vienen del
+crate externo `reviewers` ([rscluster/reviewers](https://github.com/rscluster/reviewers)),
+una librería sin dependencias ni IO, declarada como `reviewers = "0.1.0"` desde
+crates.io. El estado de git vive en la capa `git` independiente publicada desde
+`xfetch-layers/git`; usá `xfetch git ...` para los comandos de repositorio.
 
 ## Por qué este modelo
 
@@ -38,7 +35,7 @@ para los comandos de repositorio.
 - Parseo de argumentos, salida JSON, ayuda y tests compartidos.
 - Sin ruido de catálogo: una entrada, `dev`.
 - Los límites de cada feature quedan dentro de `src/features/`; el código puro
-  reutilizable vive en `libs/`.
+  reutilizable vive en el crate externo `reviewers`.
 - La capa puede crecer sin multiplicar repositorios ni pasos de instalación.
 
 ## Arquitectura y patrón de diseño

@@ -63,23 +63,6 @@ dev/
 │           ├── 03-layer-and-release.md
 │           ├── 04-development.md
 │           └── 05-candidates-and-boundaries.md
-├── libs/
-│   └── reviewers/
-│       ├── Cargo.toml
-│       ├── README.md
-│       └── src/
-│           ├── lib.rs
-│           └── formats/
-│               ├── mod.rs               -> enum de formatos, detección y dispatch
-│               ├── util.rs              -> helpers compartidos de parseo/referencias
-│               ├── md/{mod.rs,slug.rs}  -> una carpeta por formato:
-│               │                           openapi, asyncapi, jsonschema, json,
-│               │                           jsonc, json5, jsonl, toml, yaml, md,
-│               │                           svg, xml, ini, properties, env, csv,
-│               │                           tsv, hcl, kdl, graphql, sql, proto,
-│               │                           html, rst, adoc, org, tex, typ, text,
-│               │                           po, bib, diff, srt, vtt, ics, css,
-│               │                           dockerfile, ron
 └── src/
     ├── main.rs
     └── features/
@@ -239,8 +222,10 @@ Ejemplos de la división:
 - `release/` separa el shell de la feature, `check/`, `semver/` y los helpers
   lectores de versión (`args`, `versions`).
 - `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `shell/`,
-  `changelog/`, `toc/`, `schema/`); los validadores viven en `validate.rs`,
-  mientras `formats/` guarda una carpeta por formato de documento y sus helpers compartidos.
+  `changelog/`, `toc/`, `schema/`); los validadores de comandos viven en
+  `validate.rs`. Los validadores de formato de documento vienen del crate
+  externo `reviewers`, con un módulo por formato y helpers Markdown
+  compartidos.
 - `tools/` da carpetas propias a `versions`, `env` y `toolchain` más un
   `args.rs` compartido; `check/` separa detección (`detect.rs`) de render
   (`render.rs`).
