@@ -1,6 +1,6 @@
 # Estructura
 
-> X: **Monolito modular feature-first: un crate de capa instalable con features como slices verticales que poseen comandos, parseo, IO y tests, más un crate hermano `libs/reviewers` para validadores de documentos puros y publicables; fachadas de módulo, dispatch explícito de comandos, un núcleo de protocolo delgado y la documentación de cada feature separada del código en `docs/<lang>/features/`.**
+> X: **Monolito modular feature-first: un crate de capa instalable con features como slices verticales que poseen comandos, parseo, IO y tests, usando el crate externo `reviewers` para validadores de documentos puros; fachadas de módulo, dispatch explícito de comandos, un núcleo de protocolo delgado y la documentación de cada feature separada del código en `docs/<lang>/features/`.**
 
 ## Dónde vive cada cosa
 
@@ -9,7 +9,7 @@ y metadatos de la capa. Las flechas explican qué pertenece a cada nivel y qué
 puede vivir dentro.
 
 ```text
-dev/                                  -> raíz del workspace: una capa instalable + libs reutilizables
+dev/                                  -> raíz del repositorio: una capa instalable
 ├── Cargo.toml, Cargo.lock, xfetch-layer.json, index.json, README.md, CHANGELOG.md
 │                                     -> crate, manifiesto de capa, entrada de catálogo, entrada e historial
 ├── src/                              -> SOLO CÓDIGO: aquí no viven archivos Markdown
@@ -21,10 +21,6 @@ dev/                                  -> raíz del workspace: una capa instalabl
 │           ├── <subcomando>/         -> mod.rs + archivos de apoyo (args, detect, render, validate, options)
 │           ├── <grupo>/              -> fachada de grupo opcional + helpers + carpetas de subcomandos
 │           └── <helper>.rs           -> helpers de toda la feature (walk, format, versions)
-├── libs/                             -> crates reutilizables publicados aparte
-│   └── reviewers/                    -> validadores de formato + helpers Markdown puros
-│       ├── Cargo.toml, README.md
-│       └── src/lib.rs, src/formats/{mod.rs,json5,yaml,xml,ini,...}
 ├── docs/                             -> SOLO DOCUMENTACIÓN: espeja idiomas
 │   ├── README.md                     -> índice de documentación
 │   ├── en/                           -> guías 01–07, structure.md mapa/índice, features/<feature>.md, structure/*.md
@@ -35,14 +31,13 @@ dev/                                  -> raíz del workspace: una capa instalabl
 
 ### Reglas de lugar y subdivisión
 
-- **Los dominios no se mezclan.** El código vive en `src/` y `libs/`, la
-  documentación en `docs/`, la automatización en `scripts/` y `.github/`, los
-  metadatos en la raíz. Ningún `.md` pertenece a `src/`.
-- **Los crates reutilizables quedan puros.** `libs/reviewers` usa solo `std`,
+- **Los dominios no se mezclan.** El código vive en `src/`, la documentación en
+  `docs/`, la automatización en `scripts/` y `.github/`, los metadatos en la
+  raíz. Ningún `.md` pertenece a `src/`.
+- **Los validadores viven en un crate externo.** `reviewers` usa solo `std`,
   sin IO ni dependencias externas, y no depende de la capa. La capa declara
-  `reviewers = "0.1.0"` como si estuviera publicado y usa un patch local
-  temporal `[patch.crates-io]`, para poder moverlo a su propio repositorio y
-  publicarlo en crates.io sin tocar el código de las features.
+  `reviewers = "0.1.0"` desde crates.io; el crate vive en su propio repositorio
+  y se publica de forma independiente.
 - **Una feature = una carpeta de código + un archivo de documentación por
   idioma.** `<feature>` vive en `src/features/<feature>/` y se documenta en
   `docs/en/features/<feature>.md` y `docs/es/features/<feature>.md`. `mod.rs` es
@@ -65,7 +60,8 @@ Esta página es el mapa esencial; el material restante está dividido en docs
 enfocados:
 
 - **Modelo y arquitectura:** una capa instalable con features como módulos de un
-  crate; monolito modular feature-first con fachadas, dispatch de comandos y
+  crate, usando el crate externo `reviewers` para formatos de documento;
+  monolito modular feature-first con fachadas, dispatch de comandos y
   collect → model → render. El estado de Git vive en la capa `git` separada.
 - **Código y empaquetado:** árbol completo del repositorio, ejemplos de división
   por feature, recorrido de `review`, manifiesto de capa, entrada de catálogo y

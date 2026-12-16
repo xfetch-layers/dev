@@ -11,19 +11,18 @@
 - Markdown health checks in `review doc --format md`: required level-1 heading,
   balanced fenced code blocks, inline code, emphasis markers, front matter,
   ATX heading spacing and control characters.
-- New workspace crate `reviewers` under `libs/reviewers`, a pure `std`
-  library with no external dependencies, no IO and no network access, covering
+- Document format validators now come from the external `reviewers` crate
+  (`reviewers = "0.1.0"` from crates.io, source at
+  `github.com/rscluster/reviewers`), a pure `std` library with no external
+  dependencies, no IO, no network access and `#![forbid(unsafe_code)]`, covering
   the document validators plus the Markdown slug helpers. It covers 38 formats,
-  one folder per format: openapi, asyncapi, jsonschema, json, jsonc, json5,
+  one module per format: openapi, asyncapi, jsonschema, json, jsonc, json5,
   jsonl, toml, yaml, md, svg, xml, ini, properties, env, csv, tsv, hcl, kdl,
   graphql, sql, proto, html, rst, adoc, org, tex, typ, text, po, bib, diff, srt,
   vtt, ics, css, dockerfile and ron. `DocFormat::ALL`, `DocFormat::extensions()`
   and `detect_format()` expose the mapping, including special filenames such as
   `Dockerfile`, `openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`,
-  `.editorconfig` and `Cargo.lock`. The layer declares `reviewers = "0.1.0"` as
-  if it were already published and resolves the local draft with a temporary
-  `[patch.crates-io]` entry, so the crate can move to its own repository and be
-  published to crates.io without changing feature code.
+  `.editorconfig` and `Cargo.lock`.
 - Pure `std` validators were added for API/schema contracts (`openapi`,
   `asyncapi`, `jsonschema`), `svg`, `po`, `bib`, `diff`, `srt`, `vtt`, `ics`,
   `css`, `dockerfile` and `ron`, and the existing format validators were
@@ -34,11 +33,10 @@
 
 ### Changed
 
-- Document format validators moved from `src/features/review/` to
-  `libs/reviewers/src/formats/`; `review doc`, `review links` and `review toc`
-  import them from the `reviewers` crate. `review doc` now supports all 38
-  formats.
-- `scripts/ci.sh` now runs Clippy and tests over the workspace.
+- Document format validators moved from `src/features/review/` to the external
+  `reviewers` crate; `review doc`, `review links` and `review toc` import them
+  from `reviewers`. `review doc` now supports all 38 formats.
+- `scripts/ci.sh` runs Clippy and tests over the layer crate.
 
 ## 15-12-2026
 
