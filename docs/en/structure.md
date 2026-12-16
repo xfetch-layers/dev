@@ -1,6 +1,6 @@
 # Structure
 
-> X: **Feature-first modular monolith: one crate with features as vertical slices that own commands, parsing, IO and tests; module façades, explicit command dispatch, a thin protocol core, and each feature's documentation separated from code under `docs/<lang>/features/`.**
+> X: **Feature-first modular monolith: one installable layer crate with features as vertical slices that own commands, parsing, IO and tests, plus a sibling `libs/reviewers` crate for pure, publishable document validators; module façades, explicit command dispatch, a thin protocol core, and each feature's documentation separated from code under `docs/<lang>/features/`.**
 
 ## Where everything lives
 
@@ -8,7 +8,7 @@ Four top-level territories separate code, documentation, automation and layer
 metadata. Arrows explain what belongs at each level and what may live inside.
 
 ```text
-dev/                                  -> repository root: one crate, one installable layer
+dev/                                  -> workspace root: one installable layer + reusable libs
 ├── Cargo.toml, Cargo.lock, xfetch-layer.json, index.json, README.md, CHANGELOG.md
 │                                     -> crate, layer manifest, catalog entry, entry point and history
 ├── src/                              -> CODE ONLY: no Markdown files live here
@@ -19,7 +19,11 @@ dev/                                  -> repository root: one crate, one install
 │       └── <feature>/                -> mod.rs façade + Feature impl + dispatch/help
 │           ├── <subcommand>/         -> mod.rs + support files (args, detect, render, validate, options)
 │           ├── <group>/              -> optional group façade + group helpers + subcommand folders
-│           └── <helper>.rs           -> feature-wide helpers (walk, format, markdown, versions)
+│           └── <helper>.rs           -> feature-wide helpers (walk, format, versions)
+├── libs/                             -> reusable crates published independently
+│   └── reviewers/                    -> pure format validators + Markdown helpers
+│       ├── Cargo.toml, README.md
+│       └── src/lib.rs, src/formats/{mod.rs,json5,yaml,xml,ini,...}
 ├── docs/                             -> DOCUMENTATION ONLY: mirrors languages
 │   ├── README.md                     -> documentation index
 │   ├── en/                           -> guides 01–07, structure.md map/index, features/<feature>.md, structure/*.md
@@ -30,9 +34,14 @@ dev/                                  -> repository root: one crate, one install
 
 ### Rules of place and subdivision
 
-- **Domains never mix.** Code lives under `src/`, docs under `docs/`, automation
-  under `scripts/` and `.github/`, metadata at the root. No `.md` file belongs
-  under `src/`.
+- **Domains never mix.** Code lives under `src/` and `libs/`, docs under
+  `docs/`, automation under `scripts/` and `.github/`, metadata at the root. No
+  `.md` file belongs under `src/`.
+- **Reusable crates stay pure.** `libs/reviewers` uses only `std`, with no IO
+  or external dependencies, and does not depend on the layer. The layer declares
+  `reviewers = "0.1.0"` as if it were published and uses a temporary
+  `[patch.crates-io]` local patch, so it can move to its own repository and be
+  published to crates.io without touching feature code.
 - **One feature = one code folder + one doc file per language.** A feature
   `<feature>` lives in `src/features/<feature>/` and is documented in
   `docs/en/features/<feature>.md` and `docs/es/features/<feature>.md`.
@@ -52,9 +61,10 @@ dev/                                  -> repository root: one crate, one install
 
 This page is the essential map; remaining material is split into focused docs:
 
-- **Model and architecture:** one installable layer with feature modules in one
-  crate; feature-first modular monolith with façades, command dispatch and
-  collect → model → render. Git state lives in the separate `git` layer.
+- **Model and architecture:** one installable layer crate with feature modules,
+  plus a pure `reviewers` lib for document formats; feature-first modular
+  monolith with façades, command dispatch and collect → model → render. Git
+  state lives in the separate `git` layer.
 - **Code and packaging:** full repository tree, module split examples, `review`
   walkthrough, layer manifest, catalog entry and release checklist.
 - **Development and scope:** adding features/commands, contracts, validation,

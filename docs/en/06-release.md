@@ -73,6 +73,16 @@ The catalog version is generated from the manifest by
   version mismatches and missing manifests fail the check. Git cleanliness and
   release tags are checked by the `git` layer with `xfetch git release <version>`.
 
+## The `reviewers` crate
+
+`libs/reviewers` has its own lifecycle. Its version is independent from the
+layer version and it is published to crates.io from its own repository. See
+[Layer and release](structure/03-layer-and-release.md#publishing-the-reviewers-crate)
+for the extraction steps. The layer already declares `reviewers = "0.1.0"` as
+if published; while the draft lives in `libs/reviewers`, a temporary
+`[patch.crates-io]` entry resolves the local crate. Keep the dependency version
+in sync and remove that patch once the crate is published.
+
 ## Related documents
 
 - [Development](04-development.md)

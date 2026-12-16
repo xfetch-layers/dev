@@ -63,6 +63,23 @@ dev/
 │           ├── 03-layer-and-release.md
 │           ├── 04-development.md
 │           └── 05-candidates-and-boundaries.md
+├── libs/
+│   └── reviewers/
+│       ├── Cargo.toml
+│       ├── README.md
+│       └── src/
+│           ├── lib.rs
+│           └── formats/
+│               ├── mod.rs               -> format enum, detection and dispatch
+│               ├── util.rs              -> shared parsing/reference helpers
+│               ├── md/{mod.rs,slug.rs}  -> one folder per format:
+│               │                           openapi, asyncapi, jsonschema, json,
+│               │                           jsonc, json5, jsonl, toml, yaml, md,
+│               │                           svg, xml, ini, properties, env, csv,
+│               │                           tsv, hcl, kdl, graphql, sql, proto,
+│               │                           html, rst, adoc, org, tex, typ, text,
+│               │                           po, bib, diff, srt, vtt, ics, css,
+│               │                           dockerfile, ron
 └── src/
     ├── main.rs
     └── features/
@@ -154,7 +171,6 @@ dev/
         │   └── toolchain/mod.rs
         ├── review/
         │   ├── mod.rs
-        │   ├── markdown.rs
         │   ├── doc/mod.rs
         │   ├── links/
         │   │   ├── mod.rs
@@ -165,15 +181,9 @@ dev/
         │   │   ├── mod.rs
         │   │   └── validate.rs
         │   ├── toc/mod.rs
-        │   ├── schema/
-        │   │   ├── mod.rs
-        │   │   └── validate.rs
-        │   └── parser/
+        │   └── schema/
         │       ├── mod.rs
-        │       ├── json.rs
-        │       ├── jsonc.rs
-        │       ├── toml.rs
-        │       └── markdown.rs
+        │       └── validate.rs
         ├── release/
         │   ├── mod.rs
         │   ├── args.rs
@@ -227,8 +237,9 @@ Examples of the split:
 - `release/` splits the feature shell, `check/`, `semver/` and the version
   reader helpers (`args`, `versions`).
 - `review/` gives every subcommand its own folder (`doc/`, `links/`, `shell/`,
-  `changelog/`, `toc/`, `schema/`); validators live in `validate.rs`, while
-  `markdown.rs` and `parser/` hold shared helpers.
+  `changelog/`, `toc/`, `schema/`); command validators live in `validate.rs`.
+  Document format validators live in the pure `libs/reviewers` crate under
+  `src/formats/`, one folder per format plus shared Markdown helpers.
 - `tools/` gives `versions`, `env` and `toolchain` their own folders plus a
   shared `args.rs`; `check/` splits detection (`detect.rs`) from rendering
   (`render.rs`).
@@ -249,7 +260,7 @@ Current features:
 The review feature groups document checks:
 
 ```text
-xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown]
+xfetch dev review doc <path> [--format auto|<format>]
 xfetch dev review links <path>
 xfetch dev review shell <path>... [--shell bash|sh|zsh]
 xfetch dev review changelog [path]
@@ -259,24 +270,36 @@ xfetch dev review schema check <doc> --schema <file>
 
 Every command accepts `--json` and exits with code `2` on validation errors.
 
-Formats:
+Formats (`DocFormat::ALL` from the `reviewers` crate):
 
-- `auto`: infer from `.json`, `.jsonc`, `.toml`, `.md` or `.markdown`;
-- `json`: strict JSON;
-- `jsonc`: JSON with comments;
-- `toml`: TOML;
-- `markdown`: balanced fenced code blocks, ATX heading spacing and control
-  characters.
+- `auto`: infer from the filename or extension, including special files such
+  as `Dockerfile`, `openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`,
+  `.editorconfig` and `Cargo.lock`;
+- `openapi`, `asyncapi`, `jsonschema`: API and schema contracts, parsing JSON
+  or YAML and resolving internal `$ref` pointers;
+- `json`, `jsonc`, `json5`, `jsonl`: JSON family;
+- `toml`, `yaml`, `ini`, `properties`, `env`, `csv`, `tsv`, `hcl`, `kdl`, `ron`:
+  configuration and data formats;
+- `xml`, `svg`, `html`, `css`: markup and web formats;
+- `md`, `rst`, `adoc`, `org`, `tex`, `typ`, `text`: documents and Markdown
+  health checks (heading structure, tables, references/footnotes, code fences,
+  emphasis and control characters);
+- `graphql`, `sql`, `proto`: query and schema languages;
+- `po`, `bib`, `diff`, `srt`, `vtt`, `ics`, `dockerfile`: localization, build,
+  patch and media formats.
+
+A directory input with an explicit format validates every matching file. See
+[review feature](../features/review.md) for the complete check matrix.
 
 Invalid documents exit with code `2`. The JSON report is:
 
 ```json
 {
   "path": "README.md",
-  "format": "markdown",
+  "format": "md",
   "valid": false,
   "errors": ["line 2: unclosed fenced code block"]
 }
 ```
 
-The Markdown check is intentionally structural, not a full CommonMark lint.
+The Markdown check is a structural health check, not a full CommonMark lint.

@@ -1,6 +1,9 @@
+// Copyright (C) 2026 x@xscriptor.com
+// SPDX-License-Identifier: GPL-3.0-only
+
 use std::collections::{HashMap, HashSet};
 
-pub(crate) fn heading_slugs(text: &str) -> HashSet<String> {
+pub fn heading_slugs(text: &str) -> HashSet<String> {
     let mut slugs = HashSet::new();
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut in_fence = false;
@@ -37,7 +40,7 @@ pub(crate) fn heading_slugs(text: &str) -> HashSet<String> {
     slugs
 }
 
-pub(crate) fn slugify(title: &str) -> String {
+pub fn slugify(title: &str) -> String {
     let mut slug = String::new();
     let mut last_dash = false;
     for character in title.chars() {
