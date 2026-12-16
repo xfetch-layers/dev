@@ -1,14 +1,13 @@
+mod help;
+use help::help;
 use serde_json::json;
 
 use crate::features::FeatureResult;
 
-use super::args::parse_json;
-
 pub(crate) fn env(args: &[String]) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, env_help)?;
-    if help {
-        return Ok(FeatureResult::ok(env_help()));
-    }
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let ci = [
         ("GITHUB_ACTIONS", "github"),
         ("GITLAB_CI", "gitlab"),
@@ -79,6 +78,3 @@ pub(crate) fn env(args: &[String]) -> Result<FeatureResult, String> {
     Ok(FeatureResult::ok(output))
 }
 
-fn env_help() -> String {
-    "Usage: xfetch dev tools env [--json]\n\nSnapshot OS, shell, terminal, CI, locale and PATH facts (secrets are not printed).\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

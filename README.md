@@ -14,7 +14,7 @@ xfetch layer install dev
 xfetch dev summary
 xfetch dev summary --json
 xfetch dev project doctor
-xfetch dev review doc README.md --format markdown
+xfetch dev review doc README.md --format md
 xfetch dev release check
 ```
 

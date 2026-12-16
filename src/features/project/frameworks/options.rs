@@ -1,5 +1,6 @@
 use super::catalog::Kind;
-use super::help;
+use super::help::help;
+use crate::features::util;
 
 const DEFAULT_LIMIT: usize = 20;
 const MAX_FRAMEWORKS: usize = 64;
@@ -14,6 +15,9 @@ pub(super) struct Options {
 }
 
 pub(super) fn parse(args: &[String]) -> Result<Option<Options>, String> {
+    if args.iter().any(|arg| util::is_help(arg)) {
+        return Ok(None);
+    }
     let mut options = Options {
         json: false,
         glyphs: true,
@@ -93,33 +97,4 @@ fn parse_kinds(value: &str) -> Result<Vec<Kind>, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_options() {
-        let options = parse(&[
-            "site".to_string(),
-            "--no-glyphs".to_string(),
-            "--primary".to_string(),
-            "--kind".to_string(),
-            "backend,testing".to_string(),
-            "--limit".to_string(),
-            "5".to_string(),
-        ])
-        .unwrap()
-        .unwrap();
-        assert_eq!(options.path.as_deref(), Some("site"));
-        assert!(!options.glyphs);
-        assert!(options.primary);
-        assert_eq!(options.limit, 5);
-        assert_eq!(
-            options.kinds,
-            Some(vec![Kind::Backend, Kind::Testing])
-        );
-
-        assert!(parse(&["a".to_string(), "b".to_string()]).is_err());
-        assert!(parse(&["--kind".to_string(), "nope".to_string()]).is_err());
-        assert!(parse(&["--unknown".to_string()]).is_err());
-    }
-}
+mod tests;

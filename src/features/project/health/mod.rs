@@ -1,4 +1,3 @@
-mod args;
 mod doctor;
 mod editorconfig;
 mod files;

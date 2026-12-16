@@ -16,9 +16,10 @@ dev/                                  -> raíz del repositorio: una capa instala
 │   ├── main.rs                       -> punto de entrada del binario; llama a features::run()
 │   └── features/                     -> una carpeta por feature (slice vertical)
 │       ├── mod.rs, feature.rs, layer.rs, registry.rs -> núcleo de protocolo y registro, delgado
-│       ├── util/                     -> helpers compartidos por concern (fs, process, semver, toolchain)
-│       └── <feature>/                -> fachada mod.rs + impl de Feature + dispatch/ayuda
-│           ├── <subcomando>/         -> mod.rs + archivos de apoyo (args, detect, render, validate, options)
+│       ├── help.rs                   -> --help gradual de nivel superior
+│       ├── util/                     -> helpers compartidos por concern (args, fs, process, semver, toolchain)
+│       └── <feature>/                -> mod.rs (impl de Feature + dispatch) + help.rs (+ tests.rs si hay tests)
+│           └── <subcomando>/         -> mod.rs + help.rs (+ tests.rs si hay tests) + archivos de apoyo (detect, render, validate, options)
 │           ├── <grupo>/              -> fachada de grupo opcional + helpers + carpetas de subcomandos
 │           └── <helper>.rs           -> helpers de toda la feature (walk, format, versions)
 ├── docs/                             -> SOLO DOCUMENTACIÓN: espeja idiomas

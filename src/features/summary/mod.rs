@@ -1,13 +1,14 @@
+mod help;
+use help::{USAGE, help};
 use serde_json::{Map, Value, json};
 
 use xfetch_layer_api::LayerCommand;
 
 use crate::features::FeatureResult;
 use crate::features::to_json;
+use crate::features::util;
 
 use super::feature::Feature;
-
-const USAGE: &str = "xfetch dev summary [--json]";
 
 pub(crate) struct SummaryFeature;
 
@@ -29,26 +30,21 @@ impl Feature for SummaryFeature {
     fn describe(&self) -> LayerCommand {
         LayerCommand {
             name: "dev summary".to_string(),
-            description: "One-shot project and tool overview".to_string(),
+            description: self.summary().to_string(),
             usage: USAGE.to_string(),
         }
     }
 }
 
 fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let mut json_output = false;
-    for arg in args {
-        match arg.as_str() {
-            "--json" => json_output = true,
-            "-h" | "--help" => return Ok(FeatureResult::ok(help())),
-            other => return Err(format!("unknown argument '{other}'\n\n{}", help())),
-        }
-    }
+    let Some(json_output) = util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
 
-    let root = crate::features::util::project_root(cwd)?;
-    let project = crate::features::project::detect::detect(&root);
+    let root = util::project_root(cwd)?;
+    let project = crate::features::project::detect_project(&root);
     let mut tools = Map::new();
-    for (name, version) in crate::features::tools::versions::collect() {
+    for (name, version) in crate::features::tools::collect_versions() {
         if matches!(
             name.as_str(),
             "rustc" | "cargo" | "node" | "python3" | "go" | "docker"
@@ -82,6 +78,3 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     Ok(FeatureResult::ok(output))
 }
 
-fn help() -> String {
-    "Usage: xfetch dev summary [--json]\n\nCombine project detection and key tool versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

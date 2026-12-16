@@ -64,121 +64,219 @@ dev/
 │           ├── 04-development.md
 │           └── 05-candidates-and-boundaries.md
 └── src/
-    ├── main.rs
-    └── features/
-        ├── mod.rs
-        ├── feature.rs
-        ├── layer.rs
-        ├── registry.rs
-        ├── util/
-        │   ├── mod.rs
-        │   ├── process.rs
-        │   ├── fs.rs
-        │   ├── toolchain.rs
-        │   └── semver.rs
-        ├── project/
-        │   ├── mod.rs
-        │   ├── walk.rs
-        │   ├── format.rs
-        │   ├── detect/
-        │   │   └── mod.rs
-        │   ├── scripts/
-        │   │   ├── mod.rs
-        │   │   ├── types.rs
-        │   │   ├── detect.rs
-        │   │   └── render.rs
-        │   ├── languages/
-        │   │   ├── mod.rs
-        │   │   ├── language.rs
-        │   │   ├── classify.rs
-        │   │   ├── stats.rs
-        │   │   └── render.rs
-        │   ├── frameworks/
-        │   │   ├── mod.rs
-        │   │   ├── options.rs
-        │   │   ├── scan.rs
-        │   │   ├── matchers.rs
-        │   │   ├── render.rs
-        │   │   ├── catalog/
-        │   │   │   ├── mod.rs
-        │   │   │   ├── frontend.rs
-        │   │   │   ├── backend/
-        │   │   │   │   ├── mod.rs
-        │   │   │   │   ├── node.rs
-        │   │   │   │   ├── rust.rs
-        │   │   │   │   ├── python.rs
-        │   │   │   │   ├── jvm.rs
-        │   │   │   │   ├── other.rs
-        │   │   │   │   └── go.rs
-        │   │   │   ├── mobile.rs
-        │   │   │   ├── desktop.rs
-        │   │   │   ├── ml.rs
-        │   │   │   ├── ui.rs
-        │   │   │   ├── build.rs
-        │   │   │   └── testing.rs
-        │   │   └── manifests/
-        │   │       ├── mod.rs
-        │   │       ├── json.rs
-        │   │       ├── cargo.rs
-        │   │       ├── python.rs
-        │   │       ├── go.rs
-        │   │       └── ruby.rs
-        │   ├── health/
-        │   │   ├── mod.rs
-        │   │   ├── args.rs
-        │   │   ├── files.rs
-        │   │   ├── doctor/mod.rs
-        │   │   ├── readme/mod.rs
-        │   │   ├── license/mod.rs
-        │   │   ├── editorconfig/mod.rs
-        │   │   └── structure/mod.rs
-        │   ├── hygiene/
-        │   │   ├── mod.rs
-        │   │   ├── args.rs
-        │   │   ├── gitignore/mod.rs
-        │   │   ├── todo/mod.rs
-        │   │   └── size/mod.rs
-        │   └── ecosystem/
-        │       ├── mod.rs
-        │       ├── args.rs
-        │       ├── paths.rs
-        │       ├── container/mod.rs
-        │       ├── workspace/mod.rs
-        │       ├── deps/mod.rs
-        │       └── ci/mod.rs
-        ├── tools/
-        │   ├── mod.rs
-        │   ├── args.rs
-        │   ├── versions/mod.rs
-        │   ├── env/mod.rs
-        │   └── toolchain/mod.rs
-        ├── review/
-        │   ├── mod.rs
-        │   ├── doc/mod.rs
-        │   ├── links/
-        │   │   ├── mod.rs
-        │   │   ├── files.rs
-        │   │   └── targets.rs
-        │   ├── shell/mod.rs
-        │   ├── changelog/
-        │   │   ├── mod.rs
-        │   │   └── validate.rs
-        │   ├── toc/mod.rs
-        │   └── schema/
-        │       ├── mod.rs
-        │       └── validate.rs
-        ├── release/
-        │   ├── mod.rs
-        │   ├── args.rs
-        │   ├── check/mod.rs
-        │   ├── semver/mod.rs
-        │   └── versions.rs
-        ├── summary/
-        │   └── mod.rs
-        └── check/
-            ├── mod.rs
-            ├── detect.rs
-            └── render.rs
+    ├── features/
+    │   ├── check/
+    │   │   ├── detect.rs
+    │   │   ├── help.rs
+    │   │   ├── mod.rs
+    │   │   └── render.rs
+    │   ├── feature.rs
+    │   ├── help.rs
+    │   ├── layer/
+    │   │   └── tests.rs
+    │   ├── layer.rs
+    │   ├── mod.rs
+    │   ├── project/
+    │   │   ├── detect/
+    │   │   │   ├── help.rs
+    │   │   │   └── mod.rs
+    │   │   ├── ecosystem/
+    │   │   │   ├── ci/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   ├── mod.rs
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── container/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   ├── mod.rs
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── deps/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   └── mod.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── paths.rs
+    │   │   │   └── workspace/
+    │   │   │       ├── help.rs
+    │   │   │       └── mod.rs
+    │   │   ├── format/
+    │   │   │   └── tests.rs
+    │   │   ├── format.rs
+    │   │   ├── frameworks/
+    │   │   │   ├── catalog/
+    │   │   │   │   ├── backend/
+    │   │   │   │   │   ├── go.rs
+    │   │   │   │   │   ├── jvm.rs
+    │   │   │   │   │   ├── mod.rs
+    │   │   │   │   │   ├── node.rs
+    │   │   │   │   │   ├── other.rs
+    │   │   │   │   │   ├── python.rs
+    │   │   │   │   │   └── rust.rs
+    │   │   │   │   ├── build.rs
+    │   │   │   │   ├── desktop.rs
+    │   │   │   │   ├── frontend.rs
+    │   │   │   │   ├── ml.rs
+    │   │   │   │   ├── mobile.rs
+    │   │   │   │   ├── mod.rs
+    │   │   │   │   ├── testing.rs
+    │   │   │   │   ├── tests.rs
+    │   │   │   │   └── ui.rs
+    │   │   │   ├── help.rs
+    │   │   │   ├── manifests/
+    │   │   │   │   ├── cargo/
+    │   │   │   │   │   └── tests.rs
+    │   │   │   │   ├── cargo.rs
+    │   │   │   │   ├── go/
+    │   │   │   │   │   └── tests.rs
+    │   │   │   │   ├── go.rs
+    │   │   │   │   ├── json/
+    │   │   │   │   │   └── tests.rs
+    │   │   │   │   ├── json.rs
+    │   │   │   │   ├── mod.rs
+    │   │   │   │   ├── python/
+    │   │   │   │   │   └── tests.rs
+    │   │   │   │   ├── python.rs
+    │   │   │   │   ├── ruby/
+    │   │   │   │   │   └── tests.rs
+    │   │   │   │   └── ruby.rs
+    │   │   │   ├── matchers/
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── matchers.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── options/
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── options.rs
+    │   │   │   ├── render.rs
+    │   │   │   ├── scan.rs
+    │   │   │   └── tests.rs
+    │   │   ├── health/
+    │   │   │   ├── doctor/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   └── mod.rs
+    │   │   │   ├── editorconfig/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   ├── mod.rs
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── files.rs
+    │   │   │   ├── license/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   ├── mod.rs
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── readme/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   └── mod.rs
+    │   │   │   └── structure/
+    │   │   │       ├── help.rs
+    │   │   │       └── mod.rs
+    │   │   ├── help.rs
+    │   │   ├── hygiene/
+    │   │   │   ├── gitignore/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   └── mod.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── size/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   └── mod.rs
+    │   │   │   └── todo/
+    │   │   │       ├── help.rs
+    │   │   │       ├── mod.rs
+    │   │   │       └── tests.rs
+    │   │   ├── languages/
+    │   │   │   ├── classify/
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── classify.rs
+    │   │   │   ├── help.rs
+    │   │   │   ├── language.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── render/
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── render.rs
+    │   │   │   ├── stats/
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── stats.rs
+    │   │   │   └── tests.rs
+    │   │   ├── mod.rs
+    │   │   ├── scripts/
+    │   │   │   ├── detect/
+    │   │   │   │   └── tests.rs
+    │   │   │   ├── detect.rs
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── render.rs
+    │   │   │   ├── tests.rs
+    │   │   │   ├── types/
+    │   │   │   │   └── tests.rs
+    │   │   │   └── types.rs
+    │   │   └── walk.rs
+    │   ├── registry.rs
+    │   ├── release/
+    │   │   ├── check/
+    │   │   │   ├── help.rs
+    │   │   │   └── mod.rs
+    │   │   ├── help.rs
+    │   │   ├── mod.rs
+    │   │   ├── semver/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
+    │   │   └── versions.rs
+    │   ├── review/
+    │   │   ├── changelog/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── validate/
+    │   │   │   │   └── tests.rs
+    │   │   │   └── validate.rs
+    │   │   ├── doc/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
+    │   │   ├── help.rs
+    │   │   ├── links/
+    │   │   │   ├── files.rs
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── targets/
+    │   │   │   │   └── tests.rs
+    │   │   │   └── targets.rs
+    │   │   ├── mod.rs
+    │   │   ├── schema/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── validate/
+    │   │   │   │   └── tests.rs
+    │   │   │   └── validate.rs
+    │   │   ├── shell/
+    │   │   │   ├── help.rs
+    │   │   │   └── mod.rs
+    │   │   └── toc/
+    │   │       ├── help.rs
+    │   │       ├── mod.rs
+    │   │       └── tests.rs
+    │   ├── summary/
+    │   │   ├── help.rs
+    │   │   └── mod.rs
+    │   ├── tools/
+    │   │   ├── env/
+    │   │   │   ├── help.rs
+    │   │   │   └── mod.rs
+    │   │   ├── help.rs
+    │   │   ├── mod.rs
+    │   │   ├── toolchain/
+    │   │   │   ├── help.rs
+    │   │   │   └── mod.rs
+    │   │   └── versions/
+    │   │       ├── help.rs
+    │   │       └── mod.rs
+    │   └── util/
+    │       ├── args.rs
+    │       ├── fs.rs
+    │       ├── mod.rs
+    │       ├── process.rs
+    │       ├── semver/
+    │       │   └── tests.rs
+    │       ├── semver.rs
+    │       └── toolchain.rs
+    └── main.rs
 ```
 
 ### `src/main.rs`
@@ -198,18 +296,28 @@ declares the feature modules and builds the registry from one list.
   and writes one `LayerResponse`.
 - `registry.rs` resolves a feature by name.
 
-Each feature is a folder with its own module tree and tests. Command modules
-keep argument parsing, text output, optional JSON output and feature help
-together; shared helpers follow the module-per-responsibility convention
-described in [Architecture](01-architecture.md). Feature documentation is not
-stored under `src/`; it lives in `docs/en/features/<feature>.md` and
+Each feature is a folder with its own module tree and `help.rs`; when a
+module has tests, they live in a sibling `tests.rs`. A feature `mod.rs` owns
+the `Feature` implementation, command dispatch and feature-level help; each
+command module keeps its own argument parsing, text output, command `help.rs`
+and optional sibling `tests.rs`; shared helpers follow the
+module-per-responsibility convention described in
+[Architecture](01-architecture.md). Feature documentation is not stored under
+`src/`; it lives in `docs/en/features/<feature>.md` and
 `docs/es/features/<feature>.md` with the full morphology of every command.
+
+Help is progressive: `features/help.rs` renders the top-level feature list,
+`<feature>/help.rs` renders the feature commands and `<command>/help.rs`
+renders only that command synopsis and options. `layer.rs` and feature
+`mod.rs` files dispatch to the matching help module.
 
 Examples of the split:
 
 - `project/health/`, `project/hygiene/` and `project/ecosystem/` group commands
   by concern; every command has its own folder (`doctor/`, `size/`, `workspace/`,
-  ...) and group helpers (`args`, `files`, `paths`) stay at the group root.
+  ...) and group helpers (`files`, `paths`) stay at the group root; shared
+  `--json`/help flag parsing comes from `util::parse_json_args` and
+  `util::is_help`.
   `walk.rs` and `format.rs` live at `project/` because several subfeatures share
   them.
 - `project/scripts/`, `project/languages/` and `project/frameworks/` live
@@ -218,32 +326,32 @@ Examples of the split:
   (`types`, `classify`, `detect`, `render`, `options`, `catalog`, `manifests`,
   `scan`, ...).
 - `release/` splits the feature shell, `check/`, `semver/` and the version
-  reader helpers (`args`, `versions`).
+  reader helpers (`versions`).
 - `review/` gives every subcommand its own folder (`doc/`, `links/`, `shell/`,
   `changelog/`, `toc/`, `schema/`); command validators live in `validate.rs`.
   Document format validators come from the external `reviewers` crate, with one
   module per format plus shared Markdown helpers.
-- `tools/` gives `versions`, `env` and `toolchain` their own folders plus a
-  shared `args.rs`; `check/` splits detection (`detect.rs`) from rendering
-  (`render.rs`).
+- `tools/` gives `versions`, `env` and `toolchain` their own folders and
+  shares flag parsing through `util::parse_json_args`; `check/` splits
+  detection (`detect.rs`) from rendering (`render.rs`).
 
 Current features:
 
-| Module | Command | Purpose |
-| --- | --- | --- |
-| `project/` | `xfetch dev project` | Detection, health checks, hygiene and ecosystem facts |
-| `tools/` | `xfetch dev tools` | Tool versions, environment and toolchain pins |
-| `review/` | `xfetch dev review` | Documents, links, shell, changelogs, TOC and schemas |
-| `release/` | `xfetch dev release` | Release preflight and version consistency |
-| `summary/` | `xfetch dev summary` | Project and tool overview |
-| `check/` | `xfetch dev check` | Detect and run formatters, linters and tests |
+| Module | Command | Purpose | Reference |
+| --- | --- | --- | --- |
+| `project/` | `xfetch dev project` | Detection, health checks, hygiene and ecosystem facts | [project](../features/project.md) |
+| `tools/` | `xfetch dev tools` | Tool versions, environment and toolchain pins | [tools](../features/tools.md) |
+| `review/` | `xfetch dev review` | Documents, links, shell, changelogs, TOC and schemas | [review](../features/review.md) |
+| `release/` | `xfetch dev release` | Release preflight and version consistency | [release](../features/release.md) |
+| `summary/` | `xfetch dev summary` | Project and tool overview | [summary](../features/summary.md) |
+| `check/` | `xfetch dev check` | Detect and run formatters, linters and tests | [check](../features/check.md) |
 
 ## The `review` feature
 
 The review feature groups document checks:
 
 ```text
-xfetch dev review doc <path> [--format auto|<format>]
+xfetch dev review doc <path> [--format auto|<format>] [--line]
 xfetch dev review links <path>
 xfetch dev review shell <path>... [--shell bash|sh|zsh]
 xfetch dev review changelog [path]

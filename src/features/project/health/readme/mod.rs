@@ -1,16 +1,17 @@
+mod help;
+use help::help;
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::args::parse_json_flag;
 use super::files::find_readme;
 
 pub(crate) fn readme(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = parse_json_flag(args, readme_help)? else {
-        return Ok(FeatureResult::ok(readme_help()));
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
     };
     let root = project_root(cwd)?;
     let Some(path) = find_readme(&root) else {
@@ -77,6 +78,3 @@ pub(crate) fn readme(args: &[String], cwd: Option<&str>) -> Result<FeatureResult
     }
 }
 
-fn readme_help() -> String {
-    "Usage: xfetch dev project readme [--json]\n\nCheck README structure (title, install, usage, license, contributing, tests, badges).\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

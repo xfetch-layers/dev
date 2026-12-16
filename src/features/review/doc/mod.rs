@@ -1,3 +1,5 @@
+mod help;
+use help::{USAGE, help};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -6,19 +8,23 @@ use serde_json::{Value, json};
 use reviewers::formats::{DocFormat, detect_format, parse_format, validate};
 use crate::features::{FeatureResult, to_json};
 
-const USAGE: &str = "xfetch dev review doc <path> [--format auto|<format>] [--json]";
 const MAX_DOC_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_FILES: usize = 500;
 const MAX_DEPTH: usize = 12;
 
 pub(super) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| crate::features::util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
+    let mut line_output = false;
     let mut format = None;
     let mut path = None;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
             "--json" => json_output = true,
+            "--line" => line_output = true,
             "-h" | "--help" => return Ok(FeatureResult::ok(help())),
             "--format" => {
                 index += 1;
@@ -67,17 +73,16 @@ pub(super) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         }
         let mut reports = Vec::new();
         for file in &files {
-            let report = validate_file(file, format).unwrap_or_else(|error| FileReport {
-                path: file.display().to_string(),
-                errors: vec![error],
+            let report = validate_file(file, format).unwrap_or_else(|error| {
+                FileReport::from_error(file.display().to_string(), error)
             });
             reports.push(report);
         }
         let invalid = reports.iter().filter(|report| !report.errors.is_empty()).count();
         let output = if json_output {
-            multi_json(&resolved, format, &reports, invalid)?
+            multi_json(&resolved, format, &reports, invalid, line_output)?
         } else {
-            multi_text(&resolved, format, &reports, invalid)
+            multi_text(&resolved, format, &reports, invalid, line_output)
         };
         return if invalid == 0 {
             Ok(FeatureResult::ok(output))
@@ -89,9 +94,9 @@ pub(super) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     let format = resolve_format(&resolved, format.as_deref())?;
     let report = validate_file(&resolved, format)?;
     let output = if json_output {
-        single_json(&report, format)?
+        single_json(&report, format, line_output)?
     } else {
-        single_text(&report, format)
+        single_text(&report, format, line_output)
     };
     if report.errors.is_empty() {
         Ok(FeatureResult::ok(output))
@@ -119,35 +124,159 @@ fn resolve_format(path: &Path, requested: Option<&str>) -> Result<DocFormat, Str
 struct FileReport {
     path: String,
     errors: Vec<String>,
+    diagnostics: Vec<Diagnostic>,
 }
 
-impl FileReport {
+#[derive(Debug, Clone)]
+struct Diagnostic {
+    message: String,
+    line: Option<usize>,
+    source: Option<String>,
+    context: Vec<ContextLine>,
+}
+
+#[derive(Debug, Clone)]
+struct ContextLine {
+    line: usize,
+    text: String,
+}
+
+impl Diagnostic {
+    fn from_error(message: &str, text: &str) -> Self {
+        let line = error_line(message);
+        let lines: Vec<&str> = text.lines().collect();
+        let (source, context) = match line {
+            Some(number) if number >= 1 && number <= lines.len() => {
+                let source = lines[number - 1].to_string();
+                let start = number.saturating_sub(1).max(1);
+                let end = (number + 1).min(lines.len());
+                let context = (start..=end)
+                    .map(|line| ContextLine {
+                        line,
+                        text: lines[line - 1].to_string(),
+                    })
+                    .collect();
+                (Some(source), context)
+            }
+            _ => (None, Vec::new()),
+        };
+        Self {
+            message: message.to_string(),
+            line,
+            source,
+            context,
+        }
+    }
+
     fn json(&self) -> Value {
         json!({
-            "path": self.path,
-            "valid": self.errors.is_empty(),
-            "errors": self.errors,
+            "message": self.message,
+            "line": self.line,
+            "source": self.source,
+            "context": self.context.iter().map(|entry| json!({
+                "line": entry.line,
+                "text": entry.text,
+            })).collect::<Vec<_>>(),
         })
     }
 }
 
-fn single_json(report: &FileReport, format: DocFormat) -> Result<String, String> {
-    to_json(&json!({
-        "path": report.path,
-        "format": format.as_str(),
-        "valid": report.errors.is_empty(),
-        "errors": report.errors,
-    }))
+fn error_line(message: &str) -> Option<usize> {
+    let mut search = message;
+    while let Some(index) = search.find("line ") {
+        let rest = &search[index + "line ".len()..];
+        let digits: String = rest.chars().take_while(|ch| ch.is_ascii_digit()).collect();
+        if let Ok(line) = digits.parse::<usize>()
+            && line > 0
+        {
+            return Some(line);
+        }
+        search = rest;
+    }
+    None
 }
 
-fn single_text(report: &FileReport, format: DocFormat) -> String {
+impl FileReport {
+    fn new(path: String, errors: Vec<String>, text: &str) -> Self {
+        let diagnostics = errors
+            .iter()
+            .map(|error| Diagnostic::from_error(error, text))
+            .collect();
+        Self {
+            path,
+            errors,
+            diagnostics,
+        }
+    }
+
+    fn from_error(path: String, error: String) -> Self {
+        Self::new(path, vec![error], "")
+    }
+
+    fn json(&self, include_lines: bool) -> Value {
+        let mut value = json!({
+            "path": self.path,
+            "valid": self.errors.is_empty(),
+            "errors": self.errors,
+        });
+        if include_lines {
+            value["diagnostics"] = json!(
+                self.diagnostics
+                    .iter()
+                    .map(Diagnostic::json)
+                    .collect::<Vec<_>>()
+            );
+        }
+        value
+    }
+}
+
+fn single_json(report: &FileReport, format: DocFormat, include_lines: bool) -> Result<String, String> {
+    let mut value = report.json(include_lines);
+    value["format"] = json!(format.as_str());
+    to_json(&value)
+}
+
+fn push_error_lines(text: &mut String, report: &FileReport, include_lines: bool) {
+    if include_lines {
+        for diagnostic in &report.diagnostics {
+            text.push_str(&format!("- {}\n", diagnostic.message));
+            if diagnostic.context.is_empty() {
+                continue;
+            }
+            let width = diagnostic
+                .context
+                .iter()
+                .map(|entry| entry.line.to_string().len())
+                .max()
+                .unwrap_or(1);
+            for entry in &diagnostic.context {
+                let marker = if Some(entry.line) == diagnostic.line {
+                    ">"
+                } else {
+                    " "
+                };
+                text.push_str(&format!(
+                    "  {marker} {:>width$} | {}\n",
+                    entry.line,
+                    entry.text,
+                    width = width
+                ));
+            }
+        }
+    } else {
+        for error in &report.errors {
+            text.push_str(&format!("- {error}\n"));
+        }
+    }
+}
+
+fn single_text(report: &FileReport, format: DocFormat, include_lines: bool) -> String {
     if report.errors.is_empty() {
         format!("ok: {} ({})", report.path, format.as_str())
     } else {
         let mut text = format!("invalid: {} ({})\n", report.path, format.as_str());
-        for error in &report.errors {
-            text.push_str(&format!("- {error}\n"));
-        }
+        push_error_lines(&mut text, report, include_lines);
         text.trim_end().to_string()
     }
 }
@@ -157,8 +286,12 @@ fn multi_json(
     format: DocFormat,
     reports: &[FileReport],
     invalid: usize,
+    include_lines: bool,
 ) -> Result<String, String> {
-    let results: Vec<Value> = reports.iter().map(FileReport::json).collect();
+    let results: Vec<Value> = reports
+        .iter()
+        .map(|report| report.json(include_lines))
+        .collect();
     to_json(&json!({
         "path": root.display().to_string(),
         "format": format.as_str(),
@@ -169,7 +302,13 @@ fn multi_json(
     }))
 }
 
-fn multi_text(root: &Path, format: DocFormat, reports: &[FileReport], invalid: usize) -> String {
+fn multi_text(
+    root: &Path,
+    format: DocFormat,
+    reports: &[FileReport],
+    invalid: usize,
+    include_lines: bool,
+) -> String {
     if invalid == 0 {
         return format!(
             "ok: {} file(s) in {} ({})",
@@ -186,9 +325,7 @@ fn multi_text(root: &Path, format: DocFormat, reports: &[FileReport], invalid: u
     );
     for report in reports.iter().filter(|report| !report.errors.is_empty()) {
         text.push_str(&format!("\n{}\n", report.path));
-        for error in &report.errors {
-            text.push_str(&format!("- {error}\n"));
-        }
+        push_error_lines(&mut text, report, include_lines);
     }
     text.trim_end().to_string()
 }
@@ -211,16 +348,15 @@ fn validate_file(path: &Path, format: DocFormat) -> Result<FileReport, String> {
     let text = match String::from_utf8(bytes) {
         Ok(text) => text,
         Err(_) => {
-            return Ok(FileReport {
-                path: path_display,
-                errors: vec!["file is not valid UTF-8".to_string()],
-            });
+            return Ok(FileReport::new(
+                path_display,
+                vec!["file is not valid UTF-8".to_string()],
+                "",
+            ));
         }
     };
-    Ok(FileReport {
-        path: path_display,
-        errors: validate(format, &text),
-    })
+    let errors = validate(format, &text);
+    Ok(FileReport::new(path_display, errors, &text))
 }
 
 fn collect_files(root: &Path, format: DocFormat) -> Vec<PathBuf> {
@@ -259,90 +395,5 @@ fn walk(dir: &Path, depth: usize, format: DocFormat, files: &mut Vec<PathBuf>) {
     }
 }
 
-fn help() -> String {
-    let formats = DocFormat::ALL
-        .iter()
-        .map(|format| format.as_str())
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!(
-        "Usage: {USAGE}\n\nValidate a document or every document of a directory.\n\nOptions:\n  --format  auto or one of: {formats} (directory input requires an explicit format)\n  --json    Print a JSON object\n  -h, --help\n"
-    )
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn temp_file(tag: &str, extension: &str, body: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "xfetch-dev-review-{}-{}-{}",
-            tag,
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir_all(&dir).expect("create temp dir");
-        let path = dir.join(format!("doc.{extension}"));
-        fs::write(&path, body).expect("write document");
-        path
-    }
-
-    #[test]
-    fn validates_a_json_document() {
-        let path = temp_file("json", "json", "{\"a\":1}");
-        let report = validate_file(&path, DocFormat::Json).expect("report");
-        assert!(report.errors.is_empty());
-        let _ = fs::remove_dir_all(path.parent().unwrap());
-    }
-
-    #[test]
-    fn reports_invalid_json() {
-        let path = temp_file("bad-json", "json", "{");
-        let report = validate_file(&path, DocFormat::Json).expect("report");
-        assert!(!report.errors.is_empty());
-        let _ = fs::remove_dir_all(path.parent().unwrap());
-    }
-
-    #[test]
-    fn reports_unclosed_markdown_fence() {
-        let path = temp_file("markdown", "md", "# Title\n\n```\n");
-        let report = validate_file(&path, DocFormat::Markdown).expect("report");
-        assert!(report.errors.iter().any(|error| error.contains("unclosed")));
-        let _ = fs::remove_dir_all(path.parent().unwrap());
-    }
-
-    #[test]
-    fn reports_markdown_without_title() {
-        let path = temp_file("no-title", "md", "## Subtitle\n\nText.\n");
-        let report = validate_file(&path, DocFormat::Markdown).expect("report");
-        assert!(
-            report
-                .errors
-                .iter()
-                .any(|error| error.contains("level-1 heading"))
-        );
-        let _ = fs::remove_dir_all(path.parent().unwrap());
-    }
-
-    #[test]
-    fn collects_directory_files_by_format() {
-        let dir = std::env::temp_dir().join(format!(
-            "xfetch-dev-review-dir-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir_all(dir.join("nested")).expect("create temp dir");
-        fs::write(dir.join("a.md"), "# A\n").expect("write a");
-        fs::write(dir.join("nested/b.md"), "# B\n").expect("write b");
-        fs::write(dir.join("c.json"), "{}").expect("write c");
-        let files = collect_files(&dir, DocFormat::Markdown);
-        assert_eq!(files.len(), 2);
-        let _ = fs::remove_dir_all(&dir);
-    }
-}
+mod tests;

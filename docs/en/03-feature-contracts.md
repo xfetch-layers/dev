@@ -77,11 +77,11 @@ rather than aborting the whole report.
 
 **Commands:** `doc`, `links`, `shell`, `changelog`, `toc`, `schema check`.
 
-**Inputs:** one or more paths, `--format` for `doc`, `--shell` for `shell`,
-`--check` for `toc`, `--schema` for `schema check`, and `--json`.
+**Inputs:** one or more paths, `--format` and `--line` for `doc`, `--shell`
+for `shell`, `--check` for `toc`, `--schema` for `schema check`, and `--json`.
 
 **Outputs:** a text result or a JSON report with `path`, `format`, `valid` and
-`errors`.
+`errors`; `doc --line` adds source line context and `diagnostics` in JSON.
 
 **Guarantees:**
 - Files are limited to 4 MiB and must be valid UTF-8.

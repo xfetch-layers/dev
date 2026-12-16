@@ -5,8 +5,10 @@
 ## Adding a feature
 
 1. Create `src/features/<name>/mod.rs` with its `Feature` implementation and
-   `static FEATURE`. If the feature has subcommands, create one folder per
-   subcommand named after it (`<subcommand>/mod.rs`).
+   `static FEATURE` plus a feature `help.rs` and, when it has tests, a sibling
+   `tests.rs`. If the feature has subcommands, create one folder per subcommand
+   named after it (`<subcommand>/mod.rs`) with its own `help.rs` and optional
+   `tests.rs`.
 2. Add `<name>` to `declare_features!` in `src/features/mod.rs`.
 3. Add its feature reference in `docs/en/features/<name>.md` and
    `docs/es/features/<name>.md` with the full command morphology, and link it
@@ -23,7 +25,9 @@ stops being a developer feature.
 
 Every feature should:
 
-- accept `--help`;
+- accept `-h`/`--help` at feature and command level with progressive help
+  (feature list → feature commands → command options) rendered from each level's
+  `help.rs`;
 - support `--json` when it produces structured data;
 - print human-readable text by default;
 - keep stdout for the result and stderr for diagnostics;
@@ -53,7 +57,7 @@ python3 -m json.tool index.json
 ```bash
 cargo build
 xfetch layer install .
-xfetch git --short
+xfetch dev summary
 ```
 
 The direct path uses the working tree. A catalog install by name uses

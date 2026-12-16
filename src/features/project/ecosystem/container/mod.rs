@@ -1,19 +1,19 @@
+mod help;
+use help::help;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 
-use super::args::parse_json;
 use super::paths::relative;
 
 pub(crate) fn container(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, container_help)?;
-    if help {
-        return Ok(FeatureResult::ok(container_help()));
-    }
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let root = project_root(cwd)?;
     let dockerfiles = discover_dockerfiles(&root);
     let mut parsed = Vec::new();
@@ -123,26 +123,5 @@ fn parse_dockerfile(path: &Path) -> (u64, Vec<String>, Vec<String>, Option<Strin
     (stages, base_images, expose, user, has_cmd)
 }
 
-fn container_help() -> String {
-    "Usage: xfetch dev project container [--json]\n\nDetect Dockerfiles, Compose and devcontainer configuration.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_dockerfile_stages() {
-        let dir = std::env::temp_dir().join(format!("xfetch-dev-eco-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("Dockerfile");
-        std::fs::write(&path, "FROM rust:1 AS build\nFROM debian\nEXPOSE 8080\nCMD [\"x\"]\n").unwrap();
-        let (stages, images, expose, user, has_cmd) = parse_dockerfile(&path);
-        assert_eq!(stages, 2);
-        assert_eq!(images, vec!["rust:1", "debian"]);
-        assert_eq!(expose, vec!["8080"]);
-        assert!(user.is_none());
-        assert!(has_cmd);
-        let _ = std::fs::remove_dir_all(dir);
-    }
-}
+mod tests;

@@ -39,10 +39,12 @@ The published dependency is `xfetch-layer-api = "0.3.3"`.
    `static FEATURE`. If the feature has subcommands, give each subcommand its
    own folder (`<subcommand>/mod.rs`).
 2. Add `<name>` to `declare_features!` in `src/features/mod.rs`.
-3. Keep each command in its own folder named after the command, with short
-   support modules inside. Group helpers stay beside the command folders
-   (`args.rs`, `files.rs`, `paths.rs`); feature-wide helpers live at the feature
-   root (`walk.rs`, `format.rs`, etc.).
+3. Keep each command in its own folder named after the command, with a
+   `help.rs` and, when it has tests, a sibling `tests.rs` inside. Group helpers
+   stay beside the command folders (`files.rs`, `paths.rs`); feature-wide
+   helpers live at the feature root (`walk.rs`, `format.rs`, etc.). Shared flag
+   parsing comes from `util::parse_json_args` and `util::is_help`
+   (`src/features/util/args.rs`).
 4. Add feature documentation in both languages at
    `docs/en/features/<name>.md` and `docs/es/features/<name>.md`, covering
    every subcommand's full command morphology, options, outputs and JSON
@@ -50,7 +52,8 @@ The published dependency is `xfetch-layer-api = "0.3.3"`.
 5. Link the feature from `README.md`, `docs/README.md`,
    `02-usage.md`/`02-uso.md` and `03-feature-contracts.md`/
    `03-contratos-de-features.md`.
-6. Add tests next to the module and run `bash scripts/ci.sh`.
+6. Add tests in a sibling `tests.rs` declared with `#[cfg(test)] mod tests;`
+   and run `bash scripts/ci.sh`.
 
 Do not edit `src/main.rs`, `src/features/layer.rs` or
 `src/features/registry.rs` for a normal command feature.

@@ -1,3 +1,5 @@
+mod help;
+use help::help;
 use std::path::Path;
 
 use serde_json::Value;
@@ -7,9 +9,12 @@ use crate::features::util;
 
 mod validate;
 
-pub(crate) use validate::validate;
+use validate::validate;
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| crate::features::util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
     let mut schema_path = None;
     let mut doc_path = None;
@@ -87,6 +92,3 @@ fn read_json(path: &Path) -> Result<Value, String> {
         .map_err(|error| format!("cannot parse '{}' as JSON: {error}", path.display()))
 }
 
-fn help() -> String {
-    "Usage: xfetch dev review schema check <doc> --schema <file> [--json]\n\nValidate JSON against a JSON Schema subset (type, required, properties, enum, const, limits).\n\nOptions:\n  --schema <file>  Schema to validate against\n  --json           Print a JSON object\n  -h, --help\n".to_string()
-}

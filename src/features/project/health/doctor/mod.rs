@@ -1,19 +1,21 @@
+mod help;
+use help::help;
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
-use crate::features::project::{detect, root as project_root};
+use crate::features::project::detect_project;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::args::parse_json_flag;
 use super::files::{ci_files, find_license, find_readme, lockfiles};
 
 pub(crate) fn doctor(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = parse_json_flag(args, doctor_help)? else {
-        return Ok(FeatureResult::ok(doctor_help()));
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
     };
     let root = project_root(cwd)?;
-    let project = detect::detect(&root);
+    let project = detect_project(&root);
 
     let mut checks: Vec<Value> = Vec::new();
     let mut warnings = 0;
@@ -102,6 +104,3 @@ pub(crate) fn doctor(args: &[String], cwd: Option<&str>) -> Result<FeatureResult
     Ok(FeatureResult::ok(output))
 }
 
-fn doctor_help() -> String {
-    "Usage: xfetch dev project doctor [--json]\n\nAggregate project health checks.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

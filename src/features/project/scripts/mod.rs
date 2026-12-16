@@ -1,5 +1,7 @@
+mod help;
+use help::help;
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
@@ -73,6 +75,9 @@ pub(crate) fn scripts(args: &[String], cwd: Option<&str>) -> Result<FeatureResul
 }
 
 fn parse(args: &[String]) -> Result<Option<Options>, String> {
+    if args.iter().any(|arg| util::is_help(arg)) {
+        return Ok(None);
+    }
     let mut options = Options {
         json: false,
         glyphs: true,
@@ -149,23 +154,5 @@ fn parse_types(value: &str) -> Result<Vec<ScriptType>, String> {
     Ok(types)
 }
 
-fn help() -> String {
-    "Usage: xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]\n\nList script files with their type and path.\n\nArguments:\n  [path]          Directory to scan (default: current directory)\n\nOptions:\n  --type <list>   Only include these types: sh, ps1, bat, vbs, python, ruby, node, php, perl, lua, nu, r, julia, tcl, awk, sed, applescript, script\n  --limit <N>     Maximum entries (default: 200)\n  --glyphs        Show a Nerd Font glyph per script type (default)\n  --no-glyphs     Hide glyphs\n  --json          Print a JSON object\n  -h, --help\n".to_string()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_path_argument() {
-        let options = parse(&["site".to_string(), "--no-glyphs".to_string()])
-            .unwrap()
-            .unwrap();
-        assert_eq!(options.path.as_deref(), Some("site"));
-        assert!(!options.glyphs);
-
-        assert!(parse(&["a".to_string(), "b".to_string()]).is_err());
-        assert!(parse(&["--unknown".to_string()]).is_err());
-    }
-}
+mod tests;

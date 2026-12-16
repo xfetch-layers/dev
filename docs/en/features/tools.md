@@ -25,8 +25,8 @@ Help forms:
 - `xfetch dev tools <command> --help` prints command help.
 
 Every subcommand accepts `-h`/`--help` and `--json`. Unknown options or
-subcommands exit `2`. Relative paths in `toolchain` are resolved against the
-layer request working directory.
+subcommands exit `2`. `toolchain` takes no path arguments; pin files are read from the
+project root resolved from the layer request working directory.
 
 ## `tools` / `tools versions` / `tools list`
 

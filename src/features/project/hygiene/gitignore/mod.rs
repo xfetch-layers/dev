@@ -1,18 +1,18 @@
+mod help;
+use help::help;
 use serde_json::json;
 
 use crate::features::FeatureResult;
-use crate::features::project::{detect, root as project_root};
+use crate::features::project::detect_project;
+use crate::features::util::project_root;
 use crate::features::to_json;
 
-use super::args::parse_json;
-
 pub(crate) fn gitignore(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, gitignore_help)?;
-    if help {
-        return Ok(FeatureResult::ok(gitignore_help()));
-    }
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let root = project_root(cwd)?;
-    let project = detect::detect(&root);
+    let project = detect_project(&root);
     let path = root.join(".gitignore");
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     let patterns: Vec<String> = text
@@ -80,6 +80,3 @@ pub(crate) fn gitignore(args: &[String], cwd: Option<&str>) -> Result<FeatureRes
     Ok(FeatureResult::ok(output))
 }
 
-fn gitignore_help() -> String {
-    "Usage: xfetch dev project gitignore [--json]\n\nSuggest .gitignore patterns for the detected project type.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

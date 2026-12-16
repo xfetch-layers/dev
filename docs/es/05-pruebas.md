@@ -1,8 +1,8 @@
 # Pruebas de dev
 
-La capa `dev` se valida localmente y en CI sobre Linux. Los tests están junto a
-los módulos de feature bajo `#[cfg(test)]`, además de los tests de integración
-de la capa en el repositorio.
+La capa `dev` se valida localmente y en CI sobre Linux. Cuando un módulo tiene tests unitarios,
+viven junto a él en un archivo `tests.rs` hermano declarado con
+`#[cfg(test)] mod tests;`.
 
 ## Comprobaciones locales
 
@@ -35,16 +35,20 @@ python3 scripts/generate_catalog.py --check
 
 ## Qué se cubre
 
-- Tests unitarios junto a cada módulo de feature para detección, parsing, salida
-  y caminos de error.
-- Salida JSON/texto de los comandos que soportan ambas.
-- Validadores de formato de `review` para JSON, JSONC, TOML y Markdown.
-- Parsing de versiones y comprobaciones de consistencia de `release`.
-- Detección y reporte de ejecución de comandos de `check`.
+- Jerarquía gradual de `--help`, precedencia, alias y contratos del texto de
+  ayuda en la capa, cada feature y cada subcomando.
+- Validación JSON/Markdown de `review doc`, recolección en directorios y
+  contexto de línea/diagnósticos de `--line`.
+- Helpers de proyecto para formatos, frameworks (catálogo, manifiestos,
+  matchers y escaneo), lenguajes, scripts y chequeos de salud/higiene
+  seleccionados.
+- Validación de changelog de `review`, extracción de destinos de enlaces,
+  subconjunto de JSON Schema y helpers de TOC; manejo de argumentos de
+  `release semver`; parsing compartido de semver.
 - Paridad de generación del catálogo (`index.json` coincide con
   `xfetch-layer.json`) y sintaxis JSON.
-- Integración del protocolo de capa mediante el comportamiento compartido
-  `Feature`/`LayerResponse`; la capa no tiene un crate `tests/` separado.
+- La capa no tiene un crate `tests/` separado; los tests unitarios viven en
+  archivos `tests.rs` hermanos declarados con `#[cfg(test)] mod tests;`.
 
 ## CI
 
@@ -57,8 +61,8 @@ falla si el índice commiteado está desactualizado.
 
 ## Añadir tests
 
-- Pon los tests unitarios en el módulo que ejercitan con `#[cfg(test)] mod
-  tests`.
+- Pon los tests unitarios en un archivo `tests.rs` hermano declarado desde el
+  módulo con `#[cfg(test)] mod tests;`.
 - Cubre tanto el éxito como los errores de validación; los fallos de validación
   deben comprobar el código de salida `2`.
 - Para salida de texto, comprueba fragmentos estables en lugar de layouts

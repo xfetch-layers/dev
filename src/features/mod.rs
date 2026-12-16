@@ -1,4 +1,5 @@
 mod feature;
+mod help;
 mod layer;
 mod registry;
 pub(crate) mod util;
