@@ -43,8 +43,8 @@ Ejecuta:
 
 ```bash
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --all-targets -- -D warnings
+cargo test
 python3 scripts/generate_catalog.py --check
 python3 -m json.tool index.json
 ```
@@ -79,21 +79,13 @@ xfetch-layer-api = { path = "../../api/crates/layer-api" }
 La CI genera el mismo patch desde un clon hermano de la API. Cuando
 `xfetch-layer-api` 0.3.3 se publique, el patch ya no será necesario.
 
-El workspace tiene un segundo miembro, `libs/reviewers`, un crate puro de
-`std` sin dependencias externas ni de IO. La capa lo declara como si ya estuviera
-publicado y un patch temporal en la raíz resuelve la copia local del workspace:
+Los validadores de formatos de documento vienen del crate externo `reviewers`,
+declarado como dependencia solo por versión:
 
 ```toml
-[workspace]
-members = [".", "libs/reviewers"]
-
 [dependencies]
 reviewers = "0.1.0"
-
-[patch.crates-io]
-reviewers = { path = "libs/reviewers" }
 ```
 
-Como la dependencia ya usa solo la versión, publicar en crates.io solo requiere
-quitar la entrada `[patch.crates-io]` y el miembro del workspace cuando el crate
-se mude a su propio repositorio.
+El crate tiene su propio repositorio y ciclo de release. Actualizá la versión
+de la dependencia cuando haga falta una versión más nueva.

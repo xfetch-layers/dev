@@ -23,12 +23,11 @@ xfetch dev check
 
 The features are modules in one crate. They are not independent layers and do
 not have independent catalog entries. Adding a feature means updating the same
-`dev` layer. Pure `std` document format validators live in `libs/reviewers`, a
-dependency-free workspace member with no IO. The layer declares
-`reviewers = "0.1.0"` as if published, with a temporary `[patch.crates-io]`
-pointing to the local workspace copy; the crate can move to its own repository
-and be published to crates.io without touching the feature code. Git state lives in the separate `git` layer published
-from `xfetch-layers/git`; use `xfetch git ...` for repository commands.
+`dev` layer. Pure `std` document format validators come from the external
+`reviewers` crate ([rscluster/reviewers](https://github.com/rscluster/reviewers)),
+a dependency-free library with no IO, declared as `reviewers = "0.1.0"` from
+crates.io. Git state lives in the separate `git` layer published from
+`xfetch-layers/git`; use `xfetch git ...` for repository commands.
 
 ## Why this model
 
@@ -36,7 +35,7 @@ from `xfetch-layers/git`; use `xfetch git ...` for repository commands.
 - Shared argument parsing, JSON output, help and tests.
 - No catalog noise: one entry, `dev`.
 - Feature boundaries stay inside `src/features/`; reusable pure code lives in
-  `libs/`.
+  the external `reviewers` crate.
 - The layer can grow without multiplying repositories or install steps.
 
 ## Architecture and design pattern

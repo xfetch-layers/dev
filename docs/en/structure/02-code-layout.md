@@ -63,23 +63,6 @@ dev/
 │           ├── 03-layer-and-release.md
 │           ├── 04-development.md
 │           └── 05-candidates-and-boundaries.md
-├── libs/
-│   └── reviewers/
-│       ├── Cargo.toml
-│       ├── README.md
-│       └── src/
-│           ├── lib.rs
-│           └── formats/
-│               ├── mod.rs               -> format enum, detection and dispatch
-│               ├── util.rs              -> shared parsing/reference helpers
-│               ├── md/{mod.rs,slug.rs}  -> one folder per format:
-│               │                           openapi, asyncapi, jsonschema, json,
-│               │                           jsonc, json5, jsonl, toml, yaml, md,
-│               │                           svg, xml, ini, properties, env, csv,
-│               │                           tsv, hcl, kdl, graphql, sql, proto,
-│               │                           html, rst, adoc, org, tex, typ, text,
-│               │                           po, bib, diff, srt, vtt, ics, css,
-│               │                           dockerfile, ron
 └── src/
     ├── main.rs
     └── features/
@@ -238,8 +221,8 @@ Examples of the split:
   reader helpers (`args`, `versions`).
 - `review/` gives every subcommand its own folder (`doc/`, `links/`, `shell/`,
   `changelog/`, `toc/`, `schema/`); command validators live in `validate.rs`.
-  Document format validators live in the pure `libs/reviewers` crate under
-  `src/formats/`, one folder per format plus shared Markdown helpers.
+  Document format validators come from the external `reviewers` crate, with one
+  module per format plus shared Markdown helpers.
 - `tools/` gives `versions`, `env` and `toolchain` their own folders plus a
   shared `args.rs`; `check/` splits detection (`detect.rs`) from rendering
   (`render.rs`).
