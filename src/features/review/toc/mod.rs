@@ -5,7 +5,7 @@ use serde_json::json;
 use crate::features::FeatureResult;
 use crate::features::util;
 
-use super::markdown::slugify;
+use reviewers::formats::md::slugify;
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     let mut json_output = false;

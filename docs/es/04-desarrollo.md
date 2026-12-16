@@ -70,7 +70,9 @@ No edites `src/main.rs`, `src/features/layer.rs` ni
 
 ## Convenciones de dependencias y módulos
 
-- Un crate de capa, módulos feature-first bajo `src/features/`.
+- Un crate de capa instalable con módulos feature-first bajo `src/features/`,
+  más el miembro puro `libs/reviewers` del workspace para validadores de
+  documentos.
 - `main.rs`, `layer.rs`, `feature.rs` y `registry.rs` se mantienen finos.
 - Los módulos de feature son dueños de su parsing, salida y tests.
 - No viven archivos Markdown bajo `src/`: la documentación de features vive en

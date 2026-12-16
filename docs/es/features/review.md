@@ -2,13 +2,14 @@
 
 [English](../../en/features/review.md)
 
-Valida documentos, enlaces Markdown, scripts shell, changelogs, tablas de
-contenido y JSON contra un subconjunto de JSON Schema. Solo lectura y offline.
+Valida documentos, contratos de API y schema, enlaces Markdown, scripts shell,
+changelogs, tablas de contenido y JSON contra un subconjunto de JSON Schema.
+Solo lectura y offline.
 
 ## Morfología de comandos
 
 ```text
-xfetch dev review doc <ruta> [--format auto|json|jsonc|toml|markdown] [--json]
+xfetch dev review doc <ruta> [--format auto|<formato>] [--json]
 xfetch dev review links <ruta> [--json]
 xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [ruta] [--json]
@@ -38,56 +39,196 @@ Comportamiento común:
 ## `review doc`
 
 ```text
-xfetch dev review doc <ruta> [--format auto|json|jsonc|toml|markdown] [--json]
+xfetch dev review doc <ruta> [--format auto|<formato>] [--json]
 ```
 
-Valida un documento. `--format` acepta `auto`, `json`, `jsonc`, `toml`,
-`markdown` o `md`; se soportan tanto `--format <valor>` como
-`--format=<valor>`. Si se omite o es `auto`, el formato se infiere por la
-extensión:
+Valida un documento, o todos los documentos que coincidan con el formato dentro
+de un directorio. `--format` acepta `auto` o cualquiera de los formatos de la
+tabla; se soportan tanto `--format <valor>` como `--format=<valor>`. Si se omite
+o es `auto`, el formato se infiere por el nombre o la extensión (sin distinguir
+mayúsculas):
 
-| Extensión | Formato |
+| Extensiones / nombres | Formato |
 | --- | --- |
-| `.json` | `json` |
+| `.openapi`, `openapi.json`, `openapi.yaml`, `openapi.yml`, `swagger.json`, `swagger.yaml`, `swagger.yml` | `openapi` |
+| `.asyncapi`, `asyncapi.json`, `asyncapi.yaml`, `asyncapi.yml` | `asyncapi` |
+| `.jsonschema`, `.schema`, `*.schema.json`, `*.schema.yaml`, `*.schema.yml` | `jsonschema` |
+| `.json`, `.geojson`, `.webmanifest`, `.ipynb`, `.har`, `.avsc` | `json` |
 | `.jsonc` | `jsonc` |
-| `.toml` | `toml` |
-| `.md`, `.markdown` | `markdown` |
+| `.json5` | `json5` |
+| `.jsonl`, `.ndjson` | `jsonl` |
+| `.toml`, `Cargo.lock` | `toml` |
+| `.yaml`, `.yml` | `yaml` |
+| `.md`, `.markdown`, `.mdown`, `.mkd`, `.mdx` | `md` |
+| `.xml`, `.xhtml`, `.xsl`, `.xslt`, `.rss`, `.atom`, `.plist`, `.csproj`, `.vbproj`, `.fsproj`, `.props`, `.targets`, `.xaml`, `.xsd`, `.wsdl`, `.resx`, `.gpx`, `.kml`, `.xul`, `.xht` | `xml` |
+| `.svg` | `svg` |
+| `.ini`, `.cfg`, `.conf`, `.editorconfig`, `.desktop`, `.gitconfig`, `.npmrc` | `ini` |
+| `.properties` | `properties` |
+| `.env`, `.env.*`, `*.env` | `env` |
+| `.csv` | `csv` |
+| `.tsv`, `.tab` | `tsv` |
+| `.hcl`, `.tf`, `.tfvars`, `.nomad` | `hcl` |
+| `.kdl` | `kdl` |
+| `.graphql`, `.gql` | `graphql` |
+| `.sql`, `.ddl`, `.dml` | `sql` |
+| `.proto` | `proto` |
+| `.html`, `.htm`, `.shtml` | `html` |
+| `.rst`, `.rest` | `rst` |
+| `.adoc`, `.asciidoc` | `adoc` |
+| `.org` | `org` |
+| `.tex`, `.latex`, `.sty`, `.cls` | `tex` |
+| `.typ` | `typ` |
+| `.txt`, `.text`, `.log` | `text` |
+| `.po`, `.pot` | `po` |
+| `.bib`, `.bibtex` | `bib` |
+| `.diff`, `.patch` | `diff` |
+| `.srt` | `srt` |
+| `.vtt` | `vtt` |
+| `.ics`, `.ical`, `.ifb` | `ics` |
+| `.css`, `.scss`, `.less` | `css` |
+| `.dockerfile`, `.containerfile`, `Dockerfile`, `Containerfile` | `dockerfile` |
+| `.ron` | `ron` |
 
-Una extensión desconocida con `auto` es un error. La ruta debe existir, ser un
-archivo y tener como máximo 4 MiB. Un UTF-8 inválido se informa como error de
-validación, no de acceso. Rutas posicionales extra, ruta faltante o formato no
-soportado salen con `2`.
+Un archivo se valida con el formato inferido o explícito. Un directorio exige
+un `--format` explícito (no `auto`) y valida todos los archivos que coincidan,
+recorriendo hasta 500 archivos con profundidad 12 y omitiendo `.git`, `target`,
+`node_modules` y `vendor`. Una extensión desconocida con `auto`, un directorio
+sin coincidencias, rutas posicionales extra, ruta faltante o formato no
+soportado salen con `2`. Cada archivo se limita a 4 MiB; un UTF-8 inválido se
+informa como error de validación, no de acceso. Un BOM UTF-8 se ignora.
 
-Comprobaciones por formato:
+Comprobaciones por formato (todos los parsers usan solo `std`, sin crates
+externos):
 
-- `json`: parseo JSON estricto (`serde_json`).
-- `jsonc`: elimina comentarios (`json_comments`) y luego parsea como JSON
+- `openapi`: OpenAPI 3.x en JSON o YAML; comprueba `info`, `paths`,
+  operaciones, parámetros de path, `operationId` duplicados, responses,
+  `components.schemas` y resuelve punteros `$ref` internos.
+- `asyncapi`: AsyncAPI 2.x/3.x en JSON o YAML; comprueba versiones, channels,
+  parámetros de plantilla, operaciones, messages/payload schemas, components y
+  resuelve punteros `$ref` internos.
+- `jsonschema`: JSON Schema en JSON o YAML; comprobaciones estructurales y
+  resolución de `$ref` internos.
+- `json`: parseo JSON estricto con detección de claves duplicadas.
+- `jsonc`: elimina comentarios (respetando strings) y luego parsea como JSON
   estricto.
-- `toml`: parseo TOML.
-- `markdown`: comprobación estructural solamente, no un linter CommonMark:
+- `json5`: parseo JSON5 (comentarios, comas finales, comillas simples, claves
+  sin comillas, hexadecimal, `Infinity` y `NaN`).
+- `jsonl`: un valor JSON estricto por línea no vacía.
+- `toml`: tablas, array-of-tables, tablas inline, arrays, strings y detección
+  de claves duplicadas.
+- `yaml`: parsea todos los documentos del stream, incluidas mappings,
+  sequences, colecciones flow, anclas y aliases, con detección de duplicados.
+- `xml`: scanner XML bien formado con tags, atributos, comentarios, CDATA,
+  processing instructions, DOCTYPE, entidades y una única raíz.
+- `svg`: XML bien formado, raíz `<svg>`, IDs únicos y resolución de
+  referencias internas `href="#id"` / `url(#id)`.
+- `ini`: secciones, claves, delimitadores clave/valor, continuaciones y
+  comillas.
+- `properties`: rechaza claves vacías, continuación al final del archivo y
+  claves duplicadas.
+- `env`: líneas `KEY=VALUE`, `export ` opcional, nombres de variable válidos,
+  valores con comillas simples/dobles balanceadas (una o varias líneas) y
+  claves duplicadas.
+- `csv` / `tsv`: campos entrecomillados estilo RFC 4180, comillas sin cerrar y
+  cantidad de campos consistente entre registros.
+- `hcl`: strings, heredocs, comentarios y delimitadores balanceados.
+- `kdl`: strings, raw strings, comentarios, type annotations y nodos
+  balanceados.
+- `graphql`: parseo de query o schema con detección de campos/tipos/argumentos
+  duplicados y fragments sin resolver.
+- `sql`: parser consciente de tokens con comentarios, strings, paréntesis
+  balanceados, balance de statements y comprobación de `SELECT`/`FROM`
+  incompletos.
+- `proto`: mensajes, enums, oneofs, services y extensions de proto2/proto3,
+  nombres/números de campo duplicados y numeración de enums reservada.
+- `html`: anidamiento de tags con elementos void/de cierre opcional,
+  comentarios, declaraciones, atributos/IDs duplicados y referencias sin
+  resolver `href="#id"`/`for`.
+- `rst`: ancho del subrayado de títulos, labels duplicados y referencias
+  internas sin resolver (`name_`, `:ref:`).
+- `adoc`: balance de delimitadores de bloque (`----`, `....`, `====`, `****`,
+  `____`, `++++`, `////`, `|===`; comentarios omitidos), anclas duplicadas y
+  referencias cruzadas sin resolver (`<<id>>`, `xref:id[...]`).
+- `org`: balance `#+BEGIN_*` / `#+END_*`, anclas duplicadas (`#+NAME:`,
+  `:CUSTOM_ID:`, `<<target>>`) y enlaces `[[#id]]` sin resolver.
+- `tex`: balance de llaves, emparejamiento `\begin{env}` / `\end{env}`, labels
+  duplicados y referencias de la familia `\ref` sin resolver.
+- `typ`: balance de delimitadores (`()`, `[]`, `{}`) ignorando strings y
+  comentarios, anclas `<label>` duplicadas y referencias `@label` sin resolver.
+- `md`: comprobación de salud estructural, no un linter CommonMark:
+  - se exige un encabezado de nivel 1 (`# Título`);
+  - los niveles de encabezado no pueden saltar más de un nivel y se reportan
+    anclas de encabezado duplicadas;
   - los bloques de código abiertos con tres o más backticks o tildes deben
     cerrarse con un fence del mismo carácter y longitud al menos igual; un
     fence sin cerrar se reporta en su línea de apertura;
+  - los spans de código inline abiertos con una secuencia de backticks deben
+    cerrarse con una secuencia de la misma longitud (pueden ocupar varias
+    líneas);
+  - los marcadores de énfasis `*`/`**`, `_`/`__` y `~~` deben estar balanceados
+    por párrafo; se ignoran los bullets de listas, los separadores temáticos y
+    los guiones bajos intra-palabra;
+  - el front matter YAML delimitado por `---` se omite;
   - los encabezados ATX en la columna 0 necesitan un espacio o tabulador
     después de los `#` (salvo vacío) y como máximo seis `#`;
+  - las tablas con pipes necesitan fila delimitadora y cantidad de columnas
+    consistente;
+  - los enlaces de referencia y footnotes definidos deben resolver y las
+    definiciones deben usarse;
   - se rechazan caracteres de control distintos de tabulador.
+- `po`: entradas gettext (`msgctxt`, `msgid`, `msgid_plural`, `msgstr`,
+  `msgstr[N]`), entradas duplicadas y consistencia de placeholders/plurales.
+- `bib`: entradas BibTeX, claves únicas, valores balanceados y separadores de
+  campos.
+- `diff`: encabezados de hunk y conteos de líneas de unified diff.
+- `srt` / `vtt`: tiempos de cues, orden y cabeceras/estructura requeridas.
+- `ics`: envoltura `VCALENDAR`, emparejamiento `BEGIN`/`END`, `UID` único,
+  fechas y propiedades requeridas del evento.
+- `css`: comentarios, strings, bloques/paréntesis balanceados y declaraciones.
+- `dockerfile`: instrucciones válidas, requisito de `FROM`, aliases de etapa,
+  nombres de etapa duplicados y referencias `COPY --from`.
+- `ron`: parseo estructural de structs, tuplas, listas, mapas, strings y
+  comentarios anidados.
+- `text`: rechaza caracteres de control distintos de tabulador.
 
-Salida de texto: `ok: <ruta> (<formato>)` o `invalid: <ruta> (<formato>)`
-seguido de líneas `- <error>`.
+Salida de texto para un archivo: `ok: <ruta> (md)` o `invalid: <ruta> (md)`
+seguido de líneas `- <error>`. Salida para un directorio:
+`ok: N file(s) in <ruta> (md)` o `invalid: X of N file(s) in <ruta> (md)`
+seguido de cada archivo inválido y sus errores.
 
-Informe JSON:
+Informe JSON para un archivo:
 
 ```json
 {
   "path": "README.md",
-  "format": "markdown",
+  "format": "md",
   "valid": false,
   "errors": ["line 2: unclosed fenced code block"]
 }
 ```
 
-Los errores de parsers JSON/TOML llevan el prefijo `JSON:` o `TOML:`. El código
-de salida es `0` cuando `valid` es true y `2` en caso contrario.
+Informe JSON para un directorio:
+
+```json
+{
+  "path": "docs",
+  "format": "md",
+  "valid": false,
+  "files": 3,
+  "invalid": 1,
+  "results": [
+    {
+      "path": "docs/guide.md",
+      "valid": false,
+      "errors": ["missing level-1 heading (use '# Title')"]
+    }
+  ]
+}
+```
+
+Los errores de parseo de los validadores JSON y TOML llevan el prefijo `JSON:`
+o `TOML:`. El código de salida es `0` cuando todos los archivos validados son
+válidos y `2` en caso contrario.
 
 ## `review links`
 

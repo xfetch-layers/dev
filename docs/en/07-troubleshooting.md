@@ -71,9 +71,10 @@ The command only runs `<shell> -n`; it does not execute the script.
 
 ## `review doc` rejects a valid Markdown file
 
-The Markdown check is intentionally structural (fenced blocks, ATX heading
-spacing, control characters), not a full CommonMark linter. Remove the reported
-structural issue or validate with your normal project linter.
+The Markdown check is a structural health check (required level-1 heading,
+fenced blocks, inline code, emphasis markers, front matter, ATX heading spacing,
+control characters), not a full CommonMark linter. Remove the reported issue or
+validate with your normal project linter.
 
 ## `check --run` reports failures
 

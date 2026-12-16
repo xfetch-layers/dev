@@ -1,0 +1,22 @@
+# Copyright (C) 2026 x@xscriptor.com
+# SPDX-License-Identifier: GPL-3.0-only
+
+[package]
+name = "reviewers"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+authors = ["x@xscriptor.com"]
+description = "Document health checks: detects internal flaws in documents and doc formats"
+rust-version = "1.97.0"
+readme = "README.md"
+keywords = ["documentation", "markdown", "docs", "health-check", "lint"]
+categories = ["development-tools", "text-processing"]
+documentation = "https://docs.rs/reviewers"
+repository = "https://github.com/rscluster/reviewers"
+
+[lib]
+name = "reviewers"
+path = "src/lib.rs"
+
+[dependencies]

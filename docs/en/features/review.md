@@ -2,13 +2,14 @@
 
 [Español](../../es/features/review.md)
 
-Validates documents, Markdown links, shell scripts, changelogs, tables of
-contents and JSON against a JSON Schema subset. Read-only and offline.
+Validates documents, API and schema contracts, Markdown links, shell scripts,
+changelogs, tables of contents and JSON against a JSON Schema subset. Read-only
+and offline.
 
 ## Command morphology
 
 ```text
-xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown] [--json]
+xfetch dev review doc <path> [--format auto|<format>] [--json]
 xfetch dev review links <path> [--json]
 xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [path] [--json]
@@ -38,54 +39,184 @@ Common behavior:
 ## `review doc`
 
 ```text
-xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown] [--json]
+xfetch dev review doc <path> [--format auto|<format>] [--json]
 ```
 
-Validates one document. `--format` accepts `auto`, `json`, `jsonc`, `toml`,
-`markdown` or `md`; both `--format <value>` and `--format=<value>` are
-supported. When omitted or `auto`, the format is inferred from the extension:
+Validates one document, or every document matching the format inside a
+directory. `--format` accepts `auto` or any format name below; both
+`--format <value>` and `--format=<value>` are supported. When omitted or
+`auto`, the format is inferred from the filename or extension (case-insensitive):
 
-| Extension | Format |
+| Extensions / filenames | Format |
 | --- | --- |
-| `.json` | `json` |
+| `.openapi`, `openapi.json`, `openapi.yaml`, `openapi.yml`, `swagger.json`, `swagger.yaml`, `swagger.yml` | `openapi` |
+| `.asyncapi`, `asyncapi.json`, `asyncapi.yaml`, `asyncapi.yml` | `asyncapi` |
+| `.jsonschema`, `.schema`, `*.schema.json`, `*.schema.yaml`, `*.schema.yml` | `jsonschema` |
+| `.json`, `.geojson`, `.webmanifest`, `.ipynb`, `.har`, `.avsc` | `json` |
 | `.jsonc` | `jsonc` |
-| `.toml` | `toml` |
-| `.md`, `.markdown` | `markdown` |
+| `.json5` | `json5` |
+| `.jsonl`, `.ndjson` | `jsonl` |
+| `.toml`, `Cargo.lock` | `toml` |
+| `.yaml`, `.yml` | `yaml` |
+| `.md`, `.markdown`, `.mdown`, `.mkd`, `.mdx` | `md` |
+| `.xml`, `.xhtml`, `.xsl`, `.xslt`, `.rss`, `.atom`, `.plist`, `.csproj`, `.vbproj`, `.fsproj`, `.props`, `.targets`, `.xaml`, `.xsd`, `.wsdl`, `.resx`, `.gpx`, `.kml`, `.xul`, `.xht` | `xml` |
+| `.svg` | `svg` |
+| `.ini`, `.cfg`, `.conf`, `.editorconfig`, `.desktop`, `.gitconfig`, `.npmrc` | `ini` |
+| `.properties` | `properties` |
+| `.env`, `.env.*`, `*.env` | `env` |
+| `.csv` | `csv` |
+| `.tsv`, `.tab` | `tsv` |
+| `.hcl`, `.tf`, `.tfvars`, `.nomad` | `hcl` |
+| `.kdl` | `kdl` |
+| `.graphql`, `.gql` | `graphql` |
+| `.sql`, `.ddl`, `.dml` | `sql` |
+| `.proto` | `proto` |
+| `.html`, `.htm`, `.shtml` | `html` |
+| `.rst`, `.rest` | `rst` |
+| `.adoc`, `.asciidoc` | `adoc` |
+| `.org` | `org` |
+| `.tex`, `.latex`, `.sty`, `.cls` | `tex` |
+| `.typ` | `typ` |
+| `.txt`, `.text`, `.log` | `text` |
+| `.po`, `.pot` | `po` |
+| `.bib`, `.bibtex` | `bib` |
+| `.diff`, `.patch` | `diff` |
+| `.srt` | `srt` |
+| `.vtt` | `vtt` |
+| `.ics`, `.ical`, `.ifb` | `ics` |
+| `.css`, `.scss`, `.less` | `css` |
+| `.dockerfile`, `.containerfile`, `Dockerfile`, `Containerfile` | `dockerfile` |
+| `.ron` | `ron` |
 
-An unknown extension with `auto` is an error. The path must exist, be a file
-and be at most 4 MiB. Invalid UTF-8 is reported as a validation error rather
-than an access error. Extra positional paths, missing paths and unsupported
-formats exit `2`.
+A file is validated with the inferred or explicit format. A directory requires
+an explicit `--format` (not `auto`) and validates every file matching it,
+walking up to 500 files to depth 12 and skipping `.git`, `target`,
+`node_modules` and `vendor`. An unknown extension with `auto`, an empty
+directory match, extra positional paths, missing paths and unsupported formats
+exit `2`. Each file is limited to 4 MiB; invalid UTF-8 is reported as a
+validation error rather than an access error. A UTF-8 BOM is ignored.
 
-Format checks:
+Format checks (all parsers use only `std`, no external crates):
 
-- `json`: strict JSON parse (`serde_json`).
-- `jsonc`: strips comments (`json_comments`) and then parses as strict JSON.
-- `toml`: TOML parse.
-- `markdown`: structural check only, not a full CommonMark linter:
+- `openapi`: JSON or YAML OpenAPI 3.x; checks `info`, `paths`, operations,
+  path parameters, duplicate `operationId`, responses, `components.schemas` and
+  resolves internal `$ref` pointers.
+- `asyncapi`: JSON or YAML AsyncAPI 2.x/3.x; checks versions, channels,
+  parameter templates, operations, messages/payload schemas, components and
+  resolves internal `$ref` pointers.
+- `jsonschema`: JSON or YAML JSON Schema; structural checks and resolution of
+  internal `$ref` pointers.
+- `json`: strict JSON parse with duplicate-key detection.
+- `jsonc`: strips comments (preserving strings) and parses as strict JSON.
+- `json5`: JSON5 parse (comments, trailing commas, single quotes, unquoted
+  keys, hex, `Infinity` and `NaN`).
+- `jsonl`: one strict JSON value per non-empty line.
+- `toml`: tables, array-of-tables, inline tables, arrays, strings and
+  duplicate-key checks.
+- `yaml`: parses every document in the stream, including mappings, sequences,
+  flow collections, anchors and aliases, with duplicate-key checks.
+- `xml`: well-formed XML scanner with tags, attributes, comments, CDATA,
+  processing instructions, DOCTYPE, entities and a single root element.
+- `svg`: XML well-formedness, root `<svg>`, unique IDs and resolution of
+  internal `href="#id"` / `url(#id)` references.
+- `ini`: sections, keys, key/value delimiters, continuations and quotes.
+- `properties`: rejects empty keys, continuation at end of file and duplicate
+  keys.
+- `env`: `KEY=VALUE` lines, optional `export `, valid variable names, balanced
+  single/double quoted values (single-line or multi-line) and duplicate keys.
+- `csv` / `tsv`: RFC 4180-style quoted fields, unclosed quotes and consistent
+  field count across records.
+- `hcl`: strings, heredocs, comments and balanced delimiters.
+- `kdl`: strings, raw strings, comments, type annotations and balanced nodes.
+- `graphql`: query or schema parse with duplicate field/type/argument checks
+  and unresolved fragment detection.
+- `sql`: token-aware parser with comments, strings, balanced parentheses,
+  statement balance and incomplete `SELECT`/`FROM` checks.
+- `proto`: proto2/proto3 messages, enums, oneofs, services, extensions,
+  duplicate names/field numbers and reserved enum numbering.
+- `html`: tag nesting with void/optional-end elements, comments, declarations,
+  duplicate attributes/IDs and unresolved `href="#id"`/`for` references.
+- `rst`: section underline width, duplicate labels and unresolved internal
+  references (`name_`, `:ref:`).
+- `adoc`: block delimiter balance (`----`, `....`, `====`, `****`, `____`,
+  `++++`, `////`, `|===`; comments skipped), duplicate anchors and unresolved
+  cross-references (`<<id>>`, `xref:id[...]`).
+- `org`: `#+BEGIN_*` / `#+END_*` balance, duplicate anchors (`#+NAME:`,
+  `:CUSTOM_ID:`, `<<target>>`) and unresolved `[[#id]]` links.
+- `tex`: brace balance, `\begin{env}` / `\end{env}` matching, duplicate labels
+  and unresolved `\ref`-family references.
+- `typ`: delimiter balance (`()`, `[]`, `{}`) ignoring strings and comments,
+  duplicate `<label>` anchors and unresolved `@label` references.
+- `md`: structural health check, not a full CommonMark linter:
+  - a level-1 heading (`# Title`) is required;
+  - heading levels cannot jump more than one level and duplicate heading
+    anchors are reported;
   - fenced code blocks opened with three or more backticks or tildes must be
     closed by a fence of the same character with at least the opening length;
     an unclosed fence is reported at its opening line;
+  - inline code spans opened with a backtick run must be closed by a run of the
+    same length (they may span lines);
+  - `*`/`**`, `_`/`__` and `~~` emphasis markers must be balanced per
+    paragraph; list bullets, thematic breaks and intraword underscores are
+    ignored;
+  - YAML front matter delimited by `---` is skipped;
   - ATX headings at column 0 need a space or tab after the `#` characters
     (unless empty) and at most six `#` characters;
+  - pipe tables need a delimiter row and consistent column counts;
+  - defined reference links and footnotes must resolve and definitions must be
+    used;
   - control characters other than tab are rejected.
+- `po`: gettext entries (`msgctxt`, `msgid`, `msgid_plural`, `msgstr`,
+  `msgstr[N]`), duplicate entries, placeholder and plural consistency.
+- `bib`: BibTeX entries, unique keys, balanced values and field separators.
+- `diff`: unified diff hunk headers and line counts.
+- `srt` / `vtt`: cue timing, ordering and required headers/structure.
+- `ics`: `VCALENDAR` envelope, `BEGIN`/`END` matching, unique `UID`, dates and
+  required event properties.
+- `css`: comments, strings, balanced blocks/parentheses and declarations.
+- `dockerfile`: valid instructions, `FROM` requirement, stage aliases, duplicate
+  stage names and `COPY --from` references.
+- `ron`: structural parse of structs, tuples, lists, maps, strings and nested
+  comments.
+- `text`: rejects control characters other than tab.
 
-Text output: `ok: <path> (<format>)`, or `invalid: <path> (<format>)` followed
-by `- <error>` lines.
+Single-file text output: `ok: <path> (md)`, or `invalid: <path> (md)` followed
+by `- <error>` lines. Directory text output: `ok: N file(s) in <path> (md)`, or
+`invalid: X of N file(s) in <path> (md)` followed by each invalid file and its
+errors.
 
-JSON report:
+Single-file JSON report:
 
 ```json
 {
   "path": "README.md",
-  "format": "markdown",
+  "format": "md",
   "valid": false,
   "errors": ["line 2: unclosed fenced code block"]
 }
 ```
 
-Errors from JSON/TOML parsers are prefixed with `JSON:` or `TOML:`. Exit code
-is `0` when `valid` is true and `2` otherwise.
+Directory JSON report:
+
+```json
+{
+  "path": "docs",
+  "format": "md",
+  "valid": false,
+  "files": 3,
+  "invalid": 1,
+  "results": [
+    {
+      "path": "docs/guide.md",
+      "valid": false,
+      "errors": ["missing level-1 heading (use '# Title')"]
+    }
+  ]
+}
+```
+
+Parse errors from the JSON and TOML validators are prefixed with `JSON:` or
+`TOML:`. Exit code is `0` when every validated file is valid and `2` otherwise.
 
 ## `review links`
 

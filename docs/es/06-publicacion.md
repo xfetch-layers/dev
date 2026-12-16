@@ -75,6 +75,16 @@ La versión de catálogo se genera desde el manifiesto con
   limpieza del worktree y los tags de release los comprueba la capa `git` con
   `xfetch git release <version>`.
 
+## El crate `reviewers`
+
+`libs/reviewers` tiene su propio ciclo de vida. Su versión es independiente de
+la versión de la capa y se publica en crates.io desde su propio repositorio. Ver
+[Capa y release](structure/03-layer-and-release.md#publicar-el-crate-reviewers)
+para los pasos de extracción. La capa ya declara `reviewers = "0.1.0"` como si
+estuviera publicado; mientras el borrador viva en `libs/reviewers`, una entrada
+temporal `[patch.crates-io]` resuelve el crate local. Mantené la versión de la
+dependencia sincronizada y quitá ese patch cuando el crate se publique.
+
 ## Documentos relacionados
 
 - [Desarrollo](04-desarrollo.md)

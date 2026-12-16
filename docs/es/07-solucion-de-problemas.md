@@ -72,9 +72,10 @@ El comando solo ejecuta `<shell> -n`; no ejecuta el script.
 
 ## `review doc` rechaza un Markdown válido
 
-La comprobación Markdown es intencionalmente estructural (bloques fence,
-espaciado de encabezados ATX, caracteres de control), no un linter CommonMark
-completo. Corrige el problema estructural indicado o valida con el linter normal
+La comprobación Markdown es un chequeo de salud estructural (encabezado de
+nivel 1 obligatorio, bloques fence, código inline, marcadores de énfasis, front
+matter, espaciado de encabezados ATX, caracteres de control), no un linter
+CommonMark completo. Corrige el problema indicado o valida con el linter normal
 de tu proyecto.
 
 ## `check --run` reporta fallos

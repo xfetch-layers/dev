@@ -23,15 +23,20 @@ xfetch dev check
 
 The features are modules in one crate. They are not independent layers and do
 not have independent catalog entries. Adding a feature means updating the same
-`dev` layer. Git state lives in the separate `git` layer published from
-`xfetch-layers/git`; use `xfetch git ...` for repository commands.
+`dev` layer. Pure `std` document format validators live in `libs/reviewers`, a
+dependency-free workspace member with no IO. The layer declares
+`reviewers = "0.1.0"` as if published, with a temporary `[patch.crates-io]`
+pointing to the local workspace copy; the crate can move to its own repository
+and be published to crates.io without touching the feature code. Git state lives in the separate `git` layer published
+from `xfetch-layers/git`; use `xfetch git ...` for repository commands.
 
 ## Why this model
 
 - One install, one update, one version.
 - Shared argument parsing, JSON output, help and tests.
 - No catalog noise: one entry, `dev`.
-- Feature boundaries stay inside `src/features/`.
+- Feature boundaries stay inside `src/features/`; reusable pure code lives in
+  `libs/`.
 - The layer can grow without multiplying repositories or install steps.
 
 ## Architecture and design pattern
@@ -54,7 +59,7 @@ Inside a slice the code follows four ideas:
    `detect.rs`, `render.rs`, `options.rs`). Helpers shared by sibling commands
    stay beside those folders (`args.rs`, `files.rs`, `paths.rs`); helpers shared
    across the whole feature live at the feature root (`walk.rs`, `format.rs`,
-   `markdown.rs`, `versions.rs`) instead of a catch-all `utils` file.
+   `versions.rs`) instead of a catch-all `utils` file.
 3. **Command pattern.** Every feature implements the `Feature` trait (`name`,
    `summary`, `run`, `describe`) and exposes a `static FEATURE`. The feature
    `execute` function parses the first argument and dispatches to the matching
