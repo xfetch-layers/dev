@@ -1,0 +1,3 @@
+pub(super) fn help() -> String {
+    "Usage: xfetch dev project frameworks [path] [--primary] [--kind <list>] [--limit N] [--glyphs|--no-glyphs] [--json]\n\nDetect frameworks and tooling from manifests and config files.\n\nArguments:\n  [path]          Directory to scan (default: project root)\n\nOptions:\n  --primary       Only show the predominant framework\n  --kind <list>   Only include these kinds: frontend, backend, mobile, desktop, ml, ui, build, testing\n  --limit <N>     Maximum frameworks (default: 20)\n  --glyphs        Show a Nerd Font glyph per framework (default)\n  --no-glyphs     Hide glyphs\n  --json          Print a JSON object\n  -h, --help\n\n--kind=<list> and --limit=<N> are also accepted.\n".to_string()
+}

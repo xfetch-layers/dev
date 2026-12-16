@@ -1,16 +1,17 @@
-mod args;
+mod help;
+use help::{USAGE, help};
 mod env;
 mod toolchain;
-pub(crate) mod versions;
+mod versions;
+
+pub(crate) use versions::collect as collect_versions;
 
 use xfetch_layer_api::LayerCommand;
 
 use crate::features::FeatureResult;
-use crate::features::to_json;
+use crate::features::util::is_help;
 
 use super::feature::Feature;
-
-const USAGE: &str = "xfetch dev tools [versions|env|toolchain]";
 
 pub(crate) struct ToolsFeature;
 
@@ -32,7 +33,7 @@ impl Feature for ToolsFeature {
     fn describe(&self) -> LayerCommand {
         LayerCommand {
             name: "dev tools".to_string(),
-            description: "Installed tool and toolchain versions".to_string(),
+            description: self.summary().to_string(),
             usage: USAGE.to_string(),
         }
     }
@@ -40,49 +41,29 @@ impl Feature for ToolsFeature {
 
 fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     let Some(first) = args.first() else {
-        return versions_command(&[]);
+        return versions::run(&[]);
     };
-    if matches!(first.as_str(), "-h" | "--help" | "help") {
+    if is_help(first) {
         return Ok(FeatureResult::ok(help()));
     }
     if first.starts_with('-') {
-        return versions_command(args);
+        if args.iter().any(|arg| is_help(arg)) {
+            return Ok(FeatureResult::ok(help()));
+        }
+        return versions::run(args);
     }
     let rest = &args[1..];
     match first.as_str() {
-        "versions" | "list" => versions_command(rest),
+        "versions" | "list" => versions::run(rest),
         "env" => env::env(rest),
         "toolchain" => toolchain::toolchain(rest, cwd),
-        other => Err(format!("unknown tools command '{other}'\n\n{}", help())),
-    }
-}
-
-fn versions_command(args: &[String]) -> Result<FeatureResult, String> {
-    let mut json_output = false;
-    for arg in args {
-        match arg.as_str() {
-            "--json" => json_output = true,
-            "-h" | "--help" => return Ok(FeatureResult::ok(versions_help())),
-            other => {
-                return Err(format!("unknown argument '{other}'\n\n{}", versions_help()));
+        other => {
+            if args.iter().any(|arg| is_help(arg)) {
+                Ok(FeatureResult::ok(help()))
+            } else {
+                Err(format!("unknown tools command '{other}'\n\n{}", help()))
             }
         }
     }
-    let tools = versions::collect();
-    let output = if json_output {
-        to_json(&versions::json(&tools))?
-    } else {
-        versions::text(&tools)
-    };
-    Ok(FeatureResult::ok(output))
 }
 
-fn help() -> String {
-    format!(
-        "Usage: {USAGE}\n\nInstalled tool and toolchain versions.\n\nCommands:\n  versions    Installed tool versions (default)\n  env         OS, shell, terminal, CI and PATH snapshot\n  toolchain   Pinned versions vs installed tools\n\nRun 'xfetch dev tools <command> --help' for command options.\n"
-    )
-}
-
-fn versions_help() -> String {
-    "Usage: xfetch dev tools [versions] [--json]\n\nShow installed tool versions.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

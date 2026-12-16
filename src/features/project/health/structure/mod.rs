@@ -1,18 +1,20 @@
+mod help;
+use help::help;
 use serde_json::json;
 
 use crate::features::FeatureResult;
-use crate::features::project::{detect, root as project_root};
+use crate::features::project::detect_project;
+use crate::features::util::project_root;
 use crate::features::to_json;
 
-use super::args::parse_json_flag;
 use super::files::{find_license, find_readme};
 
 pub(crate) fn structure(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = parse_json_flag(args, structure_help)? else {
-        return Ok(FeatureResult::ok(structure_help()));
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
     };
     let root = project_root(cwd)?;
-    let project = detect::detect(&root);
+    let project = detect_project(&root);
     let mut expected: Vec<(String, bool)> = vec![
         ("README".to_string(), find_readme(&root).is_some()),
         ("LICENSE".to_string(), find_license(&root).is_some()),
@@ -76,6 +78,3 @@ pub(crate) fn structure(args: &[String], cwd: Option<&str>) -> Result<FeatureRes
     }
 }
 
-fn structure_help() -> String {
-    "Usage: xfetch dev project structure [--json]\n\nCheck expected files for the detected project type.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

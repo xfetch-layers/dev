@@ -9,7 +9,7 @@ Solo lectura y offline.
 ## Morfología de comandos
 
 ```text
-xfetch dev review doc <ruta> [--format auto|<formato>] [--json]
+xfetch dev review doc <ruta> [--format auto|<formato>] [--json] [--line]
 xfetch dev review links <ruta> [--json]
 xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [ruta] [--json]
@@ -39,7 +39,7 @@ Comportamiento común:
 ## `review doc`
 
 ```text
-xfetch dev review doc <ruta> [--format auto|<formato>] [--json]
+xfetch dev review doc <ruta> [--format auto|<formato>] [--json] [--line]
 ```
 
 Valida un documento, o todos los documentos que coincidan con el formato dentro
@@ -47,6 +47,12 @@ de un directorio. `--format` acepta `auto` o cualquiera de los formatos de la
 tabla; se soportan tanto `--format <valor>` como `--format=<valor>`. Si se omite
 o es `auto`, el formato se infiere por el nombre o la extensión (sin distinguir
 mayúsculas):
+
+`--line` agrega contexto de código fuente a los errores de validación: cada
+error cuyo mensaje incluye un número de línea se muestra con las líneas
+anterior, errónea y siguiente del archivo, marcando la línea errónea con `>`.
+Con `--json`, `--line` agrega un arreglo `diagnostics` cuyas entradas contienen
+`message`, `line`, `source` y `context` (`line` y `text` por línea de contexto).
 
 | Extensiones / nombres | Formato |
 | --- | --- |
@@ -97,8 +103,7 @@ sin coincidencias, rutas posicionales extra, ruta faltante o formato no
 soportado salen con `2`. Cada archivo se limita a 4 MiB; un UTF-8 inválido se
 informa como error de validación, no de acceso. Un BOM UTF-8 se ignora.
 
-Comprobaciones por formato (todos los parsers usan solo `std`, sin crates
-externos):
+Comprobaciones por formato (los validadores vienen del crate externo `reviewers`, puro `std` sin dependencias externas):
 
 - `openapi`: OpenAPI 3.x en JSON o YAML; comprueba `info`, `paths`,
   operaciones, parámetros de path, `operationId` duplicados, responses,
@@ -192,9 +197,20 @@ externos):
 - `text`: rechaza caracteres de control distintos de tabulador.
 
 Salida de texto para un archivo: `ok: <ruta> (md)` o `invalid: <ruta> (md)`
-seguido de líneas `- <error>`. Salida para un directorio:
-`ok: N file(s) in <ruta> (md)` o `invalid: X of N file(s) in <ruta> (md)`
-seguido de cada archivo inválido y sus errores.
+seguido de líneas `- <error>`. Con `--line`, cada error con número de línea
+conocido se acompaña de las líneas anterior, errónea y siguiente:
+
+```text
+invalid: README.md (md)
+- line 2: unclosed fenced code block
+    1 | # Title
+  > 2 | ```
+    3 |
+```
+
+Salida para un directorio: `ok: N file(s) in <ruta> (md)` o
+`invalid: X of N file(s) in <ruta> (md)` seguido de cada archivo inválido y
+sus errores.
 
 Informe JSON para un archivo:
 
@@ -225,6 +241,9 @@ Informe JSON para un directorio:
   ]
 }
 ```
+
+Cuando se combina `--line` con `--json`, cada informe incluye además un
+arreglo `diagnostics` con entradas `message`, `line`, `source` y `context`.
 
 Los errores de parseo de los validadores JSON y TOML llevan el prefijo `JSON:`
 o `TOML:`. El código de salida es `0` cuando todos los archivos validados son

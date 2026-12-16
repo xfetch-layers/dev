@@ -1,19 +1,18 @@
+mod help;
+use help::help;
 use std::path::Path;
 
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::args::parse_json;
-
 pub(crate) fn deps(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, deps_help)?;
-    if help {
-        return Ok(FeatureResult::ok(deps_help()));
-    }
+    let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let root = project_root(cwd)?;
     let mut managers = Vec::new();
     let mut add = |name: &str, file: &str, entries: Option<u64>| {
@@ -106,6 +105,3 @@ fn non_empty_lines(path: &Path) -> u64 {
         .unwrap_or(0)
 }
 
-fn deps_help() -> String {
-    "Usage: xfetch dev project deps [--json]\n\nSummarise lockfiles and manifests.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

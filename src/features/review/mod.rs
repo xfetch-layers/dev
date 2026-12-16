@@ -1,3 +1,5 @@
+mod help;
+use help::{USAGE, help};
 mod changelog;
 mod doc;
 mod links;
@@ -8,24 +10,37 @@ mod toc;
 use xfetch_layer_api::LayerCommand;
 
 use crate::features::FeatureResult;
+use crate::features::util::is_help;
 
 use super::feature::Feature;
 
-const USAGE: &str = "xfetch dev review <doc|links|shell|changelog|toc|schema> ...";
-
 fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     let Some(action) = args.first() else {
-        return Err(format!("usage: {USAGE}"));
+        return Err(format!("usage: {USAGE}\n\n{}", help()));
     };
+    if is_help(action) {
+        return Ok(FeatureResult::ok(help()));
+    }
+    if action.starts_with('-') {
+        if args.iter().any(|arg| is_help(arg)) {
+            return Ok(FeatureResult::ok(help()));
+        }
+        return Err(format!("unknown argument '{action}'\n\n{}", help()));
+    }
     match action.as_str() {
-        "-h" | "--help" | "help" => Ok(FeatureResult::ok(help())),
         "doc" => doc::run(&args[1..], cwd),
         "links" => links::run(&args[1..], cwd),
         "shell" => shell::run(&args[1..], cwd),
         "changelog" => changelog::run(&args[1..], cwd),
         "toc" => toc::run(&args[1..], cwd),
         "schema" => schema::run(&args[1..], cwd),
-        other => Err(format!("unknown review command '{other}'\n\n{USAGE}")),
+        other => {
+            if args.iter().any(|arg| is_help(arg)) {
+                Ok(FeatureResult::ok(help()))
+            } else {
+                Err(format!("unknown review command '{other}'\n\n{}", help()))
+            }
+        }
     }
 }
 
@@ -49,14 +64,9 @@ impl Feature for ReviewFeature {
     fn describe(&self) -> LayerCommand {
         LayerCommand {
             name: "dev review".to_string(),
-            description: "Review documents, links, scripts and changelogs".to_string(),
+            description: self.summary().to_string(),
             usage: USAGE.to_string(),
         }
     }
 }
 
-pub(super) fn help() -> String {
-    format!(
-        "Usage: {USAGE}\n\nReview documents, links, scripts and changelogs.\n\nCommands:\n  doc <path>            Validate a file or a directory of document formats\n  links <path>          Check relative Markdown links and anchors\n  shell <path>...       Syntax-check shell scripts with -n\n  changelog [path]      Validate a Keep a Changelog file\n  toc <path>            Print or check a Markdown table of contents\n  schema check <doc>    Validate JSON against a JSON Schema subset\n\nRun 'xfetch dev review <command> --help' for command options.\n"
-    )
-}

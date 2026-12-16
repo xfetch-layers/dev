@@ -1,3 +1,5 @@
+mod help;
+use help::help;
 use serde_json::json;
 
 use crate::features::FeatureResult;
@@ -8,6 +10,9 @@ use validate::validate;
 mod validate;
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| crate::features::util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
     let mut path = None;
     for arg in args {
@@ -60,6 +65,3 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     }
 }
 
-fn help() -> String {
-    "Usage: xfetch dev review changelog [path] [--json]\n\nValidate a Keep a Changelog file (default: CHANGELOG.md).\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

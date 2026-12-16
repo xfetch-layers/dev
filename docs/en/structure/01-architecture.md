@@ -49,29 +49,39 @@ a crate, a repository or a catalog entry.
 Inside a slice the code follows four ideas:
 
 1. **Module façade.** A feature folder exposes a small, stable surface from its
-   `mod.rs`. `mod.rs` only declares submodules and re-exports the items other
-   code may use with `pub(crate) use`. Command paths stay stable even when the
-   implementation is split, so refactors remain local.
+   `mod.rs`. The feature `mod.rs` owns the `Feature` implementation, command
+   dispatch and feature-level help. Group façades such as `health/mod.rs` only
+   declare submodules and re-export the items other code may use with
+   `pub(crate) use`; feature modules re-export only their curated entry points.
+   Command paths stay stable even when the implementation is split, so refactors
+   remain local.
 2. **One responsibility per module.** Each subcommand lives in its own folder
    named after the command (`doctor/mod.rs`, `container/mod.rs`, `check/mod.rs`,
    ...), with short support modules inside when needed (`validate.rs`,
    `detect.rs`, `render.rs`, `options.rs`). Helpers shared by sibling commands
-   stay beside those folders (`args.rs`, `files.rs`, `paths.rs`); helpers shared
-   across the whole feature live at the feature root (`walk.rs`, `format.rs`,
-   `versions.rs`) instead of a catch-all `utils` file.
+   stay beside those folders (`files.rs`, `paths.rs`); helpers shared across
+   the whole feature live at the feature root (`walk.rs`, `format.rs`,
+   `versions.rs`) instead of a catch-all `utils` file. Cross-feature CLI flag
+   parsing lives in `util/args.rs`.
 3. **Command pattern.** Every feature implements the `Feature` trait (`name`,
    `summary`, `run`, `describe`) and exposes a `static FEATURE`. The feature
    `execute` function parses the first argument and dispatches to the matching
    subcommand; `describe` returns the `LayerCommand` metadata used for `--help`
-   and the layer registry.
+   and the layer registry, and reuses `summary()` as its description. Help is
+   progressive: `xfetch dev --help` lists features, a feature help lists its
+   commands and a command help lists only that command's usage and options.
 4. **Collect → model → render.** Data collection (filesystem, bounded
    subprocesses) is separated from parsing and from presentation. Commands build
-   a small model/DTO and then render it as text, `--short` or JSON. Parsers and
+   a small model/DTO and then render it as text or JSON. Parsers and
    validators are isolated from IO.
 
 Conventions:
 
-- Tests are co-located with the module they exercise in `#[cfg(test)] mod tests`.
+- Tests are co-located with the module they exercise in a sibling `tests.rs`
+  file declared by `#[cfg(test)] mod tests;`. Inline test modules are not used.
+- Help text is separated per level in `help.rs` files: `features/help.rs` for
+  the layer, `<feature>/help.rs` for a feature and `<command>/help.rs` for a
+  command. Command modules own parsing/dispatch and call their `help.rs`.
 - **Code stays free of Markdown.** Feature documentation lives in
   `docs/en/features/<feature>.md` and `docs/es/features/<feature>.md`; no
   `.md` files live under `src/`.
@@ -81,9 +91,12 @@ Conventions:
 - Limits and constants live in the module that owns them.
 - `main.rs`, `layer.rs`, `registry.rs` and `feature.rs` stay thin; feature code
   does not edit them for a normal command.
-- `util/` is itself split by concern (`process`, `fs`, `toolchain`, `semver`)
-  and re-exported through a façade, so call sites still use
-  `util::project_root` and similar paths.
+- `util/` is itself split by concern (`args`, `process`, `fs`, `toolchain`,
+  `semver`) and re-exported through a façade, so call sites still use
+  `util::project_root`, `util::parse_json_args` and similar paths. The shared
+  `--json`/help argument parser lives in `util/args.rs` for commands with only
+  JSON/help flags; commands with extra options handle them locally using
+  `util::is_help` and the same conventions.
 
 This is not a ports-and-adapters or clean-architecture setup: there is no
 domain/application/infrastructure layering. It is a **feature-first modular

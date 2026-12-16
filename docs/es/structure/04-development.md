@@ -5,8 +5,10 @@
 ## Añadir una feature
 
 1. Crear `src/features/<name>/mod.rs` con su implementación de `Feature` y su
-   `static FEATURE`. Si la feature tiene subcomandos, crear una carpeta por
-   subcomando con su nombre (`<subcomando>/mod.rs`).
+   `static FEATURE` más un `help.rs` de feature y, cuando tiene tests, un
+   `tests.rs` hermano. Si la feature tiene subcomandos, crear una carpeta por
+   subcomando con su nombre (`<subcomando>/mod.rs`) con su propio `help.rs` y
+   `tests.rs` opcional.
 2. Añadir `<name>` a `declare_features!` en `src/features/mod.rs`.
 3. Añadir su referencia de feature en `docs/en/features/<name>.md` y
    `docs/es/features/<name>.md` con la morfología completa de comandos, y
@@ -23,7 +25,9 @@ deje de ser una feature de desarrollo.
 
 Cada feature debería:
 
-- aceptar `--help`;
+- aceptar `-h`/`--help` en feature y comando con ayuda gradual (lista de
+  features → comandos de la feature → opciones del comando) renderizada desde
+  el `help.rs` de cada nivel;
 - soportar `--json` cuando produce datos estructurados;
 - imprimir texto legible por defecto;
 - usar stdout para el resultado y stderr para diagnóstico;
@@ -54,7 +58,7 @@ python3 -m json.tool index.json
 ```bash
 cargo build
 xfetch layer install .
-xfetch git --short
+xfetch dev summary
 ```
 
 La ruta directa usa el working tree. Un install por nombre desde catálogo usa

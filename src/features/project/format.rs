@@ -14,11 +14,4 @@ pub(super) fn human_bytes(bytes: u64) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn formats_bytes() {
-        assert_eq!(human_bytes(2048), "2.0 KiB");
-    }
-}
+mod tests;

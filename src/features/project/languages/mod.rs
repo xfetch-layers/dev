@@ -1,5 +1,7 @@
+mod help;
+use help::help;
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
@@ -78,6 +80,9 @@ pub(crate) fn languages(args: &[String], cwd: Option<&str>) -> Result<FeatureRes
 }
 
 fn parse(args: &[String]) -> Result<Option<Options>, String> {
+    if args.iter().any(|arg| util::is_help(arg)) {
+        return Ok(None);
+    }
     let mut options = Options {
         json: false,
         glyphs: true,
@@ -126,31 +131,5 @@ fn parse_limit(value: &str) -> Result<usize, String> {
     Ok(limit.min(MAX_LANGUAGES))
 }
 
-fn help() -> String {
-    "Usage: xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]\n\nCount files, bytes and lines per language.\n\nArguments:\n  [path]          Directory to scan (default: current directory)\n\nOptions:\n  --primary       Only show the predominant language\n  --limit <N>     Maximum languages (default: 20)\n  --glyphs        Show a Nerd Font glyph per language (default)\n  --no-glyphs     Hide glyphs\n  --json          Print a JSON object\n  -h, --help\n".to_string()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_options() {
-        let options = parse(&[
-            "site".to_string(),
-            "--no-glyphs".to_string(),
-            "--primary".to_string(),
-            "--limit".to_string(),
-            "5".to_string(),
-        ])
-        .unwrap()
-        .unwrap();
-        assert_eq!(options.path.as_deref(), Some("site"));
-        assert!(!options.glyphs);
-        assert!(options.primary);
-        assert_eq!(options.limit, 5);
-
-        assert!(parse(&["a".to_string(), "b".to_string()]).is_err());
-        assert!(parse(&["--unknown".to_string()]).is_err());
-    }
-}
+mod tests;

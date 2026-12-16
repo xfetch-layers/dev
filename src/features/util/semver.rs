@@ -33,3 +33,6 @@ pub(crate) fn is_semver(value: &str) -> bool {
 fn is_number(value: &str) -> bool {
     !value.is_empty() && value.chars().all(|c| c.is_ascii_digit())
 }
+
+#[cfg(test)]
+mod tests;

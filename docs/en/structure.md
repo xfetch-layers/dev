@@ -15,9 +15,10 @@ dev/                                  -> repository root: one installable layer
 │   ├── main.rs                       -> binary entry point; calls features::run()
 │   └── features/                     -> one folder per feature (vertical slice)
 │       ├── mod.rs, feature.rs, layer.rs, registry.rs -> thin protocol core and feature registry
-│       ├── util/                     -> shared helpers by concern (fs, process, semver, toolchain)
-│       └── <feature>/                -> mod.rs façade + Feature impl + dispatch/help
-│           ├── <subcommand>/         -> mod.rs + support files (args, detect, render, validate, options)
+│       ├── help.rs                   -> top-level progressive --help
+│       ├── util/                     -> shared helpers by concern (args, fs, process, semver, toolchain)
+│       └── <feature>/                -> mod.rs (Feature impl + dispatch) + help.rs (+ tests.rs when present)
+│           └── <subcommand>/         -> mod.rs + help.rs (+ tests.rs when present) + support files (detect, render, validate, options)
 │           ├── <group>/              -> optional group façade + group helpers + subcommand folders
 │           └── <helper>.rs           -> feature-wide helpers (walk, format, versions)
 ├── docs/                             -> DOCUMENTATION ONLY: mirrors languages

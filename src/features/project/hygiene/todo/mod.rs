@@ -1,21 +1,21 @@
+mod help;
+use help::help;
 use serde_json::json;
 
 use crate::features::FeatureResult;
-use crate::features::project::root as project_root;
+use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::args::parse_json;
 use super::super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
 
 const MAX_TEXT_FILE: u64 = 1024 * 1024;
 const MAX_TODO_MATCHES: usize = 500;
 
 pub(crate) fn todo(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let (json_output, help) = parse_json(args, todo_help)?;
-    if help {
-        return Ok(FeatureResult::ok(todo_help()));
-    }
+    let Some(json_output) = util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
     let root = project_root(cwd)?;
     let files = walk(&root, MAX_WALK_FILES, MAX_WALK_DEPTH);
     let mut matches = Vec::new();
@@ -102,19 +102,5 @@ fn marker(line: &str) -> Option<&'static str> {
     None
 }
 
-fn todo_help() -> String {
-    "Usage: xfetch dev project todo [--json]\n\nScan TODO/FIXME/HACK/XXX markers.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn finds_markers() {
-        assert_eq!(marker("// TODO: fix this"), Some("TODO"));
-        assert_eq!(marker("// FIXME later"), Some("FIXME"));
-        assert_eq!(marker("nottodo"), None);
-        assert_eq!(marker("clean line"), None);
-    }
-}
+mod tests;

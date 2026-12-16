@@ -1,4 +1,3 @@
-mod args;
 mod gitignore;
 mod size;
 mod todo;

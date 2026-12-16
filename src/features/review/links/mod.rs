@@ -1,3 +1,5 @@
+mod help;
+use help::help;
 mod files;
 mod targets;
 
@@ -15,6 +17,9 @@ use targets::{extract_targets, is_external, split_anchor, strip_fences};
 const MAX_LINKS: usize = 5_000;
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| crate::features::util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
     let mut path = None;
     for arg in args {
@@ -118,6 +123,3 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     }
 }
 
-fn help() -> String {
-    "Usage: xfetch dev review links <path> [--json]\n\nCheck relative Markdown links and heading anchors.\n\nOptions:\n  --json    Print a JSON object\n  -h, --help\n".to_string()
-}

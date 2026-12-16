@@ -9,7 +9,7 @@ and offline.
 ## Command morphology
 
 ```text
-xfetch dev review doc <path> [--format auto|<format>] [--json]
+xfetch dev review doc <path> [--format auto|<format>] [--json] [--line]
 xfetch dev review links <path> [--json]
 xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [path] [--json]
@@ -39,13 +39,19 @@ Common behavior:
 ## `review doc`
 
 ```text
-xfetch dev review doc <path> [--format auto|<format>] [--json]
+xfetch dev review doc <path> [--format auto|<format>] [--json] [--line]
 ```
 
 Validates one document, or every document matching the format inside a
 directory. `--format` accepts `auto` or any format name below; both
 `--format <value>` and `--format=<value>` are supported. When omitted or
 `auto`, the format is inferred from the filename or extension (case-insensitive):
+
+`--line` adds source context to validation errors: each error whose message
+includes a line number is followed by the previous, offending and next source
+lines, marking the offending line with `>`. With `--json`, `--line` adds a
+`diagnostics` array whose entries contain `message`, `line`, `source` and
+`context` (`line` and `text` per context line).
 
 | Extensions / filenames | Format |
 | --- | --- |
@@ -96,7 +102,7 @@ directory match, extra positional paths, missing paths and unsupported formats
 exit `2`. Each file is limited to 4 MiB; invalid UTF-8 is reported as a
 validation error rather than an access error. A UTF-8 BOM is ignored.
 
-Format checks (all parsers use only `std`, no external crates):
+Format checks (validators come from the external `reviewers` crate, pure `std` with no external dependencies):
 
 - `openapi`: JSON or YAML OpenAPI 3.x; checks `info`, `paths`, operations,
   path parameters, duplicate `operationId`, responses, `components.schemas` and
@@ -181,7 +187,18 @@ Format checks (all parsers use only `std`, no external crates):
 - `text`: rejects control characters other than tab.
 
 Single-file text output: `ok: <path> (md)`, or `invalid: <path> (md)` followed
-by `- <error>` lines. Directory text output: `ok: N file(s) in <path> (md)`, or
+by `- <error>` lines. With `--line`, each error with a known line number is
+followed by the previous, offending and next source lines:
+
+```text
+invalid: README.md (md)
+- line 2: unclosed fenced code block
+    1 | # Title
+  > 2 | ```
+    3 |
+```
+
+Directory text output: `ok: N file(s) in <path> (md)`, or
 `invalid: X of N file(s) in <path> (md)` followed by each invalid file and its
 errors.
 
@@ -214,6 +231,9 @@ Directory JSON report:
   ]
 }
 ```
+
+When `--line` is combined with `--json`, each report also includes a
+`diagnostics` array with `message`, `line`, `source` and `context` entries.
 
 Parse errors from the JSON and TOML validators are prefixed with `JSON:` or
 `TOML:`. Exit code is `0` when every validated file is valid and `2` otherwise.

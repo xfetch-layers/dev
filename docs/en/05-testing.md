@@ -1,8 +1,7 @@
 # Dev testing
 
-The `dev` layer is validated locally and in CI on Linux. Tests are co-located
-with the feature modules under `#[cfg(test)]`, plus the layer integration tests
-in the repository.
+The `dev` layer is validated locally and in CI on Linux. When a module has unit tests, they are
+co-located in a sibling `tests.rs` file declared with `#[cfg(test)] mod tests;`.
 
 ## Local checks
 
@@ -35,16 +34,18 @@ python3 scripts/generate_catalog.py --check
 
 ## What is covered
 
-- Unit tests next to each feature module for detection, parsing, output and
-  error paths.
-- JSON/text output for commands that support both.
-- `review` format validators for JSON, JSONC, TOML and Markdown.
-- `release` version parsing and consistency checks.
-- `check` command detection and execution reporting.
+- Layer-level progressive `--help` hierarchy, precedence, alias and help-text
+  contracts across every feature and subcommand.
+- `review doc` JSON/Markdown validation, directory collection and `--line`
+  source context/diagnostics.
+- Project helpers for formats, frameworks (catalog, manifests, matchers and
+  scan), languages, scripts and selected health/hygiene checks.
+- `review` changelog validation, link target extraction, JSON Schema subset and
+  TOC helpers; `release semver` argument handling; shared semver parsing.
 - Catalog generation parity (`index.json` matches `xfetch-layer.json`) and JSON
   syntax.
-- Layer protocol integration through the shared `Feature`/`LayerResponse`
-  behavior; the layer does not have a separate `tests/` crate.
+- The layer does not have a separate `tests/` crate; unit tests live in sibling
+  `tests.rs` files declared by `#[cfg(test)] mod tests;`.
 
 ## CI
 
@@ -57,7 +58,8 @@ fails if the committed index is out of date.
 
 ## Adding tests
 
-- Put unit tests in the module they exercise with `#[cfg(test)] mod tests`.
+- Put unit tests in a sibling `tests.rs` file declared from the module with
+  `#[cfg(test)] mod tests;`.
 - Cover both success and validation-error paths; validation failures should
   assert exit code `2`.
 - For text output, assert stable fragments rather than brittle full-screen

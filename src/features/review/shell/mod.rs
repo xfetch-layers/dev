@@ -1,3 +1,5 @@
+mod help;
+use help::help;
 use std::path::{Path, PathBuf};
 
 use serde_json::json;
@@ -8,6 +10,9 @@ use crate::features::util;
 const MAX_FILES: usize = 200;
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
+    if args.iter().any(|arg| crate::features::util::is_help(arg)) {
+        return Ok(FeatureResult::ok(help()));
+    }
     let mut json_output = false;
     let mut shell = "bash".to_string();
     let mut paths = Vec::new();
@@ -145,6 +150,3 @@ fn is_shell(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
-fn help() -> String {
-    "Usage: xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]\n\nSyntax-check shell scripts with '<shell> -n'.\n\nOptions:\n  --shell <name>  Interpreter to use (default: bash)\n  --json          Print a JSON object\n  -h, --help\n".to_string()
-}

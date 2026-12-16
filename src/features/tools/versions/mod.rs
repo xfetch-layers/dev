@@ -1,6 +1,10 @@
+mod help;
+use help::help;
 use std::process::Command;
 
 use serde_json::{Map, Value};
+
+use crate::features::{FeatureResult, to_json, util};
 
 pub(crate) const TOOLS: &[(&str, &[&str])] = &[
     ("rustc", &["--version"]),
@@ -59,3 +63,17 @@ pub(crate) fn text(tools: &[(String, Option<String>)]) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+
+pub(crate) fn run(args: &[String]) -> Result<FeatureResult, String> {
+    let Some(json_output) = util::parse_json_args(args, help)? else {
+        return Ok(FeatureResult::ok(help()));
+    };
+    let tools = collect();
+    let output = if json_output {
+        to_json(&json(&tools))?
+    } else {
+        text(&tools)
+    };
+    Ok(FeatureResult::ok(output))
+}
+

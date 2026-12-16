@@ -78,11 +78,12 @@ lugar de abortar el informe.
 
 **Comandos:** `doc`, `links`, `shell`, `changelog`, `toc`, `schema check`.
 
-**Entradas:** una o más rutas, `--format` para `doc`, `--shell` para `shell`,
-`--check` para `toc`, `--schema` para `schema check` y `--json`.
+**Entradas:** una o más rutas, `--format` y `--line` para `doc`, `--shell`
+para `shell`, `--check` para `toc`, `--schema` para `schema check` y `--json`.
 
 **Salidas:** un resultado de texto o un informe JSON con `path`, `format`,
-`valid` y `errors`.
+`valid` y `errors`; `doc --line` agrega contexto de líneas y `diagnostics` en
+JSON.
 
 **Garantías:**
 - Los archivos están limitados a 4 MiB y deben ser UTF-8 válido.
