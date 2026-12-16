@@ -75,3 +75,23 @@ python3 scripts/generate_catalog.py --check
 5. Etiqueta y publica desde el repositorio de categoría.
 6. Verifica la limpieza Git y el tag de release con `xfetch git release <version>`.
 7. Asegura que la ruta `dev` de `xfetch-layers/catalog` apunta a este repo.
+
+## Publicar el crate `reviewers`
+
+`libs/reviewers` es independiente del release de la capa. Es puro `std`, sin
+dependencias externas, de IO ni por path, así que puede mudarse a su propio
+repositorio y publicarse. La capa declara `reviewers = "0.1.0"` como si ya
+estuviera publicado y usa un `[patch.crates-io]` temporal en el `Cargo.toml` de
+la raíz mientras exista la copia del workspace:
+
+1. Copiá `libs/reviewers` al repositorio nuevo (mantené `Cargo.toml`,
+   `README.md` y `src/`).
+2. Definí los campos finales `repository` y `homepage` en su `Cargo.toml`.
+3. Corré `cargo test` y `cargo package` dentro del crate.
+4. Publicá con `cargo publish`.
+5. En este repositorio, quitá `libs/reviewers` de `[workspace].members`, borrá
+   la carpeta y quitá la entrada temporal `[patch.crates-io]`. La dependencia
+   ya es `reviewers = "0.1.0"`, así que no hace falta editarla.
+
+Mientras tanto la capa usa `reviewers = "0.1.0"` más el patch local
+`reviewers = { path = "libs/reviewers" }` bajo `[patch.crates-io]`.

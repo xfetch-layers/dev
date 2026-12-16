@@ -1,8 +1,6 @@
 mod changelog;
 mod doc;
 mod links;
-mod markdown;
-mod parser;
 mod schema;
 mod shell;
 mod toc;
@@ -59,6 +57,6 @@ impl Feature for ReviewFeature {
 
 pub(super) fn help() -> String {
     format!(
-        "Usage: {USAGE}\n\nReview documents, links, scripts and changelogs.\n\nCommands:\n  doc <path>            Validate JSON, JSONC, TOML or Markdown\n  links <path>          Check relative Markdown links and anchors\n  shell <path>...       Syntax-check shell scripts with -n\n  changelog [path]      Validate a Keep a Changelog file\n  toc <path>            Print or check a Markdown table of contents\n  schema check <doc>    Validate JSON against a JSON Schema subset\n\nRun 'xfetch dev review <command> --help' for command options.\n"
+        "Usage: {USAGE}\n\nReview documents, links, scripts and changelogs.\n\nCommands:\n  doc <path>            Validate a file or a directory of document formats\n  links <path>          Check relative Markdown links and anchors\n  shell <path>...       Syntax-check shell scripts with -n\n  changelog [path]      Validate a Keep a Changelog file\n  toc <path>            Print or check a Markdown table of contents\n  schema check <doc>    Validate JSON against a JSON Schema subset\n\nRun 'xfetch dev review <command> --help' for command options.\n"
     )
 }

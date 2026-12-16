@@ -23,16 +23,22 @@ xfetch dev check
 
 Las features son módulos de un mismo crate. No son capas independientes y no
 tienen entradas de catálogo independientes. Añadir una feature es actualizar la
-misma capa `dev`. El estado de git vive en la capa `git` independiente publicada
-desde `xfetch-layers/git`; usá `xfetch git ...` para los comandos de
-repositorio.
+misma capa `dev`. Los validadores de formato de documento puros viven en
+`libs/reviewers`, un miembro del workspace puro `std` sin IO ni dependencias
+externas. La capa declara `reviewers = "0.1.0"` como si estuviera publicado, con
+un `[patch.crates-io]` temporal que apunta a la copia local del workspace; el
+crate puede mudarse a su propio repositorio y publicarse en crates.io sin tocar
+el código de las features. El estado de git vive en la capa
+`git` independiente publicada desde `xfetch-layers/git`; usá `xfetch git ...`
+para los comandos de repositorio.
 
 ## Por qué este modelo
 
 - Una instalación, una actualización, una versión.
 - Parseo de argumentos, salida JSON, ayuda y tests compartidos.
 - Sin ruido de catálogo: una entrada, `dev`.
-- Los límites de cada feature quedan dentro de `src/features/`.
+- Los límites de cada feature quedan dentro de `src/features/`; el código puro
+  reutilizable vive en `libs/`.
 - La capa puede crecer sin multiplicar repositorios ni pasos de instalación.
 
 ## Arquitectura y patrón de diseño
@@ -56,7 +62,7 @@ Dentro de una rebanada el código sigue cuatro ideas:
    (`validate.rs`, `detect.rs`, `render.rs`, `options.rs`). Los helpers
    compartidos por comandos hermanos quedan al lado de esas carpetas (`args.rs`,
    `files.rs`, `paths.rs`); los helpers compartidos por toda la feature viven en
-   la raíz de la feature (`walk.rs`, `format.rs`, `markdown.rs`, `versions.rs`)
+   la raíz de la feature (`walk.rs`, `format.rs`, `versions.rs`)
    en lugar de un `utils` cajón de sastre.
 3. **Command pattern.** Cada feature implementa el trait `Feature` (`name`,
    `summary`, `run`, `describe`) y expone un `static FEATURE`. La función

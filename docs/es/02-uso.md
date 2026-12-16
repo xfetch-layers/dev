@@ -53,7 +53,7 @@ xfetch dev tools [versions|list] [--json]
 xfetch dev tools env [--json]
 xfetch dev tools toolchain [--json]
 
-xfetch dev review doc <ruta> [--format auto|json|jsonc|toml|markdown] [--json]
+xfetch dev review doc <ruta> [--format auto|<format>] [--json]
 xfetch dev review links <ruta> [--json]
 xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [ruta] [--json]
@@ -280,12 +280,21 @@ xfetch dev review doc README.md
 xfetch dev review doc Cargo.toml --format toml
 xfetch dev review doc config.jsonc --format jsonc
 xfetch dev review doc package.json --json
+xfetch dev review doc docs/ --format md
+xfetch dev review doc config.yaml --format yaml
 ```
 
-`--format` acepta `auto`, `json`, `jsonc`, `toml` y `markdown`; `auto` infiere
-por la extensión. La comprobación Markdown cubre bloques de código balanceados,
-espaciado de encabezados ATX y caracteres de control. No es un lint completo de
-CommonMark.
+`--format` acepta `auto` o cualquier formato soportado: `openapi`, `asyncapi`,
+`jsonschema`, `json`, `jsonc`, `json5`, `jsonl`, `toml`, `yaml`, `md`, `svg`,
+`xml`, `ini`, `properties`, `env`, `csv`, `tsv`, `hcl`, `kdl`, `graphql`, `sql`,
+`proto`, `html`, `rst`, `adoc`, `org`, `tex`, `typ`, `text`, `po`, `bib`,
+`diff`, `srt`, `vtt`, `ics`, `css`, `dockerfile` y `ron` (38 formatos);
+`auto` infiere por el nombre o la extensión, incluidos `Dockerfile`,
+`openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`, `.editorconfig` y
+`Cargo.lock`. Un directorio exige un formato explícito y valida todos los
+archivos que coincidan. El crate puro `reviewers` aporta todos los validadores
+sin dependencias externas; ver [review](../features/review.md) para la matriz
+completa de chequeos.
 
 ### `review links`
 
@@ -421,7 +430,7 @@ pipear directamente a `jq`. Ejemplo de informe de validación:
 ```json
 {
   "path": "README.md",
-  "format": "markdown",
+  "format": "md",
   "valid": false,
   "errors": ["line 2: unclosed fenced code block"]
 }

@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::features::{FeatureResult, to_json, util};
 
-use super::markdown::heading_slugs;
+use reviewers::formats::md::heading_slugs;
 
 use files::collect_files;
 use targets::{extract_targets, is_external, split_anchor, strip_fences};

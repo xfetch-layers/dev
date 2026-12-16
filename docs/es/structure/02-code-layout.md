@@ -63,6 +63,23 @@ dev/
 │           ├── 03-layer-and-release.md
 │           ├── 04-development.md
 │           └── 05-candidates-and-boundaries.md
+├── libs/
+│   └── reviewers/
+│       ├── Cargo.toml
+│       ├── README.md
+│       └── src/
+│           ├── lib.rs
+│           └── formats/
+│               ├── mod.rs               -> enum de formatos, detección y dispatch
+│               ├── util.rs              -> helpers compartidos de parseo/referencias
+│               ├── md/{mod.rs,slug.rs}  -> una carpeta por formato:
+│               │                           openapi, asyncapi, jsonschema, json,
+│               │                           jsonc, json5, jsonl, toml, yaml, md,
+│               │                           svg, xml, ini, properties, env, csv,
+│               │                           tsv, hcl, kdl, graphql, sql, proto,
+│               │                           html, rst, adoc, org, tex, typ, text,
+│               │                           po, bib, diff, srt, vtt, ics, css,
+│               │                           dockerfile, ron
 └── src/
     ├── main.rs
     └── features/
@@ -154,7 +171,6 @@ dev/
         │   └── toolchain/mod.rs
         ├── review/
         │   ├── mod.rs
-        │   ├── markdown.rs
         │   ├── doc/mod.rs
         │   ├── links/
         │   │   ├── mod.rs
@@ -165,15 +181,9 @@ dev/
         │   │   ├── mod.rs
         │   │   └── validate.rs
         │   ├── toc/mod.rs
-        │   ├── schema/
-        │   │   ├── mod.rs
-        │   │   └── validate.rs
-        │   └── parser/
+        │   └── schema/
         │       ├── mod.rs
-        │       ├── json.rs
-        │       ├── jsonc.rs
-        │       ├── toml.rs
-        │       └── markdown.rs
+        │       └── validate.rs
         ├── release/
         │   ├── mod.rs
         │   ├── args.rs
@@ -230,7 +240,7 @@ Ejemplos de la división:
   lectores de versión (`args`, `versions`).
 - `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `shell/`,
   `changelog/`, `toc/`, `schema/`); los validadores viven en `validate.rs`,
-  mientras `markdown.rs` y `parser/` guardan los helpers compartidos.
+  mientras `formats/` guarda una carpeta por formato de documento y sus helpers compartidos.
 - `tools/` da carpetas propias a `versions`, `env` y `toolchain` más un
   `args.rs` compartido; `check/` separa detección (`detect.rs`) de render
   (`render.rs`).
@@ -251,7 +261,7 @@ Features actuales:
 La feature review agrupa las comprobaciones de documentos:
 
 ```text
-xfetch dev review doc <path> [--format auto|json|jsonc|toml|markdown]
+xfetch dev review doc <path> [--format auto|<format>]
 xfetch dev review links <path>
 xfetch dev review shell <path>... [--shell bash|sh|zsh]
 xfetch dev review changelog [path]
@@ -261,24 +271,36 @@ xfetch dev review schema check <doc> --schema <file>
 
 Todos los comandos aceptan `--json` y salen con código `2` si hay errores de validación.
 
-Formatos:
+Formatos (`DocFormat::ALL` del crate `reviewers`):
 
-- `auto`: infiere por `.json`, `.jsonc`, `.toml`, `.md` o `.markdown`;
-- `json`: JSON estricto;
-- `jsonc`: JSON con comentarios;
-- `toml`: TOML;
-- `markdown`: bloques de código balanceados, espacio en headings ATX y
-  caracteres de control.
+- `auto`: infiere por el nombre o la extensión, incluidos archivos especiales
+  como `Dockerfile`, `openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`,
+  `.editorconfig` y `Cargo.lock`;
+- `openapi`, `asyncapi`, `jsonschema`: contratos de API y schema, con parseo
+  JSON o YAML y resolución de punteros `$ref` internos;
+- `json`, `jsonc`, `json5`, `jsonl`: familia JSON;
+- `toml`, `yaml`, `ini`, `properties`, `env`, `csv`, `tsv`, `hcl`, `kdl`, `ron`:
+  formatos de configuración y datos;
+- `xml`, `svg`, `html`, `css`: formatos de marcado y web;
+- `md`, `rst`, `adoc`, `org`, `tex`, `typ`, `text`: documentos y chequeos de
+  salud Markdown (estructura de encabezados, tablas, referencias/footnotes,
+  bloques de código, énfasis y caracteres de control);
+- `graphql`, `sql`, `proto`: lenguajes de consulta y schema;
+- `po`, `bib`, `diff`, `srt`, `vtt`, `ics`, `dockerfile`: localización, build,
+  parches y formatos multimedia.
+
+Un directorio con formato explícito valida todos los archivos que coincidan.
+Ver [feature review](../features/review.md) para la matriz completa de chequeos.
 
 Los documentos inválidos salen con código `2`. El informe JSON es:
 
 ```json
 {
   "path": "README.md",
-  "format": "markdown",
+  "format": "md",
   "valid": false,
   "errors": ["line 2: unclosed fenced code block"]
 }
 ```
 
-La comprobación de Markdown es estructural, no un lint completo de CommonMark.
+La comprobación de Markdown es un chequeo de salud estructural, no un lint completo de CommonMark.

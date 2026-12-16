@@ -1,6 +1,6 @@
 # Estructura
 
-> X: **Monolito modular feature-first: un solo crate con features como slices verticales que poseen comandos, parseo, IO y tests; fachadas de módulo, dispatch explícito de comandos, un núcleo de protocolo delgado y la documentación de cada feature separada del código en `docs/<lang>/features/`.**
+> X: **Monolito modular feature-first: un crate de capa instalable con features como slices verticales que poseen comandos, parseo, IO y tests, más un crate hermano `libs/reviewers` para validadores de documentos puros y publicables; fachadas de módulo, dispatch explícito de comandos, un núcleo de protocolo delgado y la documentación de cada feature separada del código en `docs/<lang>/features/`.**
 
 ## Dónde vive cada cosa
 
@@ -9,7 +9,7 @@ y metadatos de la capa. Las flechas explican qué pertenece a cada nivel y qué
 puede vivir dentro.
 
 ```text
-dev/                                  -> raíz del repositorio: un crate, una capa instalable
+dev/                                  -> raíz del workspace: una capa instalable + libs reutilizables
 ├── Cargo.toml, Cargo.lock, xfetch-layer.json, index.json, README.md, CHANGELOG.md
 │                                     -> crate, manifiesto de capa, entrada de catálogo, entrada e historial
 ├── src/                              -> SOLO CÓDIGO: aquí no viven archivos Markdown
@@ -20,7 +20,11 @@ dev/                                  -> raíz del repositorio: un crate, una ca
 │       └── <feature>/                -> fachada mod.rs + impl de Feature + dispatch/ayuda
 │           ├── <subcomando>/         -> mod.rs + archivos de apoyo (args, detect, render, validate, options)
 │           ├── <grupo>/              -> fachada de grupo opcional + helpers + carpetas de subcomandos
-│           └── <helper>.rs           -> helpers de toda la feature (walk, format, markdown, versions)
+│           └── <helper>.rs           -> helpers de toda la feature (walk, format, versions)
+├── libs/                             -> crates reutilizables publicados aparte
+│   └── reviewers/                    -> validadores de formato + helpers Markdown puros
+│       ├── Cargo.toml, README.md
+│       └── src/lib.rs, src/formats/{mod.rs,json5,yaml,xml,ini,...}
 ├── docs/                             -> SOLO DOCUMENTACIÓN: espeja idiomas
 │   ├── README.md                     -> índice de documentación
 │   ├── en/                           -> guías 01–07, structure.md mapa/índice, features/<feature>.md, structure/*.md
@@ -31,9 +35,14 @@ dev/                                  -> raíz del repositorio: un crate, una ca
 
 ### Reglas de lugar y subdivisión
 
-- **Los dominios no se mezclan.** El código vive en `src/`, la documentación en
-  `docs/`, la automatización en `scripts/` y `.github/`, los metadatos en la
-  raíz. Ningún `.md` pertenece a `src/`.
+- **Los dominios no se mezclan.** El código vive en `src/` y `libs/`, la
+  documentación en `docs/`, la automatización en `scripts/` y `.github/`, los
+  metadatos en la raíz. Ningún `.md` pertenece a `src/`.
+- **Los crates reutilizables quedan puros.** `libs/reviewers` usa solo `std`,
+  sin IO ni dependencias externas, y no depende de la capa. La capa declara
+  `reviewers = "0.1.0"` como si estuviera publicado y usa un patch local
+  temporal `[patch.crates-io]`, para poder moverlo a su propio repositorio y
+  publicarlo en crates.io sin tocar el código de las features.
 - **Una feature = una carpeta de código + un archivo de documentación por
   idioma.** `<feature>` vive en `src/features/<feature>/` y se documenta en
   `docs/en/features/<feature>.md` y `docs/es/features/<feature>.md`. `mod.rs` es

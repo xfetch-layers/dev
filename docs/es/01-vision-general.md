@@ -47,7 +47,7 @@ xfetch dev project
 xfetch dev project doctor
 
 # Revisión y comprobaciones de release
-xfetch dev review doc README.md --format markdown
+xfetch dev review doc README.md --format md
 xfetch dev release check
 
 # Ejecutar formatters, linters y tests detectados
