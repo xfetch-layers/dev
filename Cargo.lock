@@ -57,8 +57,6 @@ dependencies = [
 [[package]]
 name = "reviewers"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec365d7b3c11e9d9f7eeab7c1a60698e37f908774618fa50dea9ae3532db0c49"
 
 [[package]]
 name = "serde"

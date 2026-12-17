@@ -2,15 +2,16 @@
 
 [English](../../en/features/review.md)
 
-Valida documentos, contratos de API y schema, enlaces Markdown, scripts shell,
+Valida documentos, contratos de API y schema, enlaces entre archivos, scripts shell,
 changelogs, tablas de contenido y JSON contra un subconjunto de JSON Schema.
 Solo lectura y offline.
 
 ## Morfología de comandos
 
 ```text
-xfetch dev review doc <ruta> [--format auto|<formato>] [--json] [--line]
-xfetch dev review links <ruta> [--json]
+xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--json] [--line]
+xfetch dev review links <ruta> [--all] [--json]
+xfetch dev review all <ruta> [--json] [--line]
 xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [ruta] [--json]
 xfetch dev review toc <ruta> [--check] [--json]
@@ -24,8 +25,8 @@ fallos de validación.
 
 Comportamiento común:
 
-- `doc`, `links`, `changelog` y `toc` aceptan una ruta; `shell` acepta una o
-  más rutas; `schema` acepta un documento más un archivo de schema.
+- `doc`, `links`, `all`, `changelog` y `toc` aceptan una ruta; `shell` acepta
+  una o más rutas; `schema` acepta un documento más un archivo de schema.
 - Las rutas relativas se resuelven contra el directorio de trabajo del
   `LayerRequest`.
 - Los archivos están limitados a 4 MiB salvo que un comando documente un límite
@@ -39,7 +40,7 @@ Comportamiento común:
 ## `review doc`
 
 ```text
-xfetch dev review doc <ruta> [--format auto|<formato>] [--json] [--line]
+xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--json] [--line]
 ```
 
 Valida un documento, o todos los documentos que coincidan con el formato dentro
@@ -96,12 +97,16 @@ Con `--json`, `--line` agrega un arreglo `diagnostics` cuyas entradas contienen
 | `.ron` | `ron` |
 
 Un archivo se valida con el formato inferido o explícito. Un directorio exige
-un `--format` explícito (no `auto`) y valida todos los archivos que coincidan,
-recorriendo hasta 500 archivos con profundidad 12 y omitiendo `.git`, `target`,
-`node_modules` y `vendor`. Una extensión desconocida con `auto`, un directorio
-sin coincidencias, rutas posicionales extra, ruta faltante o formato no
-soportado salen con `2`. Cada archivo se limita a 4 MiB; un UTF-8 inválido se
-informa como error de validación, no de acceso. Un BOM UTF-8 se ignora.
+`--all` o un `--format` explícito (no `auto`) y valida todos los archivos que
+coincidan, recorriendo hasta 500 archivos con profundidad 12 y omitiendo `.git`,
+`target`, `node_modules` y `vendor`. Con `--all`, cada archivo se valida con su
+formato inferido y cada resultado de texto empieza por la ruta del documento
+(`ruta: ok (formato)` o `ruta: - error`); si también se indica `--format`, sirve
+de filtro. En JSON, cada resultado incluye su `format`. Una extensión
+desconocida con `auto`, un directorio sin coincidencias, rutas posicionales
+extra, ruta faltante o formato no soportado salen con `2`. Cada archivo se
+limita a 4 MiB; un UTF-8 inválido se informa como error de validación, no de
+acceso. Un BOM UTF-8 se ignora.
 
 Comprobaciones por formato (los validadores vienen del crate externo `reviewers`, puro `std` sin dependencias externas):
 
@@ -252,34 +257,83 @@ válidos y `2` en caso contrario.
 ## `review links`
 
 ```text
-xfetch dev review links <ruta> [--json]
+xfetch dev review links <ruta> [--all] [--json]
 ```
 
-Comprueba enlaces Markdown relativos y anclas de encabezado. `<ruta>` puede ser
-un archivo Markdown o un directorio; los directorios se recorren hasta 500
-archivos Markdown (`.md`, `.markdown`), profundidad 12, omitiendo `.git`,
-`target`, `node_modules` y `vendor`. No encontrar archivos Markdown es un error.
-Cada archivo se lee hasta 4 MiB.
+Comprueba enlaces relativos entre archivos y anclas. `<ruta>` puede ser un
+archivo soportado o un directorio; los directorios se recorren hasta 500
+archivos soportados, profundidad 12, omitiendo `.git`, `target`, `node_modules`
+y `vendor`. No encontrar archivos soportados es un error. Cada archivo se lee
+hasta 4 MiB.
+
+Formatos soportados y enlaces extraídos:
+
+- Markdown (`.md`, `.markdown`): definiciones de referencia (`[label]: target`)
+  y enlaces inline (corchete de cierre seguido de `(` y el destino), incluidos
+  destinos entre ángulos envueltos en `<` y títulos opcionales. Se ignoran el
+  front matter, los bloques de código con fence y los code spans inline.
+- HTML: atributos `href` y `src`, omitiendo comentarios, declaraciones y el
+  contenido raw de `script`/`style`. Las anclas provienen de atributos `id` y de
+  `name` en `<a>`.
+- CSS (`.css`, `.scss`, `.less`): `url(...)` y `@import`, omitiendo comentarios
+  y contenidos de cadenas; las referencias de solo fragmento `url(#...)` no se
+  cuentan.
+- SVG y XML: atributos `href`, `xlink:href` (cualquier `*:href` con namespace)
+  y `src`. Las anclas provienen de atributos `id`.
+- reStructuredText (`.rst`, `.rest`): hipervínculos embebidos
+  (`` `texto <destino>`_ ``), directivas image/figure/include/literalinclude,
+  destinos independientes (`.. _name: target`, `.. __: target`, `__ target`),
+  referencias internas (`target_`, `` `target`_ ``, `:ref:`) y roles Sphinx
+  `:doc:`/`:download:`. Las anclas provienen de etiquetas explícitas y slugs de
+  encabezado.
+- AsciiDoc (`.adoc`, `.asciidoc`): macros `link:`, `xref:`, `<<target>>`,
+  `image::`, `image:` e `include::`. Las anclas provienen de `[[id]]`, `[#id]`,
+  `anchor:id[]` e IDs de encabezado.
+- Org (`.org`): enlaces `[[target]]` a archivos, URLs, custom IDs y titulares.
+  Las anclas provienen de `#+NAME:`, `:CUSTOM_ID:`, `:ID:`, destinos de radio
+  `<<target>>` y titulares.
+- TeX (`.tex`, `.latex`, `.sty`, `.cls`): `\href`, `\url`, `\nolinkurl`,
+  `\includegraphics`, `\input`, `\include`, `\lstinputlisting`,
+  `\verbatiminput`, `\hyperref`, `\hyperlink` y referencias a etiquetas
+  (`\ref`, `\eqref`, `\pageref`, `\autoref`, `\vref`, `\cref`, `\Cref`,
+  `\nameref`). Las anclas provienen de `\label` y `\hypertarget`.
+- Typst (`.typ`): `#link`, `#image`, `#include`, `#import` (se omiten imports
+  de paquetes que empiezan con `@`), `#read`, `#bibliography`, `#ref(<label>)`
+  y referencias `@label`. Las anclas provienen de `<label>`.
+- BibTeX (`.bib`, `.bibtex`): campos `url` y `file`, y apariciones de
+  `\url{...}` dentro de valores de campos.
+- Protocol Buffers (`.proto`): rutas de `import`, `import public` e
+  `import weak`.
+- Documentos estructurados (OpenAPI, AsyncAPI, JSON Schema, JSON, JSONC, JSON5,
+  JSON Lines y YAML): destinos `$ref` sin fragmento; las referencias `#...` del
+  mismo archivo se ignoran aquí y las maneja `review doc`.
+- iCalendar (`.ics`, `.ical`, `.ifb`): valores de propiedades `URL`, `SOURCE`,
+  `ATTACH`, `IMAGE` y `CONFERENCE`.
 
 Comportamiento:
 
-- Los bloques de código con fence (líneas que empiezan con ` ``` `) se ignoran.
-- Los enlaces se extraen de definiciones de referencia (`[label]: target`) y de
-  enlaces inline (corchete de cierre seguido de `(` y el destino), incluidos
-  destinos entre ángulos envueltos en `<` y `>`.
 - Los destinos externos se ignoran: `http://`, `https://`, `mailto:`, `tel:`,
-  `ftp:`, `//`, `data:`.
+  `ftp:`, `//`, `data:`, `javascript:` y `blob:`.
 - Las cadenas de consulta y los fragmentos `#anchor` se separan del destino.
-- Un `#anchor` del mismo archivo debe coincidir con un slug de encabezado. Los
-  slugs son alfanuméricos ASCII en minúscula; espacios, `-` y `_` se colapsan a
-  `-`; otros caracteres se descartan; los encabezados repetidos llevan sufijos
+- Un `#anchor` del mismo archivo se valida contra las anclas de cada formato:
+  slugs de encabezado Markdown, `id` y `<a name>` HTML, `id` SVG/XML,
+  etiquetas/slugs de encabezado RST, anclas explícitas/IDs de encabezado
+  AsciiDoc, nombres/custom IDs/IDs/destinos de radio/titulares Org,
+  `\label`/`\hypertarget` TeX y `<label>` Typst. Los slugs Markdown son
+  alfanuméricos ASCII en minúscula; espacios, `-` y `_` se colapsan a `-`;
+  otros caracteres se descartan; los encabezados repetidos llevan sufijos
   `-1`, `-2`, ...
 - Un destino de ruta relativa debe existir en disco; los enlaces a otro archivo
   no verifican anclas.
 - Se cuentan como máximo 5000 enlaces.
+- Con `--all`, se muestran todos los enlaces extraídos, incluidos los válidos y
+  externos, como `file:line target (status)`. El estado es `ok`, `external`,
+  `missing file` o `missing anchor`.
 
 Salida de texto: `ok: N link(s) in M file(s)`, o `N broken link(s) of T in M
-file(s)` seguido de líneas `file:line link (reason)`.
+file(s)` seguido de líneas `file:line link (reason)`. Con `--all`, se muestra
+cada enlace como `file:line target (status)` y la ruta del documento siempre va
+al principio.
 
 Informe JSON:
 
@@ -298,8 +352,24 @@ Informe JSON:
 }
 ```
 
-`reason` es `missing file` o `missing anchor`. El código de salida es `0`
-cuando no hay enlaces rotos y `2` en caso contrario.
+`reason` es `missing file` o `missing anchor`. Con `--all`, el informe también
+incluye `valid` y un arreglo `entries` con `file`, `line`, `link` y `status` para
+cada enlace. El código de salida es `0` cuando no hay enlaces rotos y `2` en caso
+contrario.
+
+## `review all`
+
+```text
+xfetch dev review all <ruta> [--json] [--line]
+xfetch dev review --all <ruta> [--json] [--line]
+```
+
+Ejecuta `review doc --all` y `review links --all` sobre la misma ruta. Las líneas
+de texto de ambas comprobaciones empiezan por la ruta del documento, de modo que
+los enlaces y los errores de validación se pueden atribuir directamente. El JSON
+agrupa el informe de documentos en `documents` y el de enlaces en `links`, con un
+indicador `valid` en la raíz. Sale con `2` si algún documento es inválido o algún
+enlace está roto.
 
 ## `review shell`
 

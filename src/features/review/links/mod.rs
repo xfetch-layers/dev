@@ -1,7 +1,6 @@
 mod help;
 use help::help;
 mod files;
-mod targets;
 
 use std::path::Path;
 
@@ -9,10 +8,9 @@ use serde_json::json;
 
 use crate::features::{FeatureResult, to_json, util};
 
-use reviewers::formats::md::heading_slugs;
+use reviewers::formats::links::{anchors, extract, is_external, split_anchor};
 
 use files::collect_files;
-use targets::{extract_targets, is_external, split_anchor, strip_fences};
 
 const MAX_LINKS: usize = 5_000;
 
@@ -21,10 +19,12 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         return Ok(FeatureResult::ok(help()));
     }
     let mut json_output = false;
+    let mut all = false;
     let mut path = None;
     for arg in args {
         match arg.as_str() {
             "--json" => json_output = true,
+            "--all" => all = true,
             "-h" | "--help" => return Ok(FeatureResult::ok(help())),
             value if value.starts_with('-') => {
                 return Err(format!("unknown argument '{value}'\n\n{}", help()));
@@ -41,60 +41,101 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     let resolved = util::resolve(cwd, &path);
     let files = collect_files(&resolved)?;
     if files.is_empty() {
-        return Err(format!("no Markdown files found under '{}'", resolved.display()));
+        return Err(format!(
+            "no supported files found under '{}'",
+            resolved.display()
+        ));
     }
 
     let mut total_links = 0usize;
     let mut broken = Vec::new();
-    for file in &files {
+    let mut entries = Vec::new();
+    'files: for (file, format) in &files {
+        let file_name = file.display().to_string();
         let Ok(text) = util::read_text(file, util::MAX_FILE_BYTES) else {
             continue;
         };
-        let headings = heading_slugs(&text);
-        for (line_number, line) in strip_fences(&text).enumerate() {
-            for target in extract_targets(&line) {
-                total_links += 1;
-                if total_links > MAX_LINKS {
-                    break;
-                }
-                if is_external(&target) {
-                    continue;
-                }
+        let known_anchors = anchors(*format, &text);
+        for link in extract(*format, &text) {
+            if total_links >= MAX_LINKS {
+                break 'files;
+            }
+            total_links += 1;
+            let target = link.target;
+            let status = if is_external(&target) {
+                "external"
+            } else {
                 let (path_part, anchor) = split_anchor(&target);
                 if path_part.is_empty() {
                     if let Some(anchor) = anchor
-                        && !headings.contains(&anchor)
+                        && !known_anchors.contains(&anchor)
                     {
                         broken.push(json!({
-                            "file": file.display().to_string(),
-                            "line": line_number + 1,
-                            "link": target,
+                            "file": &file_name,
+                            "line": link.line,
+                            "link": &target,
                             "reason": "missing anchor",
                         }));
+                        "missing anchor"
+                    } else {
+                        "ok"
                     }
-                    continue;
+                } else {
+                    let base = file.parent().unwrap_or(Path::new("."));
+                    let target_path = base.join(&path_part);
+                    if target_path.exists() {
+                        "ok"
+                    } else {
+                        broken.push(json!({
+                            "file": &file_name,
+                            "line": link.line,
+                            "link": &target,
+                            "reason": "missing file",
+                        }));
+                        "missing file"
+                    }
                 }
-                let base = file.parent().unwrap_or(Path::new("."));
-                let target_path = base.join(&path_part);
-                if !target_path.exists() {
-                    broken.push(json!({
-                        "file": file.display().to_string(),
-                        "line": line_number + 1,
-                        "link": target,
-                        "reason": "missing file",
-                    }));
-                }
+            };
+            if all {
+                entries.push(json!({
+                    "file": &file_name,
+                    "line": link.line,
+                    "link": &target,
+                    "status": status,
+                }));
             }
         }
     }
 
-    let value = json!({
+    let mut value = json!({
         "files": files.len(),
         "links": total_links,
         "broken": broken,
     });
+    if all {
+        value["valid"] = json!(broken.is_empty());
+        value["entries"] = json!(entries);
+    }
     let output = if json_output {
         to_json(&value)?
+    } else if all {
+        if entries.is_empty() {
+            format!("ok: 0 link(s) in {} file(s)", files.len())
+        } else {
+            entries
+                .iter()
+                .map(|entry| {
+                    format!(
+                        "{}:{} {} ({})",
+                        entry["file"].as_str().unwrap_or(""),
+                        entry["line"].as_u64().unwrap_or(0),
+                        entry["link"].as_str().unwrap_or(""),
+                        entry["status"].as_str().unwrap_or("")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        }
     } else if broken.is_empty() {
         format!("ok: {} link(s) in {} file(s)", total_links, files.len())
     } else {
@@ -123,3 +164,5 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     }
 }
 
+#[cfg(test)]
+mod tests;

@@ -37,8 +37,9 @@ python3 scripts/generate_catalog.py --check
 
 - Jerarquía gradual de `--help`, precedencia, alias y contratos del texto de
   ayuda en la capa, cada feature y cada subcomando.
-- Validación JSON/Markdown de `review doc`, recolección en directorios y
-  contexto de línea/diagnósticos de `--line`.
+- Validación JSON/Markdown de `review doc`, recolección en directorios,
+  inferencia de formato con `--all` y contexto de línea/diagnósticos de
+  `--line`; `review links --all` y el informe combinado `review all`.
 - Helpers de proyecto para formatos, frameworks (catálogo, manifiestos,
   matchers y escaneo), lenguajes, scripts y chequeos de salud/higiene
   seleccionados.

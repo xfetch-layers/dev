@@ -90,7 +90,12 @@ JSON.
 - Las comprobaciones Markdown son estructurales (fences, espaciado ATX,
   caracteres de control), no un lint completo de CommonMark.
 - `shell` ejecuta el intérprete elegido solo con `-n`.
-- `links` ignora URLs externas y resuelve rutas/anclas relativas.
+- `links` extrae enlaces de Markdown, HTML, CSS, SVG, XML, reStructuredText,
+  AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, documentos
+  estructurados JSON/YAML e iCalendar, ignora URLs externas y resuelve
+  rutas/anclas relativas.
+- `doc --all`, `links --all` y `all`/`--all` prefijan cada línea de resultado
+  con la ruta del documento; `all` combina validación de documentos y enlaces.
 - `schema check` soporta el subconjunto documentado de JSON Schema.
 - No se modifica nada ni se usa red.
 

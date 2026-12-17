@@ -36,8 +36,9 @@ python3 scripts/generate_catalog.py --check
 
 - Layer-level progressive `--help` hierarchy, precedence, alias and help-text
   contracts across every feature and subcommand.
-- `review doc` JSON/Markdown validation, directory collection and `--line`
-  source context/diagnostics.
+- `review doc` JSON/Markdown validation, directory collection, `--all` format
+  inference and `--line` source context/diagnostics; `review links --all` and
+  the combined `review all` report.
 - Project helpers for formats, frameworks (catalog, manifests, matchers and
   scan), languages, scripts and selected health/hygiene checks.
 - `review` changelog validation, link target extraction, JSON Schema subset and
