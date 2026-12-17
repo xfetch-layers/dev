@@ -1,5 +1,6 @@
 mod help;
 use help::{USAGE, help};
+mod all;
 mod changelog;
 mod doc;
 mod links;
@@ -21,6 +22,9 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     if is_help(action) {
         return Ok(FeatureResult::ok(help()));
     }
+    if action == "--all" {
+        return all::run(&args[1..], cwd);
+    }
     if action.starts_with('-') {
         if args.iter().any(|arg| is_help(arg)) {
             return Ok(FeatureResult::ok(help()));
@@ -28,6 +32,7 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
         return Err(format!("unknown argument '{action}'\n\n{}", help()));
     }
     match action.as_str() {
+        "all" => all::run(&args[1..], cwd),
         "doc" => doc::run(&args[1..], cwd),
         "links" => links::run(&args[1..], cwd),
         "shell" => shell::run(&args[1..], cwd),

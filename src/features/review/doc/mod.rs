@@ -18,6 +18,7 @@ pub(super) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     }
     let mut json_output = false;
     let mut line_output = false;
+    let mut all = false;
     let mut format = None;
     let mut path = None;
     let mut index = 0;
@@ -25,6 +26,7 @@ pub(super) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         match args[index].as_str() {
             "--json" => json_output = true,
             "--line" => line_output = true,
+            "--all" => all = true,
             "-h" | "--help" => return Ok(FeatureResult::ok(help())),
             "--format" => {
                 index += 1;
@@ -53,6 +55,45 @@ pub(super) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     let resolved = resolve_path(cwd, &path);
 
     if resolved.is_dir() {
+        if all {
+            let filter = match format.as_deref() {
+                None | Some("auto") => None,
+                Some(value) => Some(parse_format(value).ok_or_else(|| {
+                    format!("unsupported format '{value}'")
+                })?),
+            };
+            let files: Vec<(PathBuf, DocFormat)> = collect_all_files(&resolved)
+                .into_iter()
+                .filter(|(_, detected)| filter.is_none_or(|wanted| wanted == *detected))
+                .collect();
+            if files.is_empty() {
+                return Err(format!(
+                    "no supported documents found under '{}'",
+                    resolved.display()
+                ));
+            }
+            let mut reports = Vec::new();
+            for (file, format) in files {
+                let report = validate_file(&file, format).unwrap_or_else(|error| {
+                    FileReport::from_error(file.display().to_string(), error)
+                });
+                reports.push((format, report));
+            }
+            let invalid = reports
+                .iter()
+                .filter(|(_, report)| !report.errors.is_empty())
+                .count();
+            let output = if json_output {
+                all_json(&resolved, &reports, invalid, line_output)?
+            } else {
+                all_text(&reports, line_output)
+            };
+            return if invalid == 0 {
+                Ok(FeatureResult::ok(output))
+            } else {
+                Ok(FeatureResult::invalid(output))
+            };
+        }
         let format = match format.as_deref() {
             None | Some("auto") => {
                 return Err(format!(
@@ -93,6 +134,20 @@ pub(super) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
 
     let format = resolve_format(&resolved, format.as_deref())?;
     let report = validate_file(&resolved, format)?;
+    if all {
+        let invalid = usize::from(!report.errors.is_empty());
+        let reports = [(format, report)];
+        let output = if json_output {
+            all_json(&resolved, &reports, invalid, line_output)?
+        } else {
+            all_text(&reports, line_output)
+        };
+        return if invalid == 0 {
+            Ok(FeatureResult::ok(output))
+        } else {
+            Ok(FeatureResult::invalid(output))
+        };
+    }
     let output = if json_output {
         single_json(&report, format, line_output)?
     } else {
@@ -330,6 +385,46 @@ fn multi_text(
     text.trim_end().to_string()
 }
 
+fn all_json(
+    root: &Path,
+    reports: &[(DocFormat, FileReport)],
+    invalid: usize,
+    include_lines: bool,
+) -> Result<String, String> {
+    let results: Vec<Value> = reports
+        .iter()
+        .map(|(format, report)| {
+            let mut value = report.json(include_lines);
+            value["format"] = json!(format.as_str());
+            value
+        })
+        .collect();
+    to_json(&json!({
+        "path": root.display().to_string(),
+        "format": "all",
+        "valid": invalid == 0,
+        "files": reports.len(),
+        "invalid": invalid,
+        "results": results,
+    }))
+}
+
+fn all_text(reports: &[(DocFormat, FileReport)], include_lines: bool) -> String {
+    let mut text = String::new();
+    for (format, report) in reports {
+        if report.errors.is_empty() {
+            text.push_str(&format!("{}: ok ({})\n", report.path, format.as_str()));
+            continue;
+        }
+        let mut errors = String::new();
+        push_error_lines(&mut errors, report, include_lines);
+        for line in errors.lines() {
+            text.push_str(&format!("{}: {line}\n", report.path));
+        }
+    }
+    text.trim_end().to_string()
+}
+
 fn validate_file(path: &Path, format: DocFormat) -> Result<FileReport, String> {
     let metadata =
         fs::metadata(path).map_err(|err| format!("cannot read '{}': {err}", path.display()))?;
@@ -357,6 +452,44 @@ fn validate_file(path: &Path, format: DocFormat) -> Result<FileReport, String> {
     };
     let errors = validate(format, &text);
     Ok(FileReport::new(path_display, errors, &text))
+}
+
+fn collect_all_files(root: &Path) -> Vec<(PathBuf, DocFormat)> {
+    let mut files = Vec::new();
+    walk_all(root, 0, &mut files);
+    files.sort_by(|left, right| left.0.cmp(&right.0));
+    files
+}
+
+fn walk_all(dir: &Path, depth: usize, files: &mut Vec<(PathBuf, DocFormat)>) {
+    if depth > MAX_DEPTH || files.len() >= MAX_FILES {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut entries: Vec<_> = entries.flatten().collect();
+    entries.sort_by_key(|entry| entry.path());
+    for entry in entries {
+        if files.len() >= MAX_FILES {
+            return;
+        }
+        let path = entry.path();
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_dir() {
+            let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+            if matches!(name, ".git" | "target" | "node_modules" | "vendor") {
+                continue;
+            }
+            walk_all(&path, depth + 1, files);
+        } else if file_type.is_file()
+            && let Some(format) = detect_format(&path)
+        {
+            files.push((path, format));
+        }
+    }
 }
 
 fn collect_files(root: &Path, format: DocFormat) -> Vec<PathBuf> {

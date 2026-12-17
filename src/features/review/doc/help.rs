@@ -1,6 +1,6 @@
 use reviewers::formats::DocFormat;
 
-pub(super) const USAGE: &str = "xfetch dev review doc <path> [--format auto|<format>] [--json] [--line]";
+pub(super) const USAGE: &str = "xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]";
 
 pub(super) fn help() -> String {
     let formats = DocFormat::ALL
@@ -9,6 +9,6 @@ pub(super) fn help() -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "Usage: {USAGE}\n\nValidate a document or every document of a directory.\n\nOptions:\n  --format <name>  auto or one of: {formats} (directory input requires an explicit format; --format=<name> also accepted)\n  --json           Print a JSON object\n  --line           Show the source line of each error with previous and next lines (adds diagnostics with --json)\n  -h, --help\n"
+        "Usage: {USAGE}\n\nValidate a document or every document of a directory.\n\nOptions:\n  --all            Validate every supported document under a directory, inferring each format; prefixes every result with the document path\n  --format <name>  auto or one of: {formats} (directory input requires --all or an explicit format; --format=<name> also accepted)\n  --json           Print a JSON object\n  --line           Show the source line of each error with previous and next lines (adds diagnostics with --json)\n  -h, --help\n"
     )
 }
