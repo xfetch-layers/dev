@@ -235,9 +235,7 @@ dev/
     │   │   │   ├── files.rs
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
-    │   │   │   ├── targets/
-    │   │   │   │   └── tests.rs
-    │   │   │   └── targets.rs
+    │   │   │   └── tests.rs
     │   │   ├── mod.rs
     │   │   ├── schema/
     │   │   │   ├── help.rs
@@ -351,8 +349,9 @@ Current features:
 The review feature groups document checks:
 
 ```text
-xfetch dev review doc <path> [--format auto|<format>] [--line]
-xfetch dev review links <path>
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--line]
+xfetch dev review links <path> [--all]
+xfetch dev review all <path> [--line]
 xfetch dev review shell <path>... [--shell bash|sh|zsh]
 xfetch dev review changelog [path]
 xfetch dev review toc <path> [--check]

@@ -88,7 +88,12 @@ for `shell`, `--check` for `toc`, `--schema` for `schema check`, and `--json`.
 - Markdown checks are structural (fences, ATX spacing, control characters),
   not a full CommonMark lint.
 - `shell` runs the selected interpreter with `-n` only.
-- `links` ignores external URLs and resolves relative paths/anchors.
+- `links` extracts links from Markdown, HTML, CSS, SVG, XML, reStructuredText,
+  AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, JSON/YAML structured
+  documents and iCalendar, ignores external URLs and resolves relative
+  paths/anchors.
+- `doc --all`, `links --all` and `all`/`--all` prefix every result line with the
+  document path; `all` combines document validation and link checking.
 - `schema check` supports the documented JSON Schema subset.
 - Nothing is modified; no network is used.
 

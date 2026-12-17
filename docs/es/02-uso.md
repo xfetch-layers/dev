@@ -53,8 +53,9 @@ xfetch dev tools [versions|list] [--json]
 xfetch dev tools env [--json]
 xfetch dev tools toolchain [--json]
 
-xfetch dev review doc <ruta> [--format auto|<format>] [--json] [--line]
-xfetch dev review links <ruta> [--json]
+xfetch dev review doc <ruta> [--all] [--format auto|<format>] [--json] [--line]
+xfetch dev review links <ruta> [--all] [--json]
+xfetch dev review all <ruta> [--json] [--line]
 xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [ruta] [--json]
 xfetch dev review toc <ruta> [--check] [--json]
@@ -282,6 +283,7 @@ xfetch dev review doc Cargo.toml --format toml
 xfetch dev review doc config.jsonc --format jsonc
 xfetch dev review doc package.json --json
 xfetch dev review doc docs/ --format md
+xfetch dev review doc docs/ --all
 xfetch dev review doc config.yaml --format yaml
 xfetch dev review doc README.md --line
 ```
@@ -293,21 +295,36 @@ xfetch dev review doc README.md --line
 `diff`, `srt`, `vtt`, `ics`, `css`, `dockerfile` y `ron` (38 formatos);
 `auto` infiere por el nombre o la extensión, incluidos `Dockerfile`,
 `openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`, `.editorconfig` y
-`Cargo.lock`. Un directorio exige un formato explícito y valida todos los
-archivos que coincidan. `--line` agrega la línea errónea con la anterior y la
-siguiente, o un arreglo `diagnostics` con `--json`. El crate puro `reviewers`
-aporta todos los validadores sin dependencias externas; ver
-[review](features/review.md) para la matriz completa de chequeos.
+`Cargo.lock`. Un directorio exige `--all` o un formato explícito; `--all`
+infiere el formato de cada archivo y prefija cada resultado con la ruta del
+documento. `--line` agrega la línea errónea con la anterior y la siguiente, o un
+arreglo `diagnostics` con `--json`. El crate puro `reviewers` aporta todos los
+validadores sin dependencias externas; ver [review](features/review.md) para la
+matriz completa de chequeos.
 
 ### `review links`
 
 ```bash
 xfetch dev review links README.md
 xfetch dev review links docs/ --json
+xfetch dev review links docs/ --all
 ```
 
-Resuelve enlaces relativos y `#anchors` dentro del archivo. Las URLs externas se
-ignoran.
+Resuelve enlaces relativos y `#anchors` del mismo archivo en Markdown, HTML,
+CSS, SVG, XML, reStructuredText, AsciiDoc, Org, TeX, Typst, BibTeX, Protocol
+Buffers, documentos estructurados JSON/YAML e iCalendar. Las URLs externas se
+ignoran. `--all` muestra todos los enlaces con su estado y prefija cada línea con
+la ruta del documento.
+
+### `review all`
+
+```bash
+xfetch dev review all docs/
+xfetch dev review --all docs/ --json
+```
+
+Ejecuta la validación de documentos y la comprobación de enlaces sobre la misma
+ruta, prefijando cada resultado de texto con la ruta del documento.
 
 ### `review shell`
 

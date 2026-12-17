@@ -2,15 +2,16 @@
 
 [Español](../../es/features/review.md)
 
-Validates documents, API and schema contracts, Markdown links, shell scripts,
+Validates documents, API and schema contracts, file links, shell scripts,
 changelogs, tables of contents and JSON against a JSON Schema subset. Read-only
 and offline.
 
 ## Command morphology
 
 ```text
-xfetch dev review doc <path> [--format auto|<format>] [--json] [--line]
-xfetch dev review links <path> [--json]
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
+xfetch dev review links <path> [--all] [--json]
+xfetch dev review all <path> [--json] [--line]
 xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
 xfetch dev review changelog [path] [--json]
 xfetch dev review toc <path> [--check] [--json]
@@ -24,9 +25,9 @@ failures.
 
 Common behavior:
 
-- One path argument is accepted by `doc`, `links`, `changelog` and `toc`;
-  `shell` accepts one or more paths; `schema` accepts one document plus one
-  schema file.
+- One path argument is accepted by `doc`, `links`, `all`, `changelog` and
+  `toc`; `shell` accepts one or more paths; `schema` accepts one document plus
+  one schema file.
 - Relative paths resolve against the layer request working directory.
 - Files are limited to 4 MiB unless a command documents a smaller limit and
   must be valid UTF-8.
@@ -39,7 +40,7 @@ Common behavior:
 ## `review doc`
 
 ```text
-xfetch dev review doc <path> [--format auto|<format>] [--json] [--line]
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
 ```
 
 Validates one document, or every document matching the format inside a
@@ -95,12 +96,16 @@ lines, marking the offending line with `>`. With `--json`, `--line` adds a
 | `.ron` | `ron` |
 
 A file is validated with the inferred or explicit format. A directory requires
-an explicit `--format` (not `auto`) and validates every file matching it,
-walking up to 500 files to depth 12 and skipping `.git`, `target`,
-`node_modules` and `vendor`. An unknown extension with `auto`, an empty
-directory match, extra positional paths, missing paths and unsupported formats
-exit `2`. Each file is limited to 4 MiB; invalid UTF-8 is reported as a
-validation error rather than an access error. A UTF-8 BOM is ignored.
+`--all` or an explicit `--format` (not `auto`) and validates every matching
+file, walking up to 500 files to depth 12 and skipping `.git`, `target`,
+`node_modules` and `vendor`. With `--all`, each file is validated with its
+inferred format and every text result starts with the document path
+(`path: ok (format)` or `path: - error`); if `--format` is also given, it
+filters the documents. In JSON, every result includes its `format`. An unknown
+extension with `auto`, an empty directory match, extra positional paths, missing
+paths and unsupported formats exit `2`. Each file is limited to 4 MiB; invalid
+UTF-8 is reported as a validation error rather than an access error. A UTF-8 BOM
+is ignored.
 
 Format checks (validators come from the external `reviewers` crate, pure `std` with no external dependencies):
 
@@ -241,32 +246,80 @@ Parse errors from the JSON and TOML validators are prefixed with `JSON:` or
 ## `review links`
 
 ```text
-xfetch dev review links <path> [--json]
+xfetch dev review links <path> [--all] [--json]
 ```
 
-Checks relative Markdown links and heading anchors. `<path>` may be a Markdown
-file or a directory; directories are walked up to 500 Markdown files
-(`.md`, `.markdown`), depth 12, skipping `.git`, `target`, `node_modules` and
-`vendor`. No Markdown files is an error. Each file is read up to 4 MiB.
+Checks relative file links and anchors. `<path>` may be a supported file or a
+directory; directories are walked up to 500 supported files, depth 12, skipping
+`.git`, `target`, `node_modules` and `vendor`. No supported files is an error.
+Each file is read up to 4 MiB.
+
+Supported formats and extracted links:
+
+- Markdown (`.md`, `.markdown`): reference definitions (`[label]: target`) and
+  inline links (a closing square bracket followed by `(` and the target),
+  including angle-bracket targets wrapped in `<` and optional titles. Front
+  matter, fenced code blocks and inline code spans are ignored.
+- HTML: `href` and `src` attributes, skipping comments, declarations and raw
+  `script`/`style` contents. Anchors come from `id` attributes and `name` on
+  `<a>`.
+- CSS (`.css`, `.scss`, `.less`): `url(...)` and `@import`, skipping comments and
+  string contents; fragment-only `url(#...)` references are not counted.
+- SVG and XML: `href`, `xlink:href` (any namespaced `*:href`) and `src`
+  attributes. Anchors come from `id` attributes.
+- reStructuredText (`.rst`, `.rest`): embedded hyperlinks
+  (`` `text <target>`_ ``), image/figure/include/literalinclude directives,
+  standalone targets (`.. _name: target`, `.. __: target`, `__ target`),
+  same-file references (`target_`, `` `target`_ ``, `:ref:`) and Sphinx
+  `:doc:`/`:download:` roles. Anchors come from explicit labels and heading
+  slugs.
+- AsciiDoc (`.adoc`, `.asciidoc`): `link:`, `xref:`, `<<target>>`, `image::`,
+  `image:` and `include::` macros. Anchors come from `[[id]]`, `[#id]`,
+  `anchor:id[]` and heading IDs.
+- Org (`.org`): `[[target]]` file, URL, custom-ID and headline links. Anchors
+  come from `#+NAME:`, `:CUSTOM_ID:`, `:ID:`, `<<target>>` radio targets and
+  headings.
+- TeX (`.tex`, `.latex`, `.sty`, `.cls`): `\href`, `\url`, `\nolinkurl`,
+  `\includegraphics`, `\input`, `\include`, `\lstinputlisting`,
+  `\verbatiminput`, `\hyperref`, `\hyperlink` and label references (`\ref`,
+  `\eqref`, `\pageref`, `\autoref`, `\vref`, `\cref`, `\Cref`,
+  `\nameref`). Anchors come from `\label` and `\hypertarget`.
+- Typst (`.typ`): `#link`, `#image`, `#include`, `#import` (package imports
+  starting with `@` are skipped), `#read`, `#bibliography`, `#ref(<label>)`
+  and `@label` references. Anchors come from `<label>`.
+- BibTeX (`.bib`, `.bibtex`): `url` and `file` fields and `\url{...}`
+  occurrences inside field values.
+- Protocol Buffers (`.proto`): `import`, `import public` and `import weak`
+  paths.
+- Structured documents (OpenAPI, AsyncAPI, JSON Schema, JSON, JSONC, JSON5,
+  JSON Lines and YAML): non-fragment `$ref` targets; same-file `#...` refs are
+  ignored here and handled by `review doc`.
+- iCalendar (`.ics`, `.ical`, `.ifb`): `URL`, `SOURCE`, `ATTACH`, `IMAGE` and
+  `CONFERENCE` property values.
 
 Behavior:
 
-- Fenced code blocks (lines starting with ` ``` `) are ignored.
-- Links are extracted from reference definitions (`[label]: target`) and from
-  inline links (a closing square bracket followed by `(` and the target),
-  including angle-bracket targets wrapped in `<` and `>`.
 - External targets are ignored: `http://`, `https://`, `mailto:`, `tel:`,
-  `ftp:`, `//`, `data:`.
+  `ftp:`, `//`, `data:`, `javascript:` and `blob:`.
 - Query strings and `#anchor` fragments are split from the target.
-- A same-file `#anchor` must match a heading slug. Slugs are lowercase ASCII
-  alphanumerics; whitespace, `-` and `_` collapse to `-`; other characters are
-  dropped; repeated headings get `-1`, `-2`, ... suffixes.
+- A same-file `#anchor` is validated against each format's anchors: Markdown
+  heading slugs, HTML `id` and `<a name>`, SVG/XML `id`, RST labels/heading
+  slugs, AsciiDoc explicit anchors/heading IDs, Org names/custom IDs/IDs/radio
+  targets/headings, TeX `\label`/`\hypertarget` and Typst `<label>`. Markdown
+  slugs are lowercase ASCII alphanumerics; whitespace, `-` and `_` collapse to
+  `-`; other characters are dropped; repeated headings get `-1`, `-2`, ...
+  suffixes.
 - A relative path target must exist on disk; links to another file are not
   checked for anchors.
 - At most 5,000 links are counted.
+- With `--all`, every extracted link is printed, including valid and external
+  links, as `file:line target (status)`. Status is `ok`, `external`,
+  `missing file` or `missing anchor`.
 
 Text output: `ok: N link(s) in M file(s)`, or `N broken link(s) of T in M
-file(s)` followed by `file:line link (reason)` lines.
+file(s)` followed by `file:line link (reason)` lines. With `--all`, every link
+is printed as `file:line target (status)` and the document path always comes
+first.
 
 JSON report:
 
@@ -285,8 +338,22 @@ JSON report:
 }
 ```
 
-`reason` is `missing file` or `missing anchor`. Exit code is `0` when no links
-are broken, `2` otherwise.
+`reason` is `missing file` or `missing anchor`. With `--all`, the report also
+contains `valid` and an `entries` array with `file`, `line`, `link` and `status`
+for every link. Exit code is `0` when no links are broken, `2` otherwise.
+
+## `review all`
+
+```text
+xfetch dev review all <path> [--json] [--line]
+xfetch dev review --all <path> [--json] [--line]
+```
+
+Runs `review doc --all` and `review links --all` over the same path. Text lines
+from both checks are prefixed with the document path, so links and validation
+errors can be attributed directly. JSON groups the document report under
+`documents` and the link report under `links`, with a top-level `valid` flag.
+The command exits `2` if any document is invalid or any link is broken.
 
 ## `review shell`
 
