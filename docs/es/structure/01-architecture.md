@@ -23,10 +23,12 @@ xfetch dev check
 
 Las features son módulos de un mismo crate. No son capas independientes y no
 tienen entradas de catálogo independientes. Añadir una feature es actualizar la
-misma capa `dev`. Los validadores de formato de documento puros vienen del
-crate externo `reviewers` ([rscluster/reviewers](https://github.com/rscluster/reviewers)),
-una librería sin dependencias ni IO, declarada como `reviewers = "0.1.0"` desde
-crates.io. El estado de git vive en la capa `git` independiente publicada desde
+misma capa `dev`. Los chequeos puros de texto vienen del crate externo
+`reviewers` ([rscluster/reviewers](https://github.com/rscluster/reviewers)):
+validadores de formato y diagnósticos estructurados, extracción de enlaces y
+anclas, encabezados Markdown, validación de instancias JSON Schema y validación
+semántica de Keep a Changelog y EditorConfig. Es una librería sin dependencias
+ni IO, declarada como `reviewers = "0.1.1"` desde crates.io. El estado de git vive en la capa `git` independiente publicada desde
 `xfetch-layers/git`; usá `xfetch git ...` para los comandos de repositorio.
 
 ## Por qué este modelo
@@ -59,7 +61,8 @@ Dentro de una rebanada el código sigue cuatro ideas:
 2. **Una responsabilidad por módulo.** Cada subcomando vive en su propia carpeta
    con el nombre del comando (`doctor/mod.rs`, `container/mod.rs`,
    `check/mod.rs`, ...), con módulos de apoyo cortos dentro cuando hace falta
-   (`validate.rs`, `detect.rs`, `render.rs`, `options.rs`). Los helpers
+   (`detect.rs`, `render.rs`, `options.rs`). Los chequeos puros de texto se
+   delegan al crate `reviewers`. Los helpers
    compartidos por comandos hermanos quedan al lado de esas carpetas (`files.rs`,
    `paths.rs`); los helpers compartidos por toda la feature viven en la raíz de
    la feature (`walk.rs`, `format.rs`, `versions.rs`) en lugar de un `utils`

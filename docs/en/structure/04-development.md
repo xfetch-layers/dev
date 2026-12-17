@@ -87,7 +87,7 @@ as a version-only dependency:
 
 ```toml
 [dependencies]
-reviewers = "0.1.0"
+reviewers = "0.1.1"
 ```
 
 The crate has its own repository and release cycle. Update the dependency

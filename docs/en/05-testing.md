@@ -40,9 +40,15 @@ python3 scripts/generate_catalog.py --check
   inference and `--line` source context/diagnostics; `review links --all` and
   the combined `review all` report.
 - Project helpers for formats, frameworks (catalog, manifests, matchers and
-  scan), languages, scripts and selected health/hygiene checks.
-- `review` changelog validation, link target extraction, JSON Schema subset and
-  TOC helpers; `release semver` argument handling; shared semver parsing.
+  scan), languages, scripts and selected health/hygiene checks, including
+  `.editorconfig` command wiring; release changelog version matching uses the
+  parsed changelog model.
+- `review` command orchestration: document validation, link extraction and
+  cross-file anchor checks, changelog and schema commands, directory traversal,
+  `--all`, `--line` diagnostics and TOC rendering. Pure format, link, heading,
+  JSON Schema instance and changelog checks live and are tested in the
+  `reviewers` crate.
+- `release semver` argument handling and shared semver parsing.
 - Catalog generation parity (`index.json` matches `xfetch-layer.json`) and JSON
   syntax.
 - The layer does not have a separate `tests/` crate; unit tests live in sibling

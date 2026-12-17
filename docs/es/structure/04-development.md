@@ -88,7 +88,7 @@ declarado como dependencia solo por versión:
 
 ```toml
 [dependencies]
-reviewers = "0.1.0"
+reviewers = "0.1.1"
 ```
 
 El crate tiene su propio repositorio y ciclo de release. Actualizá la versión

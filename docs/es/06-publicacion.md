@@ -81,7 +81,7 @@ Los validadores de formatos de documento viven en el crate externo
 `reviewers`, publicado de forma independiente en
 [rscluster/reviewers](https://github.com/rscluster/reviewers) y en crates.io.
 Su versión es independiente de la versión de la capa. La capa depende de
-`reviewers = "0.1.0"`; actualizá la dependencia cuando haga falta una versión
+`reviewers = "0.1.1"`; actualizá la dependencia cuando haga falta una versión
 más nueva del crate.
 
 ## Documentos relacionados

@@ -23,10 +23,12 @@ xfetch dev check
 
 The features are modules in one crate. They are not independent layers and do
 not have independent catalog entries. Adding a feature means updating the same
-`dev` layer. Pure `std` document format validators come from the external
-`reviewers` crate ([rscluster/reviewers](https://github.com/rscluster/reviewers)),
-a dependency-free library with no IO, declared as `reviewers = "0.1.0"` from
-crates.io. Git state lives in the separate `git` layer published from
+`dev` layer. Pure text checks come from the external `reviewers` crate
+([rscluster/reviewers](https://github.com/rscluster/reviewers)): document format
+validators and structured diagnostics, link extraction and anchors, Markdown
+headings, JSON Schema instance validation, Keep a Changelog and EditorConfig
+semantic validation. It is a dependency-free library with no IO, declared as
+`reviewers = "0.1.1"` from crates.io. Git state lives in the separate `git` layer published from
 `xfetch-layers/git`; use `xfetch git ...` for repository commands.
 
 ## Why this model
@@ -57,8 +59,9 @@ Inside a slice the code follows four ideas:
    remain local.
 2. **One responsibility per module.** Each subcommand lives in its own folder
    named after the command (`doctor/mod.rs`, `container/mod.rs`, `check/mod.rs`,
-   ...), with short support modules inside when needed (`validate.rs`,
-   `detect.rs`, `render.rs`, `options.rs`). Helpers shared by sibling commands
+   ...), with short support modules inside when needed (`detect.rs`,
+   `render.rs`, `options.rs`). Pure text validation is delegated to the
+   `reviewers` crate. Helpers shared by sibling commands
    stay beside those folders (`files.rs`, `paths.rs`); helpers shared across
    the whole feature live at the feature root (`walk.rs`, `format.rs`,
    `versions.rs`) instead of a catch-all `utils` file. Cross-feature CLI flag

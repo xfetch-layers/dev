@@ -169,6 +169,45 @@ fn validates_links_across_extended_formats() {
 }
 
 #[test]
+fn validates_anchors_in_target_files() {
+    let dir = temp_dir("cross-anchors");
+    write(&dir, "guide.md", "# Guide\n\n## Install\n");
+    write(&dir, "page.html", "<!doctype html><div id=\"top\"></div>\n");
+    write(
+        &dir,
+        "index.md",
+        "# Index\n\n[ok](guide.md#install) [bad](guide.md#missing) [plain](guide.md) [html](page.html#top) [html-bad](page.html#other)\n",
+    );
+
+    let result = run(&[dir.display().to_string(), "--json".to_string()], None).expect("run links");
+    assert_eq!(result.exit_code, 2);
+    let value: serde_json::Value = serde_json::from_str(&result.stdout).expect("json output");
+    assert_eq!(value["links"], 5);
+    let broken = value["broken"].as_array().expect("broken array");
+    let pairs: Vec<(String, String)> = broken
+        .iter()
+        .map(|entry| {
+            (
+                entry["link"].as_str().unwrap_or("").to_string(),
+                entry["reason"].as_str().unwrap_or("").to_string(),
+            )
+        })
+        .collect();
+    assert_eq!(broken.len(), 2);
+    assert!(pairs.contains(&(
+        "guide.md#missing".to_string(),
+        "missing anchor".to_string()
+    )));
+    assert!(pairs.contains(&(
+        "page.html#other".to_string(),
+        "missing anchor".to_string()
+    )));
+    assert!(!pairs.iter().any(|(link, _)| link == "guide.md#install"));
+
+    std::fs::remove_dir_all(&dir).expect("remove temp dir");
+}
+
+#[test]
 fn all_mode_reports_every_link_with_status_and_path() {
     let dir = temp_dir("all");
     write(

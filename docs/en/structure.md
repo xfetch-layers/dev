@@ -36,7 +36,7 @@ dev/                                  -> repository root: one installable layer
   file belongs under `src/`.
 - **Document validators live in an external crate.** `reviewers` uses only
   `std`, with no IO or external dependencies, and does not depend on the layer.
-  The layer declares `reviewers = "0.1.0"` from crates.io; the crate lives in
+  The layer declares `reviewers = "0.1.1"` from crates.io; the crate lives in
   its own repository and is released independently.
 - **One feature = one code folder + one doc file per language.** A feature
   `<feature>` lives in `src/features/<feature>/` and is documented in

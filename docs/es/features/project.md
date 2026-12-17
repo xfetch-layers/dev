@@ -238,7 +238,8 @@ xfetch dev project editorconfig [--json]
 ```
 
 Si no existe `.editorconfig`, el comando devuelve válido con código `0` y
-`note: "no .editorconfig"`. En caso contrario lee hasta 256 KiB y valida:
+`note: "no .editorconfig"`. En caso contrario lee hasta 256 KiB y valida
+(mediante `reviewers::editorconfig::validate`):
 
 - el archivo empieza con `root = true` antes de cualquier sección;
 - las cabeceras de sección usan `[nombre]` con nombre no vacío;

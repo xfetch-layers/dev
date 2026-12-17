@@ -92,11 +92,18 @@ JSON.
 - `shell` ejecuta el intérprete elegido solo con `-n`.
 - `links` extrae enlaces de Markdown, HTML, CSS, SVG, XML, reStructuredText,
   AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, documentos
-  estructurados JSON/YAML e iCalendar, ignora URLs externas y resuelve
-  rutas/anclas relativas.
+  estructurados JSON/YAML e iCalendar, ignora URLs externas y resuelve rutas
+  relativas y anclas, incluidas las de archivos destino cuyo formato las
+  define.
 - `doc --all`, `links --all` y `all`/`--all` prefijan cada línea de resultado
   con la ruta del documento; `all` combina validación de documentos y enlaces.
-- `schema check` soporta el subconjunto documentado de JSON Schema.
+- `schema check` soporta el subconjunto documentado de JSON Schema con un
+  documento JSON estricto y un schema JSON o YAML.
+- Los chequeos puros de texto (validadores de formato y diagnósticos
+  estructurados, helpers de enlaces y encabezados, validación de instancias JSON
+  Schema, validación de changelog y validación de EditorConfig) vienen del crate
+  `reviewers`; la capa posee el parseo de argumentos, lecturas acotadas,
+  resolución de rutas y renderizado de salida.
 - No se modifica nada ni se usa red.
 
 **Modos de fallo:** los documentos inválidos salen con `2` e incluyen errores con

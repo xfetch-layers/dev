@@ -42,10 +42,14 @@ python3 scripts/generate_catalog.py --check
   `--line`; `review links --all` y el informe combinado `review all`.
 - Helpers de proyecto para formatos, frameworks (catálogo, manifiestos,
   matchers y escaneo), lenguajes, scripts y chequeos de salud/higiene
-  seleccionados.
-- Validación de changelog de `review`, extracción de destinos de enlaces,
-  subconjunto de JSON Schema y helpers de TOC; manejo de argumentos de
-  `release semver`; parsing compartido de semver.
+  seleccionados, incluido el cableado del comando `.editorconfig`; el chequeo de
+  versión en changelog de release usa el modelo parseado de changelog.
+- Orquestación de comandos de `review`: validación de documentos, extracción
+  de enlaces y chequeo de anclas entre archivos, comandos de changelog y schema,
+  recorrido de directorios, `--all`, diagnósticos de `--line` y renderizado de
+  TOC. Los chequeos puros de formato, enlaces, encabezados, instancias JSON
+  Schema y changelog viven y se prueban en el crate `reviewers`.
+- Manejo de argumentos de `release semver` y parsing compartido de semver.
 - Paridad de generación del catálogo (`index.json` coincide con
   `xfetch-layer.json`) y sintaxis JSON.
 - La capa no tiene un crate `tests/` separado; los tests unitarios viven en
