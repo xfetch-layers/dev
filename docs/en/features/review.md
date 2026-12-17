@@ -309,8 +309,11 @@ Behavior:
   slugs are lowercase ASCII alphanumerics; whitespace, `-` and `_` collapse to
   `-`; other characters are dropped; repeated headings get `-1`, `-2`, ...
   suffixes.
-- A relative path target must exist on disk; links to another file are not
-  checked for anchors.
+- A relative path target must exist on disk. If the target exists, includes an
+  `#anchor` and its detected format defines anchors (Markdown, HTML, SVG, XML,
+  reStructuredText, AsciiDoc, Org, TeX or Typst), the anchor is checked against
+  the target file's anchors; targets in other formats or unreadable targets are
+  treated as existing without anchor verification.
 - At most 5,000 links are counted.
 - With `--all`, every extracted link is printed, including valid and external
   links, as `file:line target (status)`. Status is `ok`, `external`,
@@ -407,7 +410,8 @@ xfetch dev review changelog [path] [--json]
 ```
 
 Validates a Keep a Changelog file. The default path is `CHANGELOG.md`; the file
-is read up to 256 KiB and fenced code blocks are ignored.
+is read up to 256 KiB and fenced code blocks are ignored. The pure validation
+lives in `reviewers::changelog`.
 
 Rules:
 
@@ -452,10 +456,11 @@ xfetch dev review toc <path> [--check] [--json]
 Prints a table of contents for a Markdown file, or verifies same-file anchor
 links with `--check`. The file is read up to 4 MiB.
 
-Headings are lines starting with one to six `#` characters (outside fenced code
-blocks) followed by a non-empty title. Slugs use the same algorithm as
-`review links`: lowercase ASCII alphanumerics, whitespace/`-`/`_` collapsed to
-`-`, repeated headings suffixed `-1`, `-2`, ....
+Headings are lines whose trimmed start has one to six `#` characters (outside
+YAML front matter and backtick or tilde fenced code blocks) followed by a
+non-empty title. The scan and slugs come from `reviewers::formats::md::headings`,
+shared with `review links`: lowercase ASCII alphanumerics, whitespace/`-`/`_`
+collapsed to `-`, repeated headings suffixed `-1`, `-2`, ....
 
 Without `--check` the command renders two-space-indented Markdown bullets:
 
@@ -476,7 +481,8 @@ JSON output without `--check`:
 }
 ```
 
-With `--check`, every same-file anchor link (`#...`) in the raw file is compared
+With `--check`, same-file anchor links (`#...`) extracted from the Markdown
+(front matter, fenced code blocks and inline code are ignored) are compared
 with the known heading slugs; missing anchors are listed in `missing_anchors`.
 JSON output for `--check`:
 
@@ -502,8 +508,10 @@ xfetch dev review schema check <doc> --schema <file> [--json]
 Validates a JSON document against a JSON Schema subset. The literal `check`
 action is required; `--schema` is required and accepts `--schema <file>` or
 `--schema=<file>`. Exactly one document path is accepted. Both files are read
-up to 4 MiB, must be valid UTF-8 and are parsed as strict JSON; parse or access
-errors are reported as errors (exit `2`, stderr).
+up to 4 MiB and must be valid UTF-8. The document is parsed as strict JSON while
+the schema may be JSON or YAML; parse or access errors are reported as errors
+(exit `2`, stderr). Instance validation is provided by the external `reviewers`
+crate (`validate_instance`).
 
 Supported schema keywords:
 
@@ -514,7 +522,8 @@ Supported schema keywords:
 - `items` for arrays;
 - `enum`, `const` for any value;
 - `minLength`, `maxLength` measured in characters for strings;
-- `minimum`, `maximum` for numbers.
+- `minimum`, `maximum` for numbers;
+- boolean schemas (`true` accepts any value, `false` rejects every value).
 
 Error paths use `$`, `$.key` and `$[index]` notation. Text output:
 `ok: <doc> matches <schema>`, or `invalid: <doc>` followed by `- <error>`

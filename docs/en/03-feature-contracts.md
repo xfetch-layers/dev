@@ -90,11 +90,16 @@ for `shell`, `--check` for `toc`, `--schema` for `schema check`, and `--json`.
 - `shell` runs the selected interpreter with `-n` only.
 - `links` extracts links from Markdown, HTML, CSS, SVG, XML, reStructuredText,
   AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, JSON/YAML structured
-  documents and iCalendar, ignores external URLs and resolves relative
-  paths/anchors.
+  documents and iCalendar, ignores external URLs and resolves relative paths
+  and anchors, including anchors in target files whose format defines them.
 - `doc --all`, `links --all` and `all`/`--all` prefix every result line with the
   document path; `all` combines document validation and link checking.
-- `schema check` supports the documented JSON Schema subset.
+- `schema check` supports the documented JSON Schema subset with a strict JSON
+  document and a JSON or YAML schema.
+- Pure text checks (format validators and structured diagnostics, link and
+  heading helpers, JSON Schema instance validation, changelog validation and
+  EditorConfig validation) come from the `reviewers` crate; the layer owns
+  argument parsing, bounded reads, path resolution and output rendering.
 - Nothing is modified; no network is used.
 
 **Failure modes:** invalid documents exit with `2` and include line-aware

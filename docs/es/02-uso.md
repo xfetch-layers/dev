@@ -310,11 +310,12 @@ xfetch dev review links docs/ --json
 xfetch dev review links docs/ --all
 ```
 
-Resuelve enlaces relativos y `#anchors` del mismo archivo en Markdown, HTML,
-CSS, SVG, XML, reStructuredText, AsciiDoc, Org, TeX, Typst, BibTeX, Protocol
-Buffers, documentos estructurados JSON/YAML e iCalendar. Las URLs externas se
-ignoran. `--all` muestra todos los enlaces con su estado y prefija cada línea con
-la ruta del documento.
+Resuelve enlaces relativos y `#anchors` (del mismo archivo y de archivos
+destino cuyo formato define anclas) en Markdown, HTML, CSS, SVG, XML,
+reStructuredText, AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers,
+documentos estructurados JSON/YAML e iCalendar. Las URLs externas se ignoran.
+`--all` muestra todos los enlaces con su estado y prefija cada línea con la ruta
+del documento.
 
 ### `review all`
 
@@ -368,7 +369,8 @@ xfetch dev review schema check manifest.json --schema schema.json --json
 
 Valida JSON contra el subconjunto soportado de JSON Schema: `type`, `required`,
 `properties`, `additionalProperties`, `items`, `enum`, `const`, `minLength`,
-`maxLength`, `minimum` y `maximum`.
+`maxLength`, `minimum`, `maximum` y esquemas booleanos. El archivo de schema
+puede ser JSON o YAML; el documento debe ser JSON estricto.
 
 ## release
 

@@ -80,4 +80,4 @@ python3 scripts/generate_catalog.py --check
 Document format validators live in the external
 [`reviewers`](https://github.com/rscluster/reviewers) crate, published on
 crates.io with its own versioning and release cycle. The layer depends on
-`reviewers = "0.1.0"` and does not vendor, patch or publish the crate.
+`reviewers = "0.1.1"` and does not vendor, patch or publish the crate.

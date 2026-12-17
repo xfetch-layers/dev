@@ -5,9 +5,7 @@ use serde_json::json;
 use crate::features::FeatureResult;
 use crate::features::util;
 
-use validate::validate;
-
-mod validate;
+use reviewers::changelog::validate;
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     if args.iter().any(|arg| crate::features::util::is_help(arg)) {
@@ -33,16 +31,21 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     let path = path.unwrap_or_else(|| "CHANGELOG.md".to_string());
     let resolved = util::resolve(cwd, &path);
     let text = util::read_text(&resolved, 256 * 1024)?;
-    let (versions, errors) = validate(&text);
-    let valid = errors.is_empty();
+    let report = validate(&text);
+    let valid = report.errors.is_empty();
+    let versions: Vec<serde_json::Value> = report
+        .versions
+        .iter()
+        .map(|version| json!({ "version": version.version, "date": version.date }))
+        .collect();
 
-    let value = json!({
-        "path": resolved.display().to_string(),
-        "valid": valid,
-        "versions": versions,
-        "errors": errors,
-    });
     let output = if json_output {
+        let value = json!({
+            "path": resolved.display().to_string(),
+            "valid": valid,
+            "versions": &versions,
+            "errors": &report.errors,
+        });
         crate::features::to_json(&value)?
     } else if valid {
         format!(
@@ -52,7 +55,7 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         )
     } else {
         let mut text = format!("invalid: {}\n", resolved.display());
-        for error in &errors {
+        for error in &report.errors {
             text.push_str(&format!("- {error}\n"));
         }
         text.truncate(text.trim_end().len());
@@ -65,3 +68,5 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     }
 }
 
+#[cfg(test)]
+mod tests;

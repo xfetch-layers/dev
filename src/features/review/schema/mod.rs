@@ -1,15 +1,10 @@
 mod help;
 use help::help;
-use std::path::Path;
-
-use serde_json::Value;
 
 use crate::features::FeatureResult;
 use crate::features::util;
 
-mod validate;
-
-use validate::validate;
+use reviewers::{InstanceError, validate_instance};
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     if args.iter().any(|arg| crate::features::util::is_help(arg)) {
@@ -55,10 +50,18 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
 
     let doc_resolved = util::resolve(cwd, &doc_path);
     let schema_resolved = util::resolve(cwd, &schema_path);
-    let doc = read_json(&doc_resolved)?;
-    let schema = read_json(&schema_resolved)?;
-    let mut errors = Vec::new();
-    validate(&schema, &doc, "$", &mut errors);
+    let doc_text = util::read_text(&doc_resolved, util::MAX_FILE_BYTES)?;
+    let schema_text = util::read_text(&schema_resolved, util::MAX_FILE_BYTES)?;
+    let errors = validate_instance(&schema_text, &doc_text).map_err(|error| match error {
+        InstanceError::Schema(message) => format!(
+            "cannot parse '{}' as JSON Schema: {message}",
+            schema_resolved.display()
+        ),
+        InstanceError::Instance(message) => format!(
+            "cannot parse '{}' as JSON: {message}",
+            doc_resolved.display()
+        ),
+    })?;
     let valid = errors.is_empty();
 
     let value = serde_json::json!({
@@ -86,9 +89,5 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     }
 }
 
-fn read_json(path: &Path) -> Result<Value, String> {
-    let text = util::read_text(path, util::MAX_FILE_BYTES)?;
-    serde_json::from_str(&text)
-        .map_err(|error| format!("cannot parse '{}' as JSON: {error}", path.display()))
-}
-
+#[cfg(test)]
+mod tests;

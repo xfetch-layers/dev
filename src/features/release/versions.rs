@@ -36,7 +36,14 @@ pub(super) fn index_version(path: &Path) -> Option<String> {
 }
 
 pub(super) fn changelog_mentions(path: &Path, version: &str) -> bool {
-    std::fs::read_to_string(path)
-        .map(|text| text.contains(version))
-        .unwrap_or(false)
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return false;
+    };
+    reviewers::changelog::validate(&text)
+        .versions
+        .iter()
+        .any(|entry| entry.version == version)
 }
+
+#[cfg(test)]
+mod tests;

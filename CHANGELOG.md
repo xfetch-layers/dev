@@ -1,5 +1,38 @@
 # Changelog
 
+## 17-12-2026
+
+### Changed
+
+- `xfetch dev review links` now validates `#anchor` fragments against target
+  files whose format defines anchors (Markdown, HTML, SVG, XML, reStructuredText,
+  AsciiDoc, Org, TeX and Typst), caching target anchors per file. Targets in
+  other formats or unreadable targets are treated as existing without anchor
+  verification.
+- `review toc`, `review schema check` and `review changelog` now delegate their
+  pure text logic to the external `reviewers` crate (`formats::md::headings`,
+  `validate_instance` and `changelog::validate`); the layer keeps argument
+  parsing, bounded file reads, path resolution and output rendering.
+- `review schema check` accepts JSON or YAML schema files, supports boolean
+  schemas and applies `additionalProperties: false` even without a `properties`
+  map.
+- Markdown heading extraction for `review toc` now comes from the library and
+  skips YAML front matter and backtick/tilde fenced code blocks consistently
+  with `review links`.
+- `review doc --line` now consumes structured diagnostics from
+  `reviewers::validate_diagnostics`; the layer no longer parses line numbers
+  from error strings and the text/JSON diagnostic output is unchanged.
+- `project editorconfig` now delegates semantic validation to
+  `reviewers::editorconfig::validate`; the layer only resolves the path, reads
+  the bounded file and renders the report.
+- `review toc --check` now uses `reviewers::formats::links::extract` and
+  `split_anchor`, so anchor-like text in front matter, fenced code blocks and
+  inline code is no longer reported as a missing anchor.
+- `release check` now matches the changelog version against the parsed versions
+  from `reviewers::changelog::validate` instead of a raw substring search.
+- Updated the external `reviewers` dependency to the published `0.1.1`
+  release; the temporary local path patch was removed.
+
 ## 16-12-2026
 
 ### Added
