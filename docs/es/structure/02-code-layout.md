@@ -223,9 +223,7 @@ dev/
     │   │   ├── changelog/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
-    │   │   │   ├── validate/
-    │   │   │   │   └── tests.rs
-    │   │   │   └── validate.rs
+    │   │   │   └── tests.rs
     │   │   ├── doc/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
@@ -240,9 +238,7 @@ dev/
     │   │   ├── schema/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
-    │   │   │   ├── validate/
-    │   │   │   │   └── tests.rs
-    │   │   │   └── validate.rs
+    │   │   │   └── tests.rs
     │   │   ├── shell/
     │   │   │   ├── help.rs
     │   │   │   └── mod.rs
@@ -329,10 +325,11 @@ Ejemplos de la división:
 - `release/` separa el shell de la feature, `check/`, `semver/` y los helpers
   lectores de versión (`versions`).
 - `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `shell/`,
-  `changelog/`, `toc/`, `schema/`); los validadores de comandos viven en
-  `validate.rs`. Los validadores de formato de documento vienen del crate
-  externo `reviewers`, con un módulo por formato y helpers Markdown
-  compartidos.
+  `changelog/`, `toc/`, `schema/`) con parseo de argumentos, lecturas acotadas,
+  resolución de rutas y renderizado. Los chequeos puros de texto vienen del
+  crate externo `reviewers`: validadores de formato, extracción de enlaces y
+  anclas, encabezados Markdown, validación de instancias JSON Schema y
+  validación de changelog.
 - `tools/` da carpetas propias a `versions`, `env` y `toolchain` y comparte el
   parseo de flags mediante `util::parse_json_args`; `check/` separa detección
   (`detect.rs`) de render (`render.rs`).

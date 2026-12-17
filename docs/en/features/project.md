@@ -235,7 +235,8 @@ xfetch dev project editorconfig [--json]
 ```
 
 If `.editorconfig` is absent, the command returns valid with exit code `0` and
-`note: "no .editorconfig"`. Otherwise it reads up to 256 KiB and validates:
+`note: "no .editorconfig"`. Otherwise it reads up to 256 KiB and validates
+(through `reviewers::editorconfig::validate`):
 
 - the file starts with `root = true` before any section;
 - section headers use `[name]` with a non-empty name;

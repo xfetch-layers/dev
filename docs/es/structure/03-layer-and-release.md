@@ -81,4 +81,4 @@ python3 scripts/generate_catalog.py --check
 Los validadores de formatos de documento viven en el crate externo
 [`reviewers`](https://github.com/rscluster/reviewers), publicado en crates.io
 con su propio versionado y ciclo de release. La capa depende de
-`reviewers = "0.1.0"` y no vende, parchea ni publica el crate.
+`reviewers = "0.1.1"` y no vende, parchea ni publica el crate.

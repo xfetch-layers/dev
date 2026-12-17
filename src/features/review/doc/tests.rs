@@ -72,21 +72,17 @@ fn collects_directory_files_by_format() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn extracts_first_reported_line_number() {
-    assert_eq!(error_line("line 7: broken"), Some(7));
-    assert_eq!(error_line("JSON: line 2: expected value"), Some(2));
-    assert_eq!(
-        error_line("line 5: duplicate heading anchor 'x' (first at line 3)"),
-        Some(5)
-    );
-    assert_eq!(error_line("missing level-1 heading (use '# Title')"), None);
+fn review_diagnostic(line: usize, message: &str) -> ReviewDiagnostic {
+    ReviewDiagnostic {
+        line: Some(line),
+        message: message.to_string(),
+    }
 }
 
 #[test]
 fn builds_context_with_previous_and_next_lines() {
     let text = "one\ntwo\nthree\nfour\n";
-    let diagnostic = Diagnostic::from_error("line 3: bad", text);
+    let diagnostic = Diagnostic::from_review(review_diagnostic(3, "line 3: bad"), text);
     assert_eq!(diagnostic.line, Some(3));
     assert_eq!(diagnostic.source.as_deref(), Some("three"));
     let lines: Vec<(usize, &str)> = diagnostic
@@ -100,10 +96,10 @@ fn builds_context_with_previous_and_next_lines() {
 #[test]
 fn handles_first_and_last_line_context() {
     let text = "one\ntwo\n";
-    let first = Diagnostic::from_error("line 1: bad", text);
+    let first = Diagnostic::from_review(review_diagnostic(1, "line 1: bad"), text);
     let first_lines: Vec<usize> = first.context.iter().map(|entry| entry.line).collect();
     assert_eq!(first_lines, vec![1, 2]);
-    let last = Diagnostic::from_error("line 2: bad", text);
+    let last = Diagnostic::from_review(review_diagnostic(2, "line 2: bad"), text);
     let last_lines: Vec<usize> = last.context.iter().map(|entry| entry.line).collect();
     assert_eq!(last_lines, vec![1, 2]);
 }

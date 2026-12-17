@@ -2,13 +2,15 @@ mod help;
 use help::help;
 mod files;
 
-use std::path::Path;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
 use crate::features::{FeatureResult, to_json, util};
 
-use reviewers::formats::links::{anchors, extract, is_external, split_anchor};
+use reviewers::detect_format;
+use reviewers::formats::links::{anchors, extract, is_external, split_anchor, supports_anchors};
 
 use files::collect_files;
 
@@ -50,6 +52,7 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     let mut total_links = 0usize;
     let mut broken = Vec::new();
     let mut entries = Vec::new();
+    let mut anchor_cache: HashMap<PathBuf, Option<HashSet<String>>> = HashMap::new();
     'files: for (file, format) in &files {
         let file_name = file.display().to_string();
         let Ok(text) = util::read_text(file, util::MAX_FILE_BYTES) else {
@@ -83,9 +86,7 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
                 } else {
                     let base = file.parent().unwrap_or(Path::new("."));
                     let target_path = base.join(&path_part);
-                    if target_path.exists() {
-                        "ok"
-                    } else {
+                    if !target_path.exists() {
                         broken.push(json!({
                             "file": &file_name,
                             "line": link.line,
@@ -93,6 +94,20 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
                             "reason": "missing file",
                         }));
                         "missing file"
+                    } else if let Some(anchor) = anchor
+                        && target_path.is_file()
+                        && let Some(known) = target_anchors(&target_path, &mut anchor_cache)
+                        && !known.contains(&anchor)
+                    {
+                        broken.push(json!({
+                            "file": &file_name,
+                            "line": link.line,
+                            "link": &target,
+                            "reason": "missing anchor",
+                        }));
+                        "missing anchor"
+                    } else {
+                        "ok"
                     }
                 }
             };
@@ -162,6 +177,23 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     } else {
         Ok(FeatureResult::invalid(output))
     }
+}
+
+fn target_anchors<'a>(
+    path: &Path,
+    cache: &'a mut HashMap<PathBuf, Option<HashSet<String>>>,
+) -> Option<&'a HashSet<String>> {
+    cache
+        .entry(path.to_path_buf())
+        .or_insert_with(|| {
+            let format = detect_format(path)?;
+            if !supports_anchors(format) {
+                return None;
+            }
+            let text = util::read_text(path, util::MAX_FILE_BYTES).ok()?;
+            Some(anchors(format, &text))
+        })
+        .as_ref()
 }
 
 #[cfg(test)]

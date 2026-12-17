@@ -323,8 +323,11 @@ Comportamiento:
   alfanuméricos ASCII en minúscula; espacios, `-` y `_` se colapsan a `-`;
   otros caracteres se descartan; los encabezados repetidos llevan sufijos
   `-1`, `-2`, ...
-- Un destino de ruta relativa debe existir en disco; los enlaces a otro archivo
-  no verifican anclas.
+- Un destino de ruta relativa debe existir en disco. Si el destino existe,
+  incluye un `#anchor` y su formato detectado define anclas (Markdown, HTML,
+  SVG, XML, reStructuredText, AsciiDoc, Org, TeX o Typst), el ancla se valida
+  contra las anclas del archivo destino; los destinos de otros formatos o
+  ilegibles se tratan como existentes sin verificar anclas.
 - Se cuentan como máximo 5000 enlaces.
 - Con `--all`, se muestran todos los enlaces extraídos, incluidos los válidos y
   externos, como `file:line target (status)`. El estado es `ok`, `external`,
@@ -424,7 +427,8 @@ xfetch dev review changelog [ruta] [--json]
 ```
 
 Valida un archivo Keep a Changelog. La ruta por defecto es `CHANGELOG.md`; el
-archivo se lee hasta 256 KiB y los bloques de código con fence se ignoran.
+archivo se lee hasta 256 KiB y los bloques de código con fence se ignoran. La
+validación pura vive en `reviewers::changelog`.
 
 Reglas:
 
@@ -469,10 +473,12 @@ xfetch dev review toc <ruta> [--check] [--json]
 Imprime una tabla de contenido de un archivo Markdown o, con `--check`, verifica
 enlaces de ancla del mismo archivo. El archivo se lee hasta 4 MiB.
 
-Los encabezados son líneas que empiezan con uno a seis `#` (fuera de bloques de
-código con fence) seguidos de un título no vacío. Los slugs usan el mismo
-algoritmo que `review links`: alfanuméricos ASCII en minúscula, espacios/`-`/`_`
-colapsados a `-`, encabezados repetidos con sufijos `-1`, `-2`, ...
+Los encabezados son líneas cuyo inicio recortado tiene uno a seis `#` (fuera
+del front matter YAML y de bloques de código con fence de comillas invertidas o
+tildes) seguidos de un título no vacío. El escaneo y los slugs vienen de
+`reviewers::formats::md::headings`, compartidos con `review links`:
+alfanuméricos ASCII en minúscula, espacios/`-`/`_` colapsados a `-`,
+encabezados repetidos con sufijos `-1`, `-2`, ...
 
 Sin `--check` el comando renderiza viñetas Markdown con indentación de dos
 espacios:
@@ -494,9 +500,10 @@ Salida JSON sin `--check`:
 }
 ```
 
-Con `--check`, cada enlace de ancla del mismo archivo (`#...`) en el archivo sin
-procesar se compara con los slugs de encabezados conocidos; las anclas
-faltantes se listan en `missing_anchors`. Salida JSON con `--check`:
+Con `--check`, los enlaces de ancla del mismo archivo (`#...`) extraídos del
+Markdown (se ignoran front matter, bloques de código con fence y código inline)
+se comparan con los slugs de encabezados conocidos; las anclas faltantes se
+listan en `missing_anchors`. Salida JSON con `--check`:
 
 ```json
 {
@@ -520,9 +527,11 @@ xfetch dev review schema check <doc> --schema <archivo> [--json]
 Valida un documento JSON contra un subconjunto de JSON Schema. La acción
 literal `check` es obligatoria; `--schema` es obligatorio y acepta
 `--schema <archivo>` o `--schema=<archivo>`. Se acepta exactamente una ruta de
-documento. Ambos archivos se leen hasta 4 MiB, deben ser UTF-8 válido y se
-parsean como JSON estricto; los errores de parseo o acceso se informan como
-errores (salida `2`, stderr).
+documento. Ambos archivos se leen hasta 4 MiB y deben ser UTF-8 válido. El
+documento se parsea como JSON estricto y el schema puede ser JSON o YAML; los
+errores de parseo o acceso se informan como errores (salida `2`, stderr). La
+validación de instancias la aporta el crate externo `reviewers`
+(`validate_instance`).
 
 Palabras clave de schema soportadas:
 
@@ -533,7 +542,8 @@ Palabras clave de schema soportadas:
 - `items` para arreglos;
 - `enum`, `const` para cualquier valor;
 - `minLength`, `maxLength` medidos en caracteres para strings;
-- `minimum`, `maximum` para números.
+- `minimum`, `maximum` para números;
+- esquemas booleanos (`true` acepta cualquier valor, `false` rechaza todos).
 
 Las rutas de error usan notación `$`, `$.key` y `$[index]`. Salida de texto:
 `ok: <doc> matches <schema>`, o `invalid: <doc>` seguido de líneas `- <error>`.

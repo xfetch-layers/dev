@@ -5,7 +5,10 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use reviewers::formats::{DocFormat, detect_format, parse_format, validate};
+use reviewers::formats::{
+    Diagnostic as ReviewDiagnostic, DocFormat, detect_format, parse_format,
+    validate_diagnostics,
+};
 use crate::features::{FeatureResult, to_json};
 
 const MAX_DOC_BYTES: u64 = 4 * 1024 * 1024;
@@ -197,10 +200,9 @@ struct ContextLine {
 }
 
 impl Diagnostic {
-    fn from_error(message: &str, text: &str) -> Self {
-        let line = error_line(message);
+    fn from_review(diagnostic: ReviewDiagnostic, text: &str) -> Self {
         let lines: Vec<&str> = text.lines().collect();
-        let (source, context) = match line {
+        let (source, context) = match diagnostic.line {
             Some(number) if number >= 1 && number <= lines.len() => {
                 let source = lines[number - 1].to_string();
                 let start = number.saturating_sub(1).max(1);
@@ -216,8 +218,8 @@ impl Diagnostic {
             _ => (None, Vec::new()),
         };
         Self {
-            message: message.to_string(),
-            line,
+            message: diagnostic.message,
+            line: diagnostic.line,
             source,
             context,
         }
@@ -236,26 +238,15 @@ impl Diagnostic {
     }
 }
 
-fn error_line(message: &str) -> Option<usize> {
-    let mut search = message;
-    while let Some(index) = search.find("line ") {
-        let rest = &search[index + "line ".len()..];
-        let digits: String = rest.chars().take_while(|ch| ch.is_ascii_digit()).collect();
-        if let Ok(line) = digits.parse::<usize>()
-            && line > 0
-        {
-            return Some(line);
-        }
-        search = rest;
-    }
-    None
-}
-
 impl FileReport {
-    fn new(path: String, errors: Vec<String>, text: &str) -> Self {
-        let diagnostics = errors
+    fn new(path: String, diagnostics: Vec<ReviewDiagnostic>, text: &str) -> Self {
+        let errors = diagnostics
             .iter()
-            .map(|error| Diagnostic::from_error(error, text))
+            .map(|diagnostic| diagnostic.message.clone())
+            .collect();
+        let diagnostics = diagnostics
+            .into_iter()
+            .map(|diagnostic| Diagnostic::from_review(diagnostic, text))
             .collect();
         Self {
             path,
@@ -265,7 +256,14 @@ impl FileReport {
     }
 
     fn from_error(path: String, error: String) -> Self {
-        Self::new(path, vec![error], "")
+        Self::new(
+            path,
+            vec![ReviewDiagnostic {
+                line: None,
+                message: error,
+            }],
+            "",
+        )
     }
 
     fn json(&self, include_lines: bool) -> Value {
@@ -443,15 +441,14 @@ fn validate_file(path: &Path, format: DocFormat) -> Result<FileReport, String> {
     let text = match String::from_utf8(bytes) {
         Ok(text) => text,
         Err(_) => {
-            return Ok(FileReport::new(
+            return Ok(FileReport::from_error(
                 path_display,
-                vec!["file is not valid UTF-8".to_string()],
-                "",
+                "file is not valid UTF-8".to_string(),
             ));
         }
     };
-    let errors = validate(format, &text);
-    Ok(FileReport::new(path_display, errors, &text))
+    let diagnostics = validate_diagnostics(format, &text);
+    Ok(FileReport::new(path_display, diagnostics, &text))
 }
 
 fn collect_all_files(root: &Path) -> Vec<(PathBuf, DocFormat)> {
