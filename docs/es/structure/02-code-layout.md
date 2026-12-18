@@ -214,6 +214,10 @@ dev/
     │   │   │   └── mod.rs
     │   │   ├── help.rs
     │   │   ├── mod.rs
+    │   │   ├── notes/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
     │   │   ├── semver/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
@@ -229,8 +233,22 @@ dev/
     │   │   │   ├── mod.rs
     │   │   │   └── tests.rs
     │   │   ├── help.rs
+    │   │   ├── imports/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
     │   │   ├── links/
     │   │   │   ├── files.rs
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
+    │   │   ├── lines/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── render.rs
+    │   │   │   ├── syntax.rs
+    │   │   │   └── tests.rs
+    │   │   ├── manifest/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
     │   │   │   └── tests.rs
@@ -255,6 +273,10 @@ dev/
     │   │   │   └── mod.rs
     │   │   ├── help.rs
     │   │   ├── mod.rs
+    │   │   ├── paths/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
     │   │   ├── toolchain/
     │   │   │   ├── help.rs
     │   │   │   └── mod.rs
@@ -287,8 +309,8 @@ desde una sola lista.
 - `feature.rs` define el trait interno `Feature`: `name`, `summary`, `run` y
   `describe`.
 - `layer.rs` lee `LayerRequest`, gestiona `command`, `describe`, `pre_fetch`
-  y `post_render`, despacha las features, es dueño del help superior y escribe
-  un `LayerResponse`.
+  y `post_render` (que agrega el resumen de `review lines`), despacha las
+  features, es dueño del help superior y escribe un `LayerResponse`.
 - `registry.rs` resuelve una feature por nombre.
 
 Cada feature es una carpeta con su árbol de módulos y `help.rs`; cuando un
@@ -318,31 +340,39 @@ Ejemplos de la división:
   `walk.rs` y `format.rs` viven en `project/` porque los comparten varias
   subfeatures.
 - `project/scripts/`, `project/languages/` y `project/frameworks/` viven
-  directamente bajo `project/` porque son inventarios del proyecto, y dan a
-  cada subfeature una carpeta con el nombre de su comando y módulos de apoyo
-  dentro (`types`, `classify`, `detect`, `render`, `options`, `catalog`,
-  `manifests`, `scan`, ...).
-- `release/` separa el shell de la feature, `check/`, `semver/` y los helpers
-  lectores de versión (`versions`).
-- `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `shell/`,
-  `changelog/`, `toc/`, `schema/`) con parseo de argumentos, lecturas acotadas,
-  resolución de rutas y renderizado. Los chequeos puros de texto vienen del
-  crate externo `reviewers`: validadores de formato, extracción de enlaces y
-  anclas, encabezados Markdown, validación de instancias JSON Schema y
-  validación de changelog.
-- `tools/` da carpetas propias a `versions`, `env` y `toolchain` y comparte el
-  parseo de flags mediante `util::parse_json_args`; `check/` separa detección
-  (`detect.rs`) de render (`render.rs`).
+  directamente bajo `project/` porque son inventarios del proyecto, y dan a cada
+  subfeature una carpeta con el nombre de su comando y módulos de apoyo adentro
+  (`types`, `classify`, `detect`, `render`, `options`, `catalog`, `manifests`,
+  `scan`, ...).
+- `release/` separa el shell de la feature, `check/`, `semver/`, `notes/` y los
+  helpers lectores de versión (`versions`).
+- `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `imports/`,
+  `lines/`, `manifest/`, `shell/`, `changelog/`, `toc/`, `schema/`, `all/`) con
+  parseo de argumentos, lecturas acotadas, resolución de rutas y renderizado.
+  `imports/` comprueba imports relativos de JavaScript/TypeScript; `lines/`
+  acepta un archivo, un directorio o `--all`, filtra por `--language` y puede
+  emitir totales agregados. `manifest/` valida `Cargo.toml` / `package.json`;
+  `shell/` soporta `--shellcheck`. Los chequeos puros de texto vienen del crate
+  externo `reviewers`: validadores de formato, conteo genérico de líneas de
+  código/comentario y presets de sintaxis, extracción de enlaces y anclas,
+  extracción/resolución de imports, renderizado de TOC Markdown, validación de
+  instancias JSON Schema, validación y notas de changelog, globs de EditorConfig
+  y semver.
+- `tools/` da carpetas propias a `versions`, `env`, `paths` y `toolchain` y
+  comparte el parseo de flags mediante `util::parse_json_args`; `paths/` resuelve
+  ejecutables en PATH y marca duplicados. `check/` separa detección
+  (`detect.rs`) de render (`render.rs`); `summary/` incluye opcionalmente totales
+  de líneas con `--lines`.
 
 Features actuales:
 
 | Módulo | Comando | Propósito | Referencia |
 | --- | --- | --- | --- |
 | `project/` | `xfetch dev project` | Detección, salud, higiene y ecosistema | [project](../features/project.md) |
-| `tools/` | `xfetch dev tools` | Versiones, entorno y pins de toolchain | [tools](../features/tools.md) |
-| `review/` | `xfetch dev review` | Documentos, enlaces, shell, changelogs, TOC y schemas | [review](../features/review.md) |
-| `release/` | `xfetch dev release` | Preflight de release y consistencia de versiones | [release](../features/release.md) |
-| `summary/` | `xfetch dev summary` | Resumen de proyecto y herramientas | [summary](../features/summary.md) |
+| `tools/` | `xfetch dev tools` | Versiones, rutas en PATH, entorno y pins de toolchain | [tools](../features/tools.md) |
+| `review/` | `xfetch dev review` | Documentos, enlaces, imports, líneas de código, manifests, shell, changelogs, TOC y schemas | [review](../features/review.md) |
+| `release/` | `xfetch dev release` | Preflight de release, checks de versión y notas de changelog | [release](../features/release.md) |
+| `summary/` | `xfetch dev summary` | Resumen de proyecto, herramientas y líneas opcionales | [summary](../features/summary.md) |
 | `check/` | `xfetch dev check` | Detectar y ejecutar formatters, linters y tests | [check](../features/check.md) |
 
 ## La feature `review`
@@ -352,6 +382,9 @@ La feature review agrupa las comprobaciones de documentos:
 ```text
 xfetch dev review doc <path> [--all] [--format auto|<format>] [--line]
 xfetch dev review links <path> [--all]
+xfetch dev review imports <path> [--all]
+xfetch dev review lines <path> [--language <list>] [--total] [--limit N]
+xfetch dev review manifest [path]
 xfetch dev review all <path> [--line]
 xfetch dev review shell <path>... [--shell bash|sh|zsh]
 xfetch dev review changelog [path]

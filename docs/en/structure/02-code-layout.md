@@ -214,6 +214,10 @@ dev/
     │   │   │   └── mod.rs
     │   │   ├── help.rs
     │   │   ├── mod.rs
+    │   │   ├── notes/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
     │   │   ├── semver/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
@@ -229,8 +233,22 @@ dev/
     │   │   │   ├── mod.rs
     │   │   │   └── tests.rs
     │   │   ├── help.rs
+    │   │   ├── imports/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
     │   │   ├── links/
     │   │   │   ├── files.rs
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
+    │   │   ├── lines/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── render.rs
+    │   │   │   ├── syntax.rs
+    │   │   │   └── tests.rs
+    │   │   ├── manifest/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
     │   │   │   └── tests.rs
@@ -255,6 +273,10 @@ dev/
     │   │   │   └── mod.rs
     │   │   ├── help.rs
     │   │   ├── mod.rs
+    │   │   ├── paths/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
     │   │   ├── toolchain/
     │   │   │   ├── help.rs
     │   │   │   └── mod.rs
@@ -286,8 +308,8 @@ declares the feature modules and builds the registry from one list.
 - `feature.rs` defines the internal `Feature` trait: `name`, `summary`, `run`
   and `describe`.
 - `layer.rs` reads `LayerRequest`, handles `command`, `describe`,
-  `pre_fetch` and `post_render`, dispatches features, owns the top-level help
-  and writes one `LayerResponse`.
+  `pre_fetch` and `post_render` (which appends the `review lines` summary),
+  dispatches features, owns the top-level help and writes one `LayerResponse`.
 - `registry.rs` resolves a feature by name.
 
 Each feature is a folder with its own module tree and `help.rs`; when a
@@ -319,26 +341,34 @@ Examples of the split:
   subfeature a folder named after its command with support modules inside
   (`types`, `classify`, `detect`, `render`, `options`, `catalog`, `manifests`,
   `scan`, ...).
-- `release/` splits the feature shell, `check/`, `semver/` and the version
-  reader helpers (`versions`).
-- `review/` gives every subcommand its own folder (`doc/`, `links/`, `shell/`,
-  `changelog/`, `toc/`, `schema/`) with argument parsing, bounded file reads,
-  path resolution and rendering. Pure text checks come from the external
-  `reviewers` crate: format validators, link extraction and anchors, Markdown
-  headings, JSON Schema instance validation and changelog validation.
-- `tools/` gives `versions`, `env` and `toolchain` their own folders and
-  shares flag parsing through `util::parse_json_args`; `check/` splits
-  detection (`detect.rs`) from rendering (`render.rs`).
+- `release/` splits the feature shell, `check/`, `semver/`, `notes/` and the
+  version reader helpers (`versions`).
+- `review/` gives every subcommand its own folder (`doc/`, `links/`, `imports/`,
+  `lines/`, `manifest/`, `shell/`, `changelog/`, `toc/`, `schema/`, `all/`)
+  with argument parsing, bounded file reads, path resolution and rendering.
+  `imports/` checks relative JavaScript/TypeScript imports; `lines/` accepts a
+  file, a directory or `--all`, filters by `--language`, and can emit aggregate
+  totals. `manifest/` validates `Cargo.toml` / `package.json`; `shell/` supports
+  `--shellcheck`. Pure text checks come from the external `reviewers` crate:
+  format validators, generic code/comment line counting and syntax presets,
+  link extraction and anchors, import extraction/resolution, Markdown TOC
+  rendering, JSON Schema instance validation, changelog validation/notes,
+  EditorConfig glob matching and semver.
+- `tools/` gives `versions`, `env`, `paths` and `toolchain` their own folders and
+  shares flag parsing through `util::parse_json_args`; `paths/` resolves
+  executables on PATH and flags duplicates. `check/` splits detection
+  (`detect.rs`) from rendering (`render.rs`); `summary/` optionally includes
+  aggregate line counts with `--lines`.
 
 Current features:
 
 | Module | Command | Purpose | Reference |
 | --- | --- | --- | --- |
 | `project/` | `xfetch dev project` | Detection, health checks, hygiene and ecosystem facts | [project](../features/project.md) |
-| `tools/` | `xfetch dev tools` | Tool versions, environment and toolchain pins | [tools](../features/tools.md) |
-| `review/` | `xfetch dev review` | Documents, links, shell, changelogs, TOC and schemas | [review](../features/review.md) |
-| `release/` | `xfetch dev release` | Release preflight and version consistency | [release](../features/release.md) |
-| `summary/` | `xfetch dev summary` | Project and tool overview | [summary](../features/summary.md) |
+| `tools/` | `xfetch dev tools` | Tool versions, PATH lookup, environment and toolchain pins | [tools](../features/tools.md) |
+| `review/` | `xfetch dev review` | Documents, links, imports, code lines, manifests, shell, changelogs, TOC and schemas | [review](../features/review.md) |
+| `release/` | `xfetch dev release` | Release preflight, version checks and changelog notes | [release](../features/release.md) |
+| `summary/` | `xfetch dev summary` | Project, tool and optional line-count overview | [summary](../features/summary.md) |
 | `check/` | `xfetch dev check` | Detect and run formatters, linters and tests | [check](../features/check.md) |
 
 ## The `review` feature
@@ -348,6 +378,9 @@ The review feature groups document checks:
 ```text
 xfetch dev review doc <path> [--all] [--format auto|<format>] [--line]
 xfetch dev review links <path> [--all]
+xfetch dev review imports <path> [--all]
+xfetch dev review lines <path> [--language <list>] [--total] [--limit N]
+xfetch dev review manifest [path]
 xfetch dev review all <path> [--line]
 xfetch dev review shell <path>... [--shell bash|sh|zsh]
 xfetch dev review changelog [path]

@@ -1,6 +1,7 @@
 mod help;
 use help::{USAGE, help};
 mod env;
+mod paths;
 mod toolchain;
 mod versions;
 
@@ -56,6 +57,7 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     match first.as_str() {
         "versions" | "list" => versions::run(rest),
         "env" => env::env(rest),
+        "path" | "paths" => paths::paths(rest),
         "toolchain" => toolchain::toolchain(rest, cwd),
         other => {
             if args.iter().any(|arg| is_help(arg)) {

@@ -13,6 +13,7 @@ checks (clean worktree and release tag) live in the `git` layer:
 xfetch dev release [check] [--json]
 xfetch dev release check [--json]
 xfetch dev release semver [version] [--json]
+xfetch dev release notes [version] [--path <file>] [--json]
 ```
 
 `xfetch dev release` without a subcommand is the default `check` command. When
@@ -22,10 +23,10 @@ the first argument starts with `-`, it is forwarded to `check`, so
 Help forms:
 
 - `xfetch dev release --help` (or `-h`, `help`) prints feature help.
-- `xfetch dev release check --help` and `xfetch dev release semver --help`
-  print command help.
+- `xfetch dev release check --help`, `xfetch dev release semver --help` and
+  `xfetch dev release notes --help` print command help.
 
-Both commands accept `-h`/`--help` and `--json`. Unknown arguments or
+All commands accept `-h`/`--help` and `--json`. Unknown arguments or
 subcommands exit `2`. Relative paths use the layer request working directory.
 
 ## `release` / `release check`
@@ -51,10 +52,11 @@ The report has these checks, each with status `ok` or `warn`:
 | `layer manifest` | `xfetch-layer.json` version exists |
 | `index version` | `index.json` entry version exists |
 | `version consistency` | all present versions are equal |
+| `semver` | every present version is valid SemVer 2.0.0 |
 | `changelog` | `CHANGELOG.md` mentions the version |
 
-`valid` is true only when Cargo, manifest and index versions are all present
-and consistent. A missing changelog entry is a warning, not a failure. A
+`valid` is true only when Cargo, manifest and index versions are all present,
+valid and consistent. A missing changelog entry is a warning, not a failure. A
 missing manifest or mismatched version fails the check (exit `2`). Git
 cleanliness and release tag checks are provided by the `git` layer:
 `xfetch git release <version>`.
@@ -69,6 +71,7 @@ valid: yes
 [ok] layer manifest       0.2.0
 [ok] index version        0.2.0
 [ok] version consistency  all versions match
+[ok] semver               all versions are valid semver
 [ok] changelog            mentions 0.2.0
 ```
 
@@ -128,6 +131,21 @@ JSON output:
 
 With an explicit argument, `source` is `"argument"`. Exit code is `0` when
 `invalid` is zero, `2` otherwise.
+
+## `release notes`
+
+```text
+xfetch dev release notes [version] [--path <file>] [--json]
+```
+
+Extracts the Markdown body of one changelog version heading using
+`reviewers::changelog::notes`. Without a version it uses the project version
+from `xfetch-layer.json` or `Cargo.toml`; `--path` defaults to
+`CHANGELOG.md` in the project root. Version matching ignores an optional `v`
+and is case-insensitive; headings inside fenced code blocks are ignored.
+
+Text output is the section body (or `no notes for <version>` when empty). JSON
+returns `path`, `version`, `found` and `notes`. A missing section exits `2`.
 
 ## Related documents
 

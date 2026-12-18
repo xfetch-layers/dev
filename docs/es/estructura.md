@@ -37,7 +37,7 @@ dev/                                  -> raíz del repositorio: una capa instala
   raíz. Ningún `.md` pertenece a `src/`.
 - **Los validadores viven en un crate externo.** `reviewers` usa solo `std`,
   sin IO ni dependencias externas, y no depende de la capa. La capa declara
-  `reviewers = "0.1.1"` desde crates.io; el crate vive en su propio repositorio
+  `reviewers = "0.1.2"` desde crates.io; el crate vive en su propio repositorio
   y se publica de forma independiente.
 - **Una feature = una carpeta de código + un archivo de documentación por
   idioma.** `<feature>` vive en `src/features/<feature>/` y se documenta en

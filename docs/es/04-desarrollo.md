@@ -74,7 +74,8 @@ No edites `src/main.rs`, `src/features/layer.rs` ni
 ## Convenciones de dependencias y módulos
 
 - Un crate de capa instalable con módulos feature-first bajo `src/features/`.
-  Los validadores de formatos de documento vienen del crate externo `reviewers`.
+  Los validadores de formatos de documento y la clasificación de líneas vienen
+  del crate externo `reviewers`.
 - `main.rs`, `layer.rs`, `feature.rs` y `registry.rs` se mantienen finos.
 - Los módulos de feature son dueños de su parsing, salida y tests.
 - No viven archivos Markdown bajo `src/`: la documentación de features vive en

@@ -62,7 +62,7 @@ impl Language {
     }
 }
 
-pub(super) fn language_for(path: &Path) -> Option<Language> {
+pub(crate) fn language_for(path: &Path) -> Option<Language> {
     let name = path.file_name()?.to_str()?;
     if let Some(language) = Language::from_filename(name) {
         return Some(language);

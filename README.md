@@ -13,9 +13,14 @@ with `xfetch layer install git --repo https://github.com/xfetch-layers/git.git` 
 xfetch layer install dev
 xfetch dev summary
 xfetch dev summary --json
+xfetch dev summary --lines
 xfetch dev project doctor
+xfetch dev review lines src --language rust
+xfetch dev review imports src --json
+xfetch dev review manifest
 xfetch dev review doc README.md --format md
 xfetch dev release check
+xfetch dev release notes
 ```
 
 ## Features
@@ -23,11 +28,20 @@ xfetch dev release check
 | Command | Documentation | Description |
 | --- | --- | --- |
 | `xfetch dev project [command] [--json]` | [project](docs/en/features/project.md) | Detection, health checks, hygiene and ecosystem facts |
-| `xfetch dev tools [command] [--json]` | [tools](docs/en/features/tools.md) | Tool versions, environment and toolchain pins |
-| `xfetch dev review [command] [--json]` | [review](docs/en/features/review.md) | Validate docs, links, shell, changelogs and schemas |
-| `xfetch dev release [check\|semver]` | [release](docs/en/features/release.md) | Release preflight and version consistency |
-| `xfetch dev summary [--json]` | [summary](docs/en/features/summary.md) | Project and tool overview in one call |
+| `xfetch dev tools [command] [--json]` | [tools](docs/en/features/tools.md) | Tool versions, PATH lookup, environment and toolchain pins |
+| `xfetch dev review [command] [--json]` | [review](docs/en/features/review.md) | Validate docs, links, imports, manifests, shell, changelogs and schemas |
+| `xfetch dev release [check\|semver\|notes]` | [release](docs/en/features/release.md) | Release preflight, version checks and changelog notes |
+| `xfetch dev summary [--lines] [--json]` | [summary](docs/en/features/summary.md) | Project, tool and optional line-count overview in one call |
 | `xfetch dev check [--run]` | [check](docs/en/features/check.md) | Detect and run formatters, linters and tests |
+
+Enable the `post_render` hook to append the `review lines` summary
+(`code: N` and `comments: N`) to every fetch:
+
+```json
+"layers": [
+    { "layer": "dev", "hooks": ["post_render"] }
+]
+```
 
 Each feature owns its help:
 

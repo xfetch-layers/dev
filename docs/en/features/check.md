@@ -34,6 +34,12 @@ directory; commands run from that directory.
 | `pyproject.toml` with `[tool.ruff]` | `ruff check .` |
 | `pyproject.toml` with `[tool.pytest]` | `pytest` |
 | `Makefile` with a `check:` target | `make check` |
+| `go.mod` | `gofmt -l .`, `go vet ./...`, `go test ./...` |
+| `Justfile`, `justfile` or `.justfile` defining `check` | `just check` |
+| `Taskfile.yml`/`.yaml` or `taskfile.yml`/`.yaml` defining `check` | `task check` |
+| `build.gradle` or `build.gradle.kts` | `gradle check` |
+| `pom.xml` | `mvn test` |
+| `CMakeLists.txt` with `build/CMakeCache.txt` | `cmake --build build` |
 
 For Node projects the manager is selected from lockfiles in this order:
 `pnpm-lock.yaml` → `pnpm`; `yarn.lock` → `yarn`; `bun.lockb` or `bun.lock` →

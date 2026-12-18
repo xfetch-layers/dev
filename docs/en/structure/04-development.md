@@ -77,17 +77,20 @@ Local development uses a gitignored `.cargo/config.toml`:
 ```toml
 [patch.crates-io]
 xfetch-layer-api = { path = "../../api/crates/layer-api" }
+reviewers = { path = "../../rscluster/reviewers" }
 ```
 
 CI generates the same patch from a sibling API clone. When
-`xfetch-layer-api` 0.3.3 is published, the patch is no longer required.
+`xfetch-layer-api` 0.3.3 is published on crates.io, its patch can be dropped.
+The optional `reviewers` patch is only for working with an unpublished local
+checkout; regular builds and CI use the published `reviewers` crate.
 
 Document format validators come from the external `reviewers` crate, declared
 as a version-only dependency:
 
 ```toml
 [dependencies]
-reviewers = "0.1.1"
+reviewers = "0.1.2"
 ```
 
 The crate has its own repository and release cycle. Update the dependency

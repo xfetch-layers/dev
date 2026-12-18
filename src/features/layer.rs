@@ -26,9 +26,8 @@ fn run_layer() -> Result<(), String> {
     match request.operation {
         LayerOperation::Command => command(&request),
         LayerOperation::Describe => describe(),
-        LayerOperation::PreFetch | LayerOperation::PostRender => {
-            write_layer_response(&LayerResponse::default())
-        }
+        LayerOperation::PreFetch => write_layer_response(&LayerResponse::default()),
+        LayerOperation::PostRender => post_render(&request),
     }
 }
 
@@ -72,6 +71,10 @@ fn command(request: &LayerRequest) -> Result<(), String> {
 }
 
 fn describe() -> Result<(), String> {
+    write_layer_description(&build_description())
+}
+
+fn build_description() -> LayerDescription {
     let features = registry::features();
     let names = features
         .iter()
@@ -81,7 +84,22 @@ fn describe() -> Result<(), String> {
     let mut description = LayerDescription::new("dev", env!("CARGO_PKG_VERSION"), DESCRIPTION);
     description.usage = format!("xfetch dev <{names}>");
     description.commands = features.iter().map(|feature| feature.describe()).collect();
-    write_layer_description(&description)
+    description.hooks = vec!["post_render".to_string()];
+    description
+}
+
+fn post_render(request: &LayerRequest) -> Result<(), String> {
+    write_layer_response(&apply_post_render(request))
+}
+
+fn apply_post_render(request: &LayerRequest) -> LayerResponse {
+    let Some(mut lines) = request.lines.clone() else {
+        return LayerResponse::default();
+    };
+    let counts = super::review::lines::summary(request.cwd.as_deref());
+    lines.push(format!("code: {}", counts.code));
+    lines.push(format!("comments: {}", counts.comments));
+    LayerResponse::lines(lines)
 }
 
 #[cfg(test)]

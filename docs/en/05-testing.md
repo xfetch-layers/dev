@@ -45,9 +45,9 @@ python3 scripts/generate_catalog.py --check
   parsed changelog model.
 - `review` command orchestration: document validation, link extraction and
   cross-file anchor checks, changelog and schema commands, directory traversal,
-  `--all`, `--line` diagnostics and TOC rendering. Pure format, link, heading,
-  JSON Schema instance and changelog checks live and are tested in the
-  `reviewers` crate.
+  `--all`, `--line` diagnostics, `review imports` extraction/resolution checks
+  and TOC rendering. Pure format, link, heading, import, JSON Schema instance
+  and changelog checks live and are tested in the `reviewers` crate.
 - `release semver` argument handling and shared semver parsing.
 - Catalog generation parity (`index.json` matches `xfetch-layer.json`) and JSON
   syntax.

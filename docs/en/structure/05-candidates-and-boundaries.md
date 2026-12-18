@@ -16,7 +16,6 @@ validation errors.
 | File hygiene | `xfetch dev review file-hygiene` | Trailing whitespace, CRLF, missing final newline, BOM and long lines. |
 | Merge markers | `xfetch dev review conflicts` | Detect leftover `<<<<<<<` / `>>>>>>>` markers in tracked files. |
 | Tool doctor | `xfetch dev tools doctor` | Compare toolchain pins and CI requirements against installed tools. |
-| Release notes | `xfetch dev release notes` | Draft notes from conventional commits since the last tag. |
 | Exposed ports | `xfetch dev project ports` | Read `EXPOSE` and Compose `ports` entries from container files. |
 | CI explain | `xfetch dev ci explain` | Summarize workflow jobs, matrix and triggers from local files. |
 
