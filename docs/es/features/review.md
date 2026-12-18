@@ -682,7 +682,7 @@ Informe JSON:
   "valid": true,
   "versions": [
     { "version": "Unreleased", "date": null },
-    { "version": "0.2.0", "date": "2026-12-15" }
+    { "version": "0.1.0", "date": "2026-12-15" }
   ],
   "errors": []
 }

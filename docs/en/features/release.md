@@ -64,25 +64,25 @@ cleanliness and release tag checks are provided by the `git` layer:
 Text output:
 
 ```text
-release: 0.2.0
+release: 0.1.0
 valid: yes
 
-[ok] cargo version        0.2.0
-[ok] layer manifest       0.2.0
-[ok] index version        0.2.0
+[ok] cargo version        0.1.0
+[ok] layer manifest       0.1.0
+[ok] index version        0.1.0
 [ok] version consistency  all versions match
 [ok] semver               all versions are valid semver
-[ok] changelog            mentions 0.2.0
+[ok] changelog            mentions 0.1.0
 ```
 
 JSON output:
 
 ```json
 {
-  "version": "0.2.0",
+  "version": "0.1.0",
   "valid": true,
   "checks": [
-    { "check": "cargo version", "status": "ok", "detail": "0.2.0" },
+    { "check": "cargo version", "status": "ok", "detail": "0.1.0" },
     { "check": "version consistency", "status": "ok", "detail": "all versions match" }
   ]
 }
@@ -110,9 +110,9 @@ parts are non-empty ASCII alphanumerics or `-`, and optional `+build` metadata
 Text output:
 
 ```text
-[ok] 0.2.0 Cargo.toml
-[ok] 0.2.0 xfetch-layer.json
-[ok] 0.2.0 index.json
+[ok] 0.1.0 Cargo.toml
+[ok] 0.1.0 xfetch-layer.json
+[ok] 0.1.0 index.json
 ```
 
 JSON output:
@@ -122,9 +122,9 @@ JSON output:
   "valid": true,
   "invalid": 0,
   "versions": [
-    { "source": "Cargo.toml", "version": "0.2.0", "valid": true },
-    { "source": "xfetch-layer.json", "version": "0.2.0", "valid": true },
-    { "source": "index.json", "version": "0.2.0", "valid": true }
+    { "source": "Cargo.toml", "version": "0.1.0", "valid": true },
+    { "source": "xfetch-layer.json", "version": "0.1.0", "valid": true },
+    { "source": "index.json", "version": "0.1.0", "valid": true }
   ]
 }
 ```

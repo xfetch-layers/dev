@@ -36,9 +36,9 @@ dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
 Las dependencias publicadas son `xfetch-layer-api = "0.3.3"`,
-`reviewers = "0.1.2"` y `dirrs = "0.1.0"`; cuando una versión local de una
-librería no está publicada, su parche permite compilar y probar la capa contra
-ella sin tocar `Cargo.toml`.
+`reviewers = "0.1.2"` y `dirrs = "0.1.0"` y la CI las usa desde crates.io sin
+parches. Usá el `.cargo/config.toml` ignorado por git solo mientras probás
+checkouts locales sin publicar, y quitalo antes de commitear o pushear.
 
 ## Añadir una feature
 

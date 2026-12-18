@@ -1,9 +1,13 @@
 # Changelog
 
-## 18-12-2026
+## [0.1.0] - 2026-12-18
 
 ### Added
 
+- CI workflow now builds `--release` only on pushes to `main`, then creates and
+  pushes the `vX.Y.Z` tag and a GitHub Release when the version is new; a new
+  `Security` workflow runs `cargo audit` for pull requests to `dev`/`main` and
+  pushes to `main`; `scripts/ci.sh` runs `cargo audit` when installed.
 - `xfetch dev tree [path] [--limit N] [--hidden|-a] [--dirs-only|-d] [--size] [--metadata] [--stats] [--glyphs|--no-glyphs|--ascii] [--json]`
   displays a recursive directory tree for the project root or a given path with
   Unicode or ASCII connectors, deterministic sorting, hidden and directory-only
@@ -193,7 +197,7 @@
 
 ### Changed
 
-- Bumped the layer to `0.2.0` in `Cargo.toml`, `xfetch-layer.json` and
+- Bumped the layer version in `Cargo.toml`, `xfetch-layer.json` and
   `index.json`.
 - Moved semver validation into the shared utility module.
 

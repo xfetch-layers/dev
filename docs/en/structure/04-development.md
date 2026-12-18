@@ -72,7 +72,11 @@ The direct path uses the working tree. A catalog install by name uses
 xfetch-layer-api = "0.3.3"
 ```
 
-Local development uses a gitignored `.cargo/config.toml`:
+The published dependencies (`xfetch-layer-api = "0.3.3"`,
+`reviewers = "0.1.2"` and `dirrs = "0.1.0"`) are resolved from crates.io in
+regular builds and CI; CI does not apply local patches. During local multi-repo
+development, an optional gitignored `.cargo/config.toml` can point Cargo at
+local checkouts when testing unpublished changes:
 
 ```toml
 [patch.crates-io]
@@ -81,11 +85,8 @@ reviewers = { path = "../../../rscluster/reviewers" }
 dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
-CI generates the same patch from a sibling API clone. When
-`xfetch-layer-api` 0.3.3 is published on crates.io, its patch can be dropped.
-The optional `reviewers` and `dirrs` patches are only for working with
-unpublished local checkouts; regular builds and CI use the published crates
-(`reviewers = "0.1.2"` and `dirrs = "0.1.0"`).
+Keep that file local and gitignored; remove it or revert to registry
+resolution before publishing or pushing.
 
 Document format validators come from the external `reviewers` crate, declared
 as a version-only dependency:

@@ -1,6 +1,9 @@
 # xfetch dev layer
 
-[![CI](https://github.com/xfetch-layers/dev/actions/workflows/ci.yml/badge.svg?branch=dev&event=push)](https://github.com/xfetch-layers/dev/actions/workflows/ci.yml)
+[![CI](https://github.com/xfetch-layers/dev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xfetch-layers/dev/actions/workflows/ci.yml)
+[![Security](https://github.com/xfetch-layers/dev/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/xfetch-layers/dev/actions/workflows/security.yml)
+[![Release](https://img.shields.io/github/v/release/xfetch-layers/dev)](https://github.com/xfetch-layers/dev/releases)
+[![MSRV](https://img.shields.io/badge/MSRV-1.97.0-blue.svg)](https://www.rust-lang.org)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
 
 Developer workflow toolkit for xfetch, packaged as one installable layer.

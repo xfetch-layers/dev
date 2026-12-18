@@ -65,25 +65,25 @@ de release las provee la capa `git`: `xfetch git release <version>`.
 Salida de texto:
 
 ```text
-release: 0.2.0
+release: 0.1.0
 valid: yes
 
-[ok] cargo version        0.2.0
-[ok] layer manifest       0.2.0
-[ok] index version        0.2.0
+[ok] cargo version        0.1.0
+[ok] layer manifest       0.1.0
+[ok] index version        0.1.0
 [ok] version consistency  all versions match
 [ok] semver               all versions are valid semver
-[ok] changelog            mentions 0.2.0
+[ok] changelog            mentions 0.1.0
 ```
 
 Salida JSON:
 
 ```json
 {
-  "version": "0.2.0",
+  "version": "0.1.0",
   "valid": true,
   "checks": [
-    { "check": "cargo version", "status": "ok", "detail": "0.2.0" },
+    { "check": "cargo version", "status": "ok", "detail": "0.1.0" },
     { "check": "version consistency", "status": "ok", "detail": "all versions match" }
   ]
 }
@@ -112,9 +112,9 @@ como `1.2` o `main` se rechazan.
 Salida de texto:
 
 ```text
-[ok] 0.2.0 Cargo.toml
-[ok] 0.2.0 xfetch-layer.json
-[ok] 0.2.0 index.json
+[ok] 0.1.0 Cargo.toml
+[ok] 0.1.0 xfetch-layer.json
+[ok] 0.1.0 index.json
 ```
 
 Salida JSON:
@@ -124,9 +124,9 @@ Salida JSON:
   "valid": true,
   "invalid": 0,
   "versions": [
-    { "source": "Cargo.toml", "version": "0.2.0", "valid": true },
-    { "source": "xfetch-layer.json", "version": "0.2.0", "valid": true },
-    { "source": "index.json", "version": "0.2.0", "valid": true }
+    { "source": "Cargo.toml", "version": "0.1.0", "valid": true },
+    { "source": "xfetch-layer.json", "version": "0.1.0", "valid": true },
+    { "source": "index.json", "version": "0.1.0", "valid": true }
   ]
 }
 ```
