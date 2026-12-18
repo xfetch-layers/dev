@@ -11,7 +11,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "xfetch-layer.json"
 INDEX = ROOT / "index.json"
-CATALOG_VERSION = "0.2.0"
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 SEMVER_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$")
 
@@ -62,7 +61,7 @@ def build() -> tuple[dict, str]:
 
     catalog = {
         "schema_version": 1,
-        "catalog_version": CATALOG_VERSION,
+        "catalog_version": version,
         "entries": [entry],
     }
     return catalog, json.dumps(catalog, indent=2) + "\n"

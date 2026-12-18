@@ -490,9 +490,9 @@ present version to be valid SemVer 2.0.0 (optional leading `v`). Git cleanliness
 
 ```bash
 xfetch dev release semver
-xfetch dev release semver 0.2.0
+xfetch dev release semver 0.1.0
 xfetch dev release semver v1.2.3-rc.1+build
-xfetch dev release semver 0.2.0 --json
+xfetch dev release semver 0.1.0 --json
 ```
 
 Without an argument it validates every version found in the manifests. Invalid
@@ -501,7 +501,7 @@ versions exit with code `2`.
 ### `release notes`
 
 ```bash
-xfetch dev release notes 0.2.0
+xfetch dev release notes 0.1.0
 xfetch dev release notes --path CHANGELOG.md --json
 ```
 

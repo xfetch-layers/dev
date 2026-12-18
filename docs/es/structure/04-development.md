@@ -73,7 +73,11 @@ La ruta directa usa el working tree. Un install por nombre desde catálogo usa
 xfetch-layer-api = "0.3.3"
 ```
 
-El desarrollo local usa un `.cargo/config.toml` ignorado por git:
+Las dependencias publicadas (`xfetch-layer-api = "0.3.3"`,
+`reviewers = "0.1.2"` y `dirrs = "0.1.0"`) se resuelven desde crates.io en las
+compilaciones normales y en la CI; la CI no aplica parches locales. Durante el
+desarrollo local multi-repo, un `.cargo/config.toml` ignorado por git puede
+apuntar Cargo a checkouts locales cuando se prueban cambios sin publicar:
 
 ```toml
 [patch.crates-io]
@@ -82,11 +86,8 @@ reviewers = { path = "../../../rscluster/reviewers" }
 dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
-La CI genera el mismo patch desde un clon hermano de la API. Cuando
-`xfetch-layer-api` 0.3.3 se publique en crates.io, su patch se puede quitar.
-Los patches opcionales de `reviewers` y `dirrs` son solo para trabajar con
-checkouts locales sin publicar; las compilaciones normales y la CI usan los
-crates publicados (`reviewers = "0.1.2"` y `dirrs = "0.1.0"`).
+Mantené ese archivo solo en local e ignorado por git; quitalo o volvé a la
+resolución del registro antes de publicar o pushear.
 
 Los validadores de formatos de documento vienen del crate externo `reviewers`,
 declarado como dependencia solo por versión:

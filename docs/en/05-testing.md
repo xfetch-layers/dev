@@ -19,6 +19,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 python3 scripts/generate_catalog.py --check
 python3 -m json.tool index.json
+cargo audit   # when cargo-audit is installed
 ```
 
 Individual commands:
@@ -61,9 +62,18 @@ python3 scripts/generate_catalog.py --check
 
 ## CI
 
-`.github/workflows/ci.yml` runs on Ubuntu with a sibling checkout of
-`xfetch-cli/api` at `dev`, patches `xfetch-layer-api` to that checkout, installs
-Rust stable with `rustfmt` and `clippy`, and runs `scripts/ci.sh`.
+`.github/workflows/ci.yml` runs on Ubuntu, installs Rust stable with `rustfmt`
+and `clippy`, and runs `scripts/ci.sh` using the published crates.io
+dependencies (`xfetch-layer-api`, `reviewers`, `dirrs`) without local patches.
+Tests run for pull requests targeting `dev` or `main` and for pushes to `main`;
+only pushes to `main` also run `cargo build --release` to verify the release
+binary. After the main job passes, a release job creates and pushes the
+`vX.Y.Z` tag and a GitHub Release when that version is not tagged yet; repeated
+pushes with the same version skip both.
+
+`.github/workflows/security.yml` runs for pull requests targeting `dev` or
+`main` and pushes to `main`, and runs `cargo audit` against the RustSec advisory
+database.
 
 The repository generates `index.json` from `xfetch-layer.json`; the CI check
 fails if the committed index is out of date.

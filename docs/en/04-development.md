@@ -35,9 +35,9 @@ dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
 The published dependencies are `xfetch-layer-api = "0.3.3"`,
-`reviewers = "0.1.2"` and `dirrs = "0.1.0"`; when a local library version is
-unpublished, its patch lets the layer build and test against it without
-changing `Cargo.toml`.
+`reviewers = "0.1.2"` and `dirrs = "0.1.0"` and CI uses them from crates.io
+without patches. Use the gitignored `.cargo/config.toml` only while testing
+unpublished local checkouts, then remove it before committing or pushing.
 
 ## Adding a feature
 

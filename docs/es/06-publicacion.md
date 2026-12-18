@@ -14,7 +14,7 @@ La versión debe coincidir en:
 - `CHANGELOG.md` (la sección del release)
 
 La versión de catálogo se genera desde el manifiesto con
-`scripts/generate_catalog.py`. La línea actual es **0.2.0**.
+`scripts/generate_catalog.py`. La línea actual es **0.1.0**.
 
 ## Checklist de release
 
@@ -40,12 +40,13 @@ La versión de catálogo se genera desde el manifiesto con
    ```
 
 6. Commitea los cambios de versión, changelog e índice.
-7. Crea y sube el tag de release (`vX.Y.Z`) y publica desde el repositorio de la
-   categoría.
+7. Subí o mergeá el commit de release a `main`; tras pasar el CI, crea y sube
+   el tag `vX.Y.Z` y un GitHub Release si la versión es nueva. Después publicá
+   desde el repositorio de la categoría.
 8. Verifica las comprobaciones Git del release en la capa `git`:
 
    ```bash
-   xfetch git release 0.2.0
+   xfetch git release 0.1.0
    ```
 
 9. Confirma que la ruta `dev` en `xfetch-layers/catalog` apunta a este
@@ -68,8 +69,9 @@ La versión de catálogo se genera desde el manifiesto con
 - La instalación desde catálogo compila el contenido commiteado del
   repositorio. Los cambios locales del árbol de trabajo solo se usan con
   `xfetch layer install .`.
-- No hay un workflow de release de binarios separado en este repositorio; CI
-  valida el crate y el índice del catálogo.
+- CI valida el crate y el índice del catálogo; en `main` además compila el
+  binario de release y crea automáticamente el tag de versión y el GitHub
+  Release cuando la versión es nueva. No publica el catálogo.
 - `xfetch dev release check` verifica los archivos de versión y `CHANGELOG.md`;
   los desajustes de versión y manifiestos ausentes hacen fallar el check. La
   limpieza del worktree y los tags de release los comprueba la capa `git` con

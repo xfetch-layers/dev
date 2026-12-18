@@ -501,9 +501,9 @@ Git y del tag de release viven en la capa `git` (`xfetch git release <version>`)
 
 ```bash
 xfetch dev release semver
-xfetch dev release semver 0.2.0
+xfetch dev release semver 0.1.0
 xfetch dev release semver v1.2.3-rc.1+build
-xfetch dev release semver 0.2.0 --json
+xfetch dev release semver 0.1.0 --json
 ```
 
 Sin argumento valida todas las versiones de los manifiestos. Las versiones
@@ -512,7 +512,7 @@ inválidas salen con código `2`.
 ### `release notes`
 
 ```bash
-xfetch dev release notes 0.2.0
+xfetch dev release notes 0.1.0
 xfetch dev release notes --path CHANGELOG.md --json
 ```
 

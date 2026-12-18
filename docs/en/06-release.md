@@ -14,7 +14,7 @@ The version must agree in:
 - `CHANGELOG.md` (the release section)
 
 The catalog version is generated from the manifest by
-`scripts/generate_catalog.py`. The current release line is **0.2.0**.
+`scripts/generate_catalog.py`. The current release line is **0.1.0**.
 
 ## Release checklist
 
@@ -40,12 +40,13 @@ The catalog version is generated from the manifest by
    ```
 
 6. Commit the version, changelog and index changes.
-7. Create and push the release tag (`vX.Y.Z`), then publish from the category
-   repository.
+7. Push or merge the release commit to `main`; after CI passes, it creates and
+   pushes the `vX.Y.Z` tag and a GitHub Release if the version is new. Then
+   publish from the category repository.
 8. Verify the Git-side release checks in the `git` layer:
 
    ```bash
-   xfetch git release 0.2.0
+   xfetch git release 0.1.0
    ```
 
 9. Confirm that the `dev` route in `xfetch-layers/catalog` points at this
@@ -67,8 +68,9 @@ The catalog version is generated from the manifest by
   catalog with `xfetch layer install dev`.
 - The catalog install builds from the committed repository content. Local
   working-tree changes are only used by `xfetch layer install .`.
-- There is no separate binary release workflow in this repository; CI validates
-  the crate and the catalog index.
+- CI validates the crate and the catalog index; on `main` it also builds the
+  release binary and creates the version tag and GitHub Release automatically
+  when the version is new. It does not publish the catalog.
 - `xfetch dev release check` verifies version files and `CHANGELOG.md`;
   version mismatches and missing manifests fail the check. Git cleanliness and
   release tags are checked by the `git` layer with `xfetch git release <version>`.
