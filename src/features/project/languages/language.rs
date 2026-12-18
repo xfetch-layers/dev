@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Language {
+pub(crate) enum Language {
     Rust,
     Python,
     JavaScript,
@@ -34,8 +34,48 @@ pub(super) enum Language {
     CMake,
 }
 
+pub(crate) const ALL: &[Language] = &[
+    Language::Rust,
+    Language::Python,
+    Language::JavaScript,
+    Language::TypeScript,
+    Language::Go,
+    Language::C,
+    Language::Cpp,
+    Language::CSharp,
+    Language::Java,
+    Language::Kotlin,
+    Language::Swift,
+    Language::Ruby,
+    Language::Php,
+    Language::Shell,
+    Language::Html,
+    Language::Css,
+    Language::Lua,
+    Language::Haskell,
+    Language::Zig,
+    Language::Elixir,
+    Language::Dart,
+    Language::R,
+    Language::Scala,
+    Language::Json,
+    Language::Yaml,
+    Language::Toml,
+    Language::Markdown,
+    Language::Xml,
+    Language::Sql,
+    Language::Dockerfile,
+    Language::Makefile,
+    Language::CMake,
+];
+
 impl Language {
-    pub(super) fn key(self) -> &'static str {
+    pub(crate) fn from_key(value: &str) -> Option<Self> {
+        let value = value.trim().to_ascii_lowercase();
+        ALL.iter().copied().find(|language| language.key() == value)
+    }
+
+    pub(crate) fn key(self) -> &'static str {
         match self {
             Self::Rust => "rust",
             Self::Python => "python",

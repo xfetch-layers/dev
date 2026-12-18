@@ -13,6 +13,7 @@ capa `git`: `xfetch git release <version>`.
 xfetch dev release [check] [--json]
 xfetch dev release check [--json]
 xfetch dev release semver [version] [--json]
+xfetch dev release notes [version] [--path <archivo>] [--json]
 ```
 
 `xfetch dev release` sin subcomando es el comando `check` por defecto. Si el
@@ -22,10 +23,10 @@ primer argumento empieza con `-`, se reenvía a `check`, por lo que
 Formas de ayuda:
 
 - `xfetch dev release --help` (o `-h`, `help`) muestra la ayuda de la feature.
-- `xfetch dev release check --help` y `xfetch dev release semver --help`
-  muestran la ayuda del comando.
+- `xfetch dev release check --help`, `xfetch dev release semver --help` y
+  `xfetch dev release notes --help` muestran la ayuda del comando.
 
-Ambos comandos aceptan `-h`/`--help` y `--json`. Argumentos o subcomandos
+Todos los comandos aceptan `-h`/`--help` y `--json`. Argumentos o subcomandos
 desconocidos salen con `2`. Las rutas relativas usan el directorio de trabajo
 del `LayerRequest`.
 
@@ -52,10 +53,11 @@ El informe tiene estas comprobaciones, cada una con estado `ok` o `warn`:
 | `layer manifest` | Existe la versión en `xfetch-layer.json` |
 | `index version` | Existe la versión de la entrada en `index.json` |
 | `version consistency` | Todas las versiones presentes son iguales |
+| `semver` | Toda versión presente es SemVer 2.0.0 válida |
 | `changelog` | `CHANGELOG.md` menciona la versión |
 
-`valid` es true solo cuando las versiones de Cargo, manifiesto e índice existen
-y son consistentes. Una entrada de changelog ausente es una advertencia, no un
+`valid` es true solo cuando las versiones de Cargo, manifiesto e índice existen,
+son válidas y son consistentes. Una entrada de changelog ausente es una advertencia, no un
 fallo. Un manifiesto ausente o una versión desalineada hace fallar la
 comprobación (salida `2`). Las comprobaciones de limpieza del worktree y del tag
 de release las provee la capa `git`: `xfetch git release <version>`.
@@ -70,6 +72,7 @@ valid: yes
 [ok] layer manifest       0.2.0
 [ok] index version        0.2.0
 [ok] version consistency  all versions match
+[ok] semver               all versions are valid semver
 [ok] changelog            mentions 0.2.0
 ```
 
@@ -130,6 +133,23 @@ Salida JSON:
 
 Con un argumento explícito, `source` es `"argument"`. El código de salida es
 `0` cuando `invalid` es cero y `2` en caso contrario.
+
+## `release notes`
+
+```text
+xfetch dev release notes [version] [--path <archivo>] [--json]
+```
+
+Extrae el cuerpo Markdown del encabezado de una versión del changelog usando
+`reviewers::changelog::notes`. Sin versión usa la del proyecto desde
+`xfetch-layer.json` o `Cargo.toml`; `--path` usa `CHANGELOG.md` en la raíz del
+proyecto por defecto. La coincidencia de versión ignora una `v` inicial y no
+distingue mayúsculas; los encabezados dentro de bloques de código cercados se
+ignoran.
+
+La salida de texto es el cuerpo de la sección (o `no notes for <version>` si
+está vacía). El JSON devuelve `path`, `version`, `found` y `notes`. Una sección
+ausente sale con `2`.
 
 ## Documentos relacionados
 

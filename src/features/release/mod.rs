@@ -1,6 +1,7 @@
 mod help;
 use help::{USAGE, help};
 mod check;
+mod notes;
 mod semver;
 mod versions;
 
@@ -54,6 +55,7 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     match first.as_str() {
         "check" => check::check(rest, cwd),
         "semver" => semver::semver(rest, cwd),
+        "notes" => notes::notes(rest, cwd),
         other => {
             if args.iter().any(|arg| is_help(arg)) {
                 Ok(FeatureResult::ok(help()))

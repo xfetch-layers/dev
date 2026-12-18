@@ -46,9 +46,10 @@ python3 scripts/generate_catalog.py --check
   versión en changelog de release usa el modelo parseado de changelog.
 - Orquestación de comandos de `review`: validación de documentos, extracción
   de enlaces y chequeo de anclas entre archivos, comandos de changelog y schema,
-  recorrido de directorios, `--all`, diagnósticos de `--line` y renderizado de
-  TOC. Los chequeos puros de formato, enlaces, encabezados, instancias JSON
-  Schema y changelog viven y se prueban en el crate `reviewers`.
+  recorrido de directorios, `--all`, diagnósticos de `--line`, comprobaciones de
+  extracción/resolución de `review imports` y renderizado de TOC. Los chequeos
+  puros de formato, enlaces, encabezados, imports, instancias JSON Schema y
+  changelog viven y se prueban en el crate `reviewers`.
 - Manejo de argumentos de `release semver` y parsing compartido de semver.
 - Paridad de generación del catálogo (`index.json` coincide con
   `xfetch-layer.json`) y sintaxis JSON.

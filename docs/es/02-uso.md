@@ -51,20 +51,26 @@ xfetch dev project ci [--json]
 
 xfetch dev tools [versions|list] [--json]
 xfetch dev tools env [--json]
+xfetch dev tools path [nombre...] [--json]
 xfetch dev tools toolchain [--json]
 
 xfetch dev review doc <ruta> [--all] [--format auto|<format>] [--json] [--line]
 xfetch dev review links <ruta> [--all] [--json]
+xfetch dev review imports <ruta> [--all] [--json]
+xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review manifest [ruta] [--json]
 xfetch dev review all <ruta> [--json] [--line]
-xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
+xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--json]
 xfetch dev review changelog [ruta] [--json]
 xfetch dev review toc <ruta> [--check] [--json]
 xfetch dev review schema check <doc> --schema <archivo> [--json]
 
 xfetch dev release [check] [--json]
 xfetch dev release semver [version] [--json]
+xfetch dev release notes [version] [--path <archivo>] [--json]
 
-xfetch dev summary [--json]
+xfetch dev summary [--lines] [--json]
 
 xfetch dev check [--list|--run] [--json]
 ```
@@ -260,6 +266,18 @@ xfetch dev tools env --json
 Informa OS, shell, terminal, CI, locale y PATH sin imprimir variables que
 parezcan secretos.
 
+### `tools path`
+
+```bash
+xfetch dev tools path
+xfetch dev tools path cargo node --json
+```
+
+Localiza las herramientas indicadas (por defecto: todas las de `tools
+versions`) en las entradas de `PATH` e informa instalaciones duplicadas. El
+JSON devuelve entradas en `tools` con `name`, `paths` y `duplicate`, más un
+contador `duplicates`.
+
 ### `tools toolchain`
 
 ```bash
@@ -317,6 +335,61 @@ documentos estructurados JSON/YAML e iCalendar. Las URLs externas se ignoran.
 `--all` muestra todos los enlaces con su estado y prefija cada línea con la ruta
 del documento.
 
+### `review imports`
+
+```bash
+xfetch dev review imports src/
+xfetch dev review imports src/index.ts --json
+xfetch dev review imports src/ --all
+```
+
+Comprueba imports relativos en archivos fuente JavaScript y TypeScript usando
+`reviewers::imports`. Los paquetes bare, URLs y alias de rutas se informan como
+externos; los especificadores relativos y absolutos se resuelven con
+extensiones fuente, fallbacks `index.*` y reemplazos TypeScript para
+extensiones JavaScript. Los imports rotos salen con código `2`. `--all` lista
+cada import con su estado; ver
+[review imports](features/review.md#review-imports).
+
+### `review lines`
+
+Cuenta líneas de código, comentario y vacías por archivo. Pasá un archivo o un
+directorio, o `--all` para recorrer todos los archivos bajo el directorio
+actual; la salida de texto imprime un bloque por archivo con su nombre y
+extensión como encabezado (ruta relativa en recorridos de directorio).
+`--limit` limita los archivos listados (por defecto 200, máximo 500) y `--json`
+emite totales más un arreglo `files`. `--language` restringe el conteo a claves
+de lenguaje separadas por comas (repetible) y `--total` agrega totales de
+`code`/`comments` a la salida de texto. Ver
+[review lines](features/review.md#review-lines).
+
+```bash
+xfetch dev review lines src/main.rs
+xfetch dev review lines src
+xfetch dev review lines --all --json
+```
+
+`dev` también anuncia el hook `post_render`. Activalo en la lista `layers` para
+agregar el resumen agregado `code: N` / `comments: N` a cada fetch:
+
+```json
+"layers": [
+    { "layer": "dev", "hooks": ["post_render"] }
+]
+```
+
+### `review manifest`
+
+```bash
+xfetch dev review manifest
+xfetch dev review manifest Cargo.toml --json
+xfetch dev review manifest package.json
+```
+
+Valida la estructura de `Cargo.toml` y `package.json` y comprueba que las
+versiones declaradas sean semver válidas. Sin ruta revisa ambos archivos en la
+raíz del proyecto.
+
 ### `review all`
 
 ```bash
@@ -336,7 +409,8 @@ xfetch dev review shell script.zsh --shell zsh --json
 ```
 
 `--shell` acepta `bash` (por defecto), `sh` o `zsh`. El intérprete se ejecuta
-con `-n`; no se ejecuta nada.
+con `-n`; no se ejecuta nada. `--shellcheck` ejecuta `shellcheck` en su lugar,
+si está disponible en `PATH`.
 
 ### `review changelog`
 
@@ -384,8 +458,10 @@ xfetch dev release check --json
 ```
 
 Compara versiones en `Cargo.toml`, `xfetch-layer.json`, `index.json` y
-`CHANGELOG.md`. Los desajustes y manifiestos ausentes fallan; una entrada de
-changelog ausente se informa como advertencia. Las comprobaciones de limpieza de
+`CHANGELOG.md`. Los desajustes, versiones semver inválidas y manifiestos ausentes fallan; una
+entrada de changelog ausente se informa como advertencia. La comprobación
+`semver` exige que toda versión presente sea SemVer 2.0.0 válida (`v` inicial
+opcional). Las comprobaciones de limpieza de
 Git y del tag de release viven en la capa `git` (`xfetch git release <version>`).
 
 ### `release semver`
@@ -400,16 +476,29 @@ xfetch dev release semver 0.2.0 --json
 Sin argumento valida todas las versiones de los manifiestos. Las versiones
 inválidas salen con código `2`.
 
+### `release notes`
+
+```bash
+xfetch dev release notes 0.2.0
+xfetch dev release notes --path CHANGELOG.md --json
+```
+
+Extrae la sección del changelog para una versión (por defecto: versión del
+proyecto) usando `reviewers::changelog::notes`. Una sección ausente sale con
+código `2`.
+
 ## summary
 
 ```bash
 xfetch dev summary
+xfetch dev summary --lines
 xfetch dev summary --json
 ```
 
 Combina la detección del proyecto con las versiones de `rustc`, `cargo`, `node`,
 `python3`, `go` y `docker` en un solo objeto. `--json` devuelve `project` y
-`tools`.
+`tools`. `--lines` además recorre el proyecto y agrega totales de `code`,
+`comments` y `blank` en texto y JSON.
 
 El estado de Git no forma parte de este resumen. Usa la capa `git` separada:
 

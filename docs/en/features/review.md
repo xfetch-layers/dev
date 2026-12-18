@@ -2,17 +2,21 @@
 
 [Español](../../es/features/review.md)
 
-Validates documents, API and schema contracts, file links, shell scripts,
-changelogs, tables of contents and JSON against a JSON Schema subset. Read-only
-and offline.
+Validates documents, API and schema contracts, file links, relative
+JavaScript/TypeScript imports, shell scripts, changelogs, tables of contents
+and JSON against a JSON Schema subset. Read-only and offline.
 
 ## Command morphology
 
 ```text
 xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
 xfetch dev review links <path> [--all] [--json]
+xfetch dev review imports <path> [--all] [--json]
+xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review manifest [path] [--json]
 xfetch dev review all <path> [--json] [--line]
-xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--json]
 xfetch dev review changelog [path] [--json]
 xfetch dev review toc <path> [--check] [--json]
 xfetch dev review schema check <doc> --schema <file> [--json]
@@ -25,9 +29,10 @@ failures.
 
 Common behavior:
 
-- One path argument is accepted by `doc`, `links`, `all`, `changelog` and
-  `toc`; `shell` accepts one or more paths; `schema` accepts one document plus
-  one schema file.
+- One path argument is accepted by `doc`, `links`, `imports`, `lines`, `manifest`, `all`,
+  `changelog` and `toc`; `shell` accepts one or more paths; `schema` accepts one
+  document plus one schema file. `lines` accepts a file or directory, or `--all`
+  to scan the current directory; `manifest` defaults to project manifests.
 - Relative paths resolve against the layer request working directory.
 - Files are limited to 4 MiB unless a command documents a smaller limit and
   must be valid UTF-8.
@@ -35,7 +40,8 @@ Common behavior:
   errors (exit `2`, diagnostics on stderr); validation reports are written to
   stdout and exit `2` when invalid.
 - Nothing is modified and no network access is used. Only `review shell` runs
-  an external program and only with `-n` (syntax check).
+  an external program: `<shell> -n` (syntax check) or `shellcheck` with
+  `--shellcheck`.
 
 ## `review doc`
 
@@ -345,6 +351,149 @@ JSON report:
 contains `valid` and an `entries` array with `file`, `line`, `link` and `status`
 for every link. Exit code is `0` when no links are broken, `2` otherwise.
 
+## `review imports`
+
+```text
+xfetch dev review imports <path> [--all] [--json]
+```
+
+Checks relative imports in JavaScript and TypeScript source files using
+`reviewers::imports`. `<path>` may be a supported file or a directory;
+directories are walked up to 500 supported files, depth 12, skipping `.git`,
+`target`, `node_modules` and `vendor`. Supported extensions are `.js`, `.jsx`,
+`.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` and `.cts`. No supported files is an
+error. Each file is read up to 4 MiB.
+
+Extraction recognizes static `import` declarations, `export ... from`
+re-exports, `require()` calls and dynamic `import()`, skipping comments,
+string/regex contents and member accesses. Bare packages, `node:*` specifiers,
+URLs and path aliases are classified as external; only relative and absolute
+specifiers are resolved on disk. Resolution checks the exact path, source
+extensions, `index.*` fallbacks and TypeScript replacements for
+`.js`/`.jsx`/`.mjs`/`.cjs` specifiers after stripping `?query` and `#fragment`.
+
+At most 5,000 imports are counted. With `--all`, every extracted import is
+printed including valid and external imports as
+`file:line [kind] specifier (status)`, with status `ok`, `external` or
+`missing`.
+
+Text output: `ok: N import(s) in M file(s)`, or
+`N broken import(s) of T in M file(s)` followed by
+`file:line [kind] specifier (missing file)` lines.
+
+JSON report:
+
+```json
+{
+  "files": 3,
+  "imports": 12,
+  "broken": [
+    {
+      "file": "src/index.ts",
+      "line": 2,
+      "import": "./missing",
+      "kind": "import",
+      "reason": "missing file"
+    }
+  ]
+}
+```
+
+`kind` is `import`, `export`, `require` or `dynamic`. With `--all`, the report
+also contains `valid` and an `entries` array with `file`, `line`, `import`,
+`kind` and `status` for every import. Exit code is `0` when no imports are
+broken, `2` otherwise.
+
+## `review lines`
+
+```text
+xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
+```
+
+Counts code, comment and blank lines per file. `<path>` may be a file or a
+directory; a directory is scanned recursively with the same bounded walk as
+`review doc --all`. `--all` scans every file under the current working
+directory and cannot be combined with a path.
+
+| Argument / option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `<path>` | file or directory | required unless `--all` | Relative to the layer request working directory |
+| `--all` | flag | off | Count all files under the current directory |
+| `--language <list>` | comma-separated keys | all | Also accepts `--language=<list>` and repetition; unknown keys are errors |
+| `--total` | flag | off | Append aggregate `code`/`comments` totals to text output |
+| `--limit N` | integer | `200` | Also accepts `--limit=N`; caps listed files and clamps to `500` |
+| `--json` | flag | off | Print a JSON object |
+
+Files up to 1 MiB are read while a shared 64 MiB budget lasts; binary files
+(NUL byte in the first 4096 bytes) and invalid UTF-8 files are skipped.
+Directories and `--all` reuse the bounded walk (50,000 files, depth 24, skipping
+`.git`, `target`, `node_modules`, ...). Line classification comes from
+`reviewers::count`: line and block comments are recognized outside strings,
+blank lines inside a block comment count as comments, and a line with code
+before or after a comment counts as code. Comment tokens are selected from the
+file extension or special filename; unknown text files are counted with no
+comment syntax. `--language` keeps only files whose detected language key is in
+the list (for example `rust,python`), while scanned files without a recognized
+language are skipped when a filter is active.
+
+Text output prints one block per file, separated by a blank line, with the file
+name and extension (the relative path for directory scans) as heading:
+
+```text
+src/lib.rs
+code: 120
+comments: 8
+
+src/main.rs
+code: 45
+comments: 3
+```
+
+Files are sorted by path. JSON always includes the per-file array plus totals:
+
+```json
+{
+  "scanned": 42,
+  "count": 2,
+  "code": 1234,
+  "comments": 456,
+  "blank": 120,
+  "files": [
+    { "path": "src/lib.rs", "code": 120, "comments": 8, "blank": 10 },
+    { "path": "src/main.rs", "code": 45, "comments": 3, "blank": 4 }
+  ]
+}
+```
+
+`scanned` is the number of files returned by the walk before filters; `count`
+is the number of entries listed after `--limit`; totals cover every counted
+file. A single file is reported with its file name only. Errors exit `2`:
+missing path and `--all` together, missing path without `--all`, non-existent
+path, explicit file excluded by `--language`, unreadable/binary/oversized
+explicit file, unknown option, invalid `--language` or invalid `--limit`.
+
+`review lines` is also the source for the layer `post_render` hook: when the
+layer is installed with `"hooks": ["post_render"]`, every fetch appends the
+aggregate `code: <N>` and `comments: <N>` lines to the rendered output.
+
+## `review manifest`
+
+```text
+xfetch dev review manifest [path] [--json]
+```
+
+Validates project manifests without executing package managers. Without a path
+it checks `Cargo.toml` and `package.json` in the project root (at least one must
+exist). `Cargo.toml` must be valid TOML and, when a `[package]` table exists,
+contain `package.name` and a valid semver `package.version`. `package.json`
+must be valid JSON with a string `name` and a valid semver `version`.
+
+Text output prints one `[ok]`/`[bad]` line per manifest with its path and
+version, followed by errors. JSON returns `valid` and a `manifests` array with
+`path`, `kind`, `valid`, `version` and `errors`. Exit code is `2` when any
+manifest is invalid.
+
 ## `review all`
 
 ```text
@@ -361,14 +510,15 @@ The command exits `2` if any document is invalid or any link is broken.
 ## `review shell`
 
 ```text
-xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--json]
 ```
 
-Syntax-checks shell scripts with `<shell> -n`. One or more paths are required;
+Syntax-checks shell scripts with `<shell> -n` or `shellcheck`. One or more paths are required;
 each may be a file or a directory. `--shell` defaults to `bash`, also accepts
 `sh` and `zsh`, and supports `--shell <value>` and `--shell=<value>`. The
 interpreter must exist on `PATH`; unsupported or missing interpreters are
-errors.
+errors. `--shellcheck` requires `shellcheck` on `PATH` and runs it instead of
+the interpreter syntax check; the JSON report shape is unchanged.
 
 Collected files:
 

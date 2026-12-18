@@ -78,7 +78,7 @@ The catalog version is generated from the manifest by
 Document format validators live in the external `reviewers` crate, published
 independently at [rscluster/reviewers](https://github.com/rscluster/reviewers)
 and on crates.io. Its version is independent from the layer version. The layer
-depends on `reviewers = "0.1.1"`; update the dependency when a newer crate
+depends on `reviewers = "0.1.2"`; update the dependency when a newer crate
 release is needed.
 
 ## Related documents

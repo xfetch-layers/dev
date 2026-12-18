@@ -6,9 +6,9 @@ mod format;
 mod frameworks;
 mod health;
 mod hygiene;
-mod languages;
+pub(crate) mod languages;
 mod scripts;
-mod walk;
+pub(crate) mod walk;
 
 use xfetch_layer_api::LayerCommand;
 

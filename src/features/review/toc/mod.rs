@@ -8,7 +8,7 @@ use crate::features::util;
 
 use reviewers::DocFormat;
 use reviewers::formats::links::{extract, split_anchor};
-use reviewers::formats::md::{Heading, headings};
+use reviewers::formats::md::{headings, render_toc};
 
 pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     if args.iter().any(|arg| crate::features::util::is_help(arg)) {
@@ -37,7 +37,7 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     let resolved = util::resolve(cwd, &path);
     let text = util::read_text(&resolved, util::MAX_FILE_BYTES)?;
     let headings = headings(&text);
-    let toc = render(&headings);
+    let toc = render_toc(&headings);
 
     if check {
         let known: std::collections::HashSet<&str> =
@@ -91,21 +91,6 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         toc
     };
     Ok(FeatureResult::ok(output))
-}
-
-fn render(headings: &[Heading]) -> String {
-    if headings.is_empty() {
-        return "no headings".to_string();
-    }
-    let mut toc = String::new();
-    for heading in headings {
-        let indent = "  ".repeat(heading.level.saturating_sub(1));
-        toc.push_str(&format!(
-            "{indent}- [{}](#{})\n",
-            heading.title, heading.slug
-        ));
-    }
-    toc.trim_end().to_string()
 }
 
 #[cfg(test)]

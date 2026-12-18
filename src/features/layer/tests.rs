@@ -122,9 +122,13 @@ fn leaf_help_commands_are_updated_and_isolated() {
             "Usage: xfetch dev tools [versions|list]",
         ),
         (&["tools", "env"], "Usage: xfetch dev tools env"),
+        (&["tools", "path"], "Usage: xfetch dev tools path"),
         (&["tools", "toolchain"], "Usage: xfetch dev tools toolchain"),
         (&["review", "doc"], "Usage: xfetch dev review doc"),
         (&["review", "links"], "Usage: xfetch dev review links"),
+        (&["review", "imports"], "Usage: xfetch dev review imports"),
+        (&["review", "lines"], "Usage: xfetch dev review lines"),
+        (&["review", "manifest"], "Usage: xfetch dev review manifest"),
         (&["review", "shell"], "Usage: xfetch dev review shell"),
         (
             &["review", "changelog"],
@@ -141,6 +145,7 @@ fn leaf_help_commands_are_updated_and_isolated() {
         ),
         (&["release", "check"], "Usage: xfetch dev release [check]"),
         (&["release", "semver"], "Usage: xfetch dev release semver"),
+        (&["release", "notes"], "Usage: xfetch dev release notes"),
         (&["summary"], "Usage: xfetch dev summary"),
         (&["check"], "Usage: xfetch dev check"),
     ];
@@ -285,7 +290,13 @@ fn help_text_matches_implemented_contracts() {
 
     let review = run_help(&["review", "--help"]).stdout;
     assert!(review.contains("schema check <doc>"));
+    assert!(review.contains("lines <path>"));
+    assert!(review.contains("imports <path>"));
     assert!(!review.contains("--schema"));
+    let lines = run_help(&["review", "lines", "--help"]).stdout;
+    assert!(lines.contains("--all"));
+    assert!(lines.contains("--limit"));
+    assert!(lines.contains("File or directory"));
     let doc = run_help(&["review", "doc", "--help"]).stdout;
     assert!(doc.contains("--format=<name>"));
     assert!(doc.contains("--line"));
@@ -301,4 +312,41 @@ fn help_text_matches_implemented_contracts() {
     assert!(release.contains("Verify versions and changelog consistency"));
     assert!(!release.contains("git state"));
     assert!(!release.contains("tag"));
+}
+
+#[test]
+fn post_render_appends_code_and_comment_summary() {
+    let dir = std::env::temp_dir().join(format!(
+        "xfetch-dev-layer-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    std::fs::write(dir.join("main.rs"), "// c\nfn main() {}\n").unwrap();
+
+    let mut request = LayerRequest::hook(
+        "dev",
+        LayerOperation::PostRender,
+        None,
+        None,
+        Some(vec!["existing".to_string()]),
+    );
+    request.cwd = Some(dir.to_string_lossy().to_string());
+    let response = apply_post_render(&request);
+    assert_eq!(
+        response.lines,
+        Some(vec![
+            "existing".to_string(),
+            "code: 1".to_string(),
+            "comments: 1".to_string(),
+        ])
+    );
+
+    let description = build_description();
+    assert!(description.hooks.contains(&"post_render".to_string()));
+    let _ = std::fs::remove_dir_all(&dir);
 }

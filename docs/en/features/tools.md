@@ -12,6 +12,7 @@ xfetch dev tools [versions|list] [--json]
 xfetch dev tools versions [--json]
 xfetch dev tools list [--json]
 xfetch dev tools env [--json]
+xfetch dev tools path [name...] [--json]
 xfetch dev tools toolchain [--json]
 ```
 
@@ -53,6 +54,17 @@ line (stdout first, then stderr):
 | `docker` | `docker --version` |
 | `make` | `make --version` |
 | `cmake` | `cmake --version` |
+| `bun` | `bun --version` |
+| `deno` | `deno --version` |
+| `uv` | `uv --version` |
+| `rustup` | `rustup --version` |
+| `terraform` | `terraform version` |
+| `kubectl` | `kubectl version --client` |
+| `helm` | `helm version --short` |
+| `podman` | `podman --version` |
+| `just` | `just --version` |
+| `task` | `task --version` |
+| `shellcheck` | `shellcheck --version` |
 
 Missing tools and tools that cannot be spawned become `not found` in text
 output and `null` in JSON. Missing tools never fail the command.
@@ -140,6 +152,21 @@ JSON output:
 ```
 
 Exits `0` unless usage arguments are invalid.
+
+## `tools path`
+
+```text
+xfetch dev tools path [name...] [--json]
+```
+
+Locates each named executable (default: every tool in the versions table) across
+`PATH` entries, keeping only executable files. Duplicate installations are
+flagged.
+
+Text output prints `name: path`, `name: not found`, or `name: N matches`
+followed by each path, then a `duplicates: N` line. JSON returns `tools` entries
+with `name`, `paths` and `duplicate`, plus a `duplicates` count. The command
+always exits `0` unless arguments are invalid.
 
 ## `tools toolchain`
 

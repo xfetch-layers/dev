@@ -49,20 +49,26 @@ xfetch dev project ci [--json]
 
 xfetch dev tools [versions|list] [--json]
 xfetch dev tools env [--json]
+xfetch dev tools path [name...] [--json]
 xfetch dev tools toolchain [--json]
 
 xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
 xfetch dev review links <path> [--all] [--json]
+xfetch dev review imports <path> [--all] [--json]
+xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review manifest [path] [--json]
 xfetch dev review all <path> [--json] [--line]
-xfetch dev review shell <path>... [--shell bash|sh|zsh] [--json]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--json]
 xfetch dev review changelog [path] [--json]
 xfetch dev review toc <path> [--check] [--json]
 xfetch dev review schema check <doc> --schema <file> [--json]
 
 xfetch dev release [check] [--json]
 xfetch dev release semver [version] [--json]
+xfetch dev release notes [version] [--path <file>] [--json]
 
-xfetch dev summary [--json]
+xfetch dev summary [--lines] [--json]
 
 xfetch dev check [--list|--run] [--json]
 ```
@@ -257,6 +263,17 @@ xfetch dev tools env --json
 Reports OS, shell, terminal, CI, locale and PATH facts without printing
 secret-looking variables.
 
+### `tools path`
+
+```bash
+xfetch dev tools path
+xfetch dev tools path cargo node --json
+```
+
+Locates the given tools (default: every tool checked by `tools versions`) in
+`PATH` entries and reports duplicate installations. JSON returns `tools` entries
+with `name`, `paths` and `duplicate`, plus a `duplicates` count.
+
 ### `tools toolchain`
 
 ```bash
@@ -312,6 +329,59 @@ AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, JSON/YAML structured
 documents and iCalendar. External URLs are ignored. `--all` prints every link
 with its status and prefixes each line with the document path.
 
+### `review imports`
+
+```bash
+xfetch dev review imports src/
+xfetch dev review imports src/index.ts --json
+xfetch dev review imports src/ --all
+```
+
+Checks relative imports in JavaScript and TypeScript source files using
+`reviewers::imports`. Bare packages, URLs and path aliases are reported as
+external; relative and absolute specifiers are resolved with source extensions,
+`index.*` fallbacks and TypeScript replacements for JavaScript extensions.
+Broken imports exit with code `2`. `--all` lists every import with its status;
+see [review imports](features/review.md#review-imports).
+
+### `review lines`
+
+Counts code, comment and blank lines per file. Pass a file or a directory, or
+`--all` to scan every file under the current directory; text output prints one
+block per file headed by its file name and extension (relative path for
+directory scans). `--limit` caps the listed files (default 200, maximum 500) and
+`--json` emits totals plus a `files` array. `--language` restricts counting to
+comma-separated language keys (repeatable) and `--total` appends aggregate
+`code`/`comments` totals to text output. See
+[review lines](features/review.md#review-lines).
+
+```bash
+xfetch dev review lines src/main.rs
+xfetch dev review lines src
+xfetch dev review lines --all --json
+```
+
+`dev` also advertises the `post_render` hook. Enable it in the `layers` list to
+append the aggregate `code: N` / `comments: N` summary to every fetch:
+
+```json
+"layers": [
+    { "layer": "dev", "hooks": ["post_render"] }
+]
+```
+
+### `review manifest`
+
+```bash
+xfetch dev review manifest
+xfetch dev review manifest Cargo.toml --json
+xfetch dev review manifest package.json
+```
+
+Validates `Cargo.toml` and `package.json` structure and checks that declared
+versions are valid semver. Without a path it checks both files in the project
+root.
+
 ### `review all`
 
 ```bash
@@ -331,7 +401,8 @@ xfetch dev review shell script.zsh --shell zsh --json
 ```
 
 `--shell` accepts `bash` (default), `sh` or `zsh`. The interpreter runs with
-`-n`; nothing is executed.
+`-n`; nothing is executed. `--shellcheck` runs `shellcheck` instead, when it is
+available on `PATH`.
 
 ### `review changelog`
 
@@ -378,8 +449,9 @@ xfetch dev release check --json
 ```
 
 Compares versions in `Cargo.toml`, `xfetch-layer.json`, `index.json` and
-`CHANGELOG.md`. Mismatches and missing manifests fail; a missing changelog entry
-is reported as a warning. Git cleanliness and release tag checks live in the
+`CHANGELOG.md`. Mismatches, invalid semver values and missing manifests fail; a missing
+changelog entry is reported as a warning. The `semver` check requires every
+present version to be valid SemVer 2.0.0 (optional leading `v`). Git cleanliness and release tag checks live in the
 `git` layer (`xfetch git release <version>`).
 
 ### `release semver`
@@ -394,16 +466,28 @@ xfetch dev release semver 0.2.0 --json
 Without an argument it validates every version found in the manifests. Invalid
 versions exit with code `2`.
 
+### `release notes`
+
+```bash
+xfetch dev release notes 0.2.0
+xfetch dev release notes --path CHANGELOG.md --json
+```
+
+Extracts the changelog section for a version (default: project version) using
+`reviewers::changelog::notes`. A missing section exits with code `2`.
+
 ## summary
 
 ```bash
 xfetch dev summary
+xfetch dev summary --lines
 xfetch dev summary --json
 ```
 
 Combines project detection with the versions of `rustc`, `cargo`, `node`,
 `python3`, `go` and `docker` in one object. `--json` returns `project` and
-`tools`.
+`tools`. `--lines` also scans the project and adds `code`, `comments` and
+`blank` totals to text and JSON output.
 
 Git state is not part of this summary. Use the separate `git` layer:
 

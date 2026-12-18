@@ -7,14 +7,15 @@ One-shot overview of the current project and key installed tools.
 ## Command morphology
 
 ```text
-xfetch dev summary [--json]
+xfetch dev summary [--lines] [--json]
 ```
 
 Options:
 
 | Option | Description |
 | --- | --- |
-| `--json` | Print one JSON object with `project` and `tools` |
+| `--lines` | Include aggregate `code`, `comments` and `blank` line counts |
+| `--json` | Print one JSON object with `project`, `tools` and optional `lines` |
 | `-h`, `--help` | Print command help |
 
 Unknown arguments exit `2`. The project root is the layer request working
@@ -27,6 +28,8 @@ directory.
 - Reports versions of `rustc`, `cargo`, `node`, `python3`, `go` and `docker`
   from the same collector used by `tools versions`.
 - Missing tools are rendered as `not found` in text output and `null` in JSON.
+- With `--lines`, walks the project root with the same bounded walk as
+  `review lines` and adds aggregate line counts to text and JSON output.
 - Git state is not included; use the separate `git` layer (`xfetch git ...`).
 - Read-only and offline; it does not write files or install tools.
 
@@ -69,6 +72,9 @@ JSON output:
   }
 }
 ```
+
+With `--lines`, text appends `lines: code N, comments N, blank N` and JSON adds
+`"lines": { "code": N, "comments": N, "blank": N }`.
 
 Exit code is `0` unless usage arguments are invalid.
 

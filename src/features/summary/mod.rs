@@ -37,9 +37,19 @@ impl Feature for SummaryFeature {
 }
 
 fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = util::parse_json_args(args, help)? else {
+    if args.iter().any(|arg| util::is_help(arg)) {
         return Ok(FeatureResult::ok(help()));
-    };
+    }
+    let mut json_output = false;
+    let mut line_output = false;
+    for arg in args {
+        match arg.as_str() {
+            "--json" => json_output = true,
+            "--lines" => line_output = true,
+            "-h" | "--help" => return Ok(FeatureResult::ok(help())),
+            other => return Err(format!("unknown argument '{other}'\n\n{}", help())),
+        }
+    }
 
     let root = util::project_root(cwd)?;
     let project = crate::features::project::detect_project(&root);
@@ -58,10 +68,18 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
         }
     }
 
-    let value = json!({
+    let counts = line_output.then(|| crate::features::review::lines::summary(cwd));
+    let mut value = json!({
         "project": project.json(),
         "tools": Value::Object(tools),
     });
+    if let Some(counts) = &counts {
+        value["lines"] = json!({
+            "code": counts.code,
+            "comments": counts.comments,
+            "blank": counts.blank,
+        });
+    }
     let output = if json_output {
         to_json(&value)?
     } else {
@@ -71,6 +89,12 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
             text.push_str(&format!(
                 "\n  {name}: {}",
                 version.as_str().unwrap_or("not found")
+            ));
+        }
+        if let Some(counts) = &counts {
+            text.push_str(&format!(
+                "\n\nlines: code {}, comments {}, blank {}",
+                counts.code, counts.comments, counts.blank
             ));
         }
         text

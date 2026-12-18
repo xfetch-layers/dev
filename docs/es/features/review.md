@@ -2,17 +2,21 @@
 
 [English](../../en/features/review.md)
 
-Valida documentos, contratos de API y schema, enlaces entre archivos, scripts shell,
-changelogs, tablas de contenido y JSON contra un subconjunto de JSON Schema.
-Solo lectura y offline.
+Valida documentos, contratos de API y schema, enlaces entre archivos, imports
+relativos de JavaScript/TypeScript, scripts shell, changelogs, tablas de
+contenido y JSON contra un subconjunto de JSON Schema. Solo lectura y offline.
 
 ## Morfología de comandos
 
 ```text
 xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--json] [--line]
 xfetch dev review links <ruta> [--all] [--json]
+xfetch dev review imports <ruta> [--all] [--json]
+xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review manifest [ruta] [--json]
 xfetch dev review all <ruta> [--json] [--line]
-xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
+xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--json]
 xfetch dev review changelog [ruta] [--json]
 xfetch dev review toc <ruta> [--check] [--json]
 xfetch dev review schema check <doc> --schema <archivo> [--json]
@@ -25,8 +29,11 @@ fallos de validación.
 
 Comportamiento común:
 
-- `doc`, `links`, `all`, `changelog` y `toc` aceptan una ruta; `shell` acepta
-  una o más rutas; `schema` acepta un documento más un archivo de schema.
+- `doc`, `links`, `imports`, `lines`, `all`, `changelog` y `toc` aceptan una
+  ruta; `shell` acepta una o más rutas; `schema` acepta un documento más un
+  archivo de schema.
+  `lines` acepta un archivo o directorio, o `--all` para recorrer el directorio
+  actual.
 - Las rutas relativas se resuelven contra el directorio de trabajo del
   `LayerRequest`.
 - Los archivos están limitados a 4 MiB salvo que un comando documente un límite
@@ -360,6 +367,153 @@ incluye `valid` y un arreglo `entries` con `file`, `line`, `link` y `status` par
 cada enlace. El código de salida es `0` cuando no hay enlaces rotos y `2` en caso
 contrario.
 
+## `review imports`
+
+```text
+xfetch dev review imports <ruta> [--all] [--json]
+```
+
+Comprueba imports relativos en archivos fuente JavaScript y TypeScript usando
+`reviewers::imports`. `<ruta>` puede ser un archivo soportado o un directorio;
+los directorios se recorren hasta 500 archivos soportados, profundidad 12,
+omitiendo `.git`, `target`, `node_modules` y `vendor`. Las extensiones
+soportadas son `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` y `.cts`.
+No encontrar archivos soportados es un error. Cada archivo se lee hasta 4 MiB.
+
+La extracción reconoce declaraciones `import`, reexportaciones `export ... from`,
+llamadas `require()` e `import()` dinámico; ignora comentarios, contenido de
+strings/regex y accesos miembro. Los paquetes bare, especificadores `node:*`,
+URLs y alias de rutas se clasifican como externos; solo los especificadores
+relativos y absolutos se resuelven en disco. La resolución prueba la ruta
+exacta, extensiones fuente, fallbacks `index.*` y reemplazos TypeScript para
+`.js`/`.jsx`/`.mjs`/`.cjs` después de quitar `?query` y `#fragment`.
+
+Se cuentan como máximo 5,000 imports. Con `--all`, se muestra cada import
+extraído, incluidos los válidos y externos, como
+`archivo:línea [kind] especificador (estado)`, con estado `ok`, `external` o
+`missing`.
+
+Salida de texto: `ok: N import(s) in M file(s)`, o
+`N broken import(s) of T in M file(s)` seguido de líneas
+`archivo:línea [kind] especificador (missing file)`.
+
+Informe JSON:
+
+```json
+{
+  "files": 3,
+  "imports": 12,
+  "broken": [
+    {
+      "file": "src/index.ts",
+      "line": 2,
+      "import": "./missing",
+      "kind": "import",
+      "reason": "missing file"
+    }
+  ]
+}
+```
+
+`kind` es `import`, `export`, `require` o `dynamic`. Con `--all`, el informe
+también contiene `valid` y un arreglo `entries` con `file`, `line`, `import`,
+`kind` y `status` para cada import. El código de salida es `0` cuando no hay
+imports rotos y `2` en caso contrario.
+
+## `review lines`
+
+```text
+xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
+```
+
+Cuenta líneas de código, comentario y vacías por archivo. `<ruta>` puede ser un
+archivo o un directorio; el directorio se recorre recursivamente con el mismo
+recorrido acotado que `review doc --all`. `--all` recorre todos los archivos
+bajo el directorio actual y no se puede combinar con una ruta.
+
+| Argumento / opción | Valores | Por defecto | Notas |
+| --- | --- | --- | --- |
+| `<ruta>` | archivo o directorio | obligatorio salvo con `--all` | Relativa al directorio de trabajo del `LayerRequest` |
+| `--all` | flag | off | Cuenta todos los archivos bajo el directorio actual |
+| `--language <lista>` | claves separadas por comas | todas | También acepta `--language=<lista>` y repetición; claves desconocidas son error |
+| `--total` | flag | off | Agrega totales `code`/`comments` a la salida de texto |
+| `--limit N` | entero | `200` | También acepta `--limit=N`; limita los archivos listados y se recorta a `500` |
+| `--json` | flag | off | Imprime un objeto JSON |
+
+Se leen archivos de hasta 1 MiB mientras dure un presupuesto compartido de
+64 MiB; se omiten binarios (byte NUL en los primeros 4096 bytes) y archivos
+UTF-8 inválidos. Los directorios y `--all` usan el recorrido acotado (50 000
+archivos, profundidad 24, omitiendo `.git`, `target`, `node_modules`, ...). La
+clasificación de líneas viene de `reviewers::count`: los comentarios de línea y
+bloque se reconocen fuera de cadenas, las líneas vacías dentro de un bloque
+cuentan como comentario y una línea con código antes o después de un comentario
+cuenta como código. Los tokens de comentario se eligen por extensión o nombre
+especial del archivo; los archivos de texto desconocidos se cuentan sin
+sintaxis de comentario. `--language` conserva solo archivos cuya clave de
+lenguaje detectada esté en la lista (por ejemplo `rust,python`); los archivos
+sin lenguaje reconocido se omiten cuando hay filtro.
+
+La salida de texto imprime un bloque por archivo, separados por una línea en
+blanco, con el nombre y la extensión del archivo (la ruta relativa en recorridos
+de directorio) como encabezado:
+
+```text
+src/lib.rs
+code: 120
+comments: 8
+
+src/main.rs
+code: 45
+comments: 3
+```
+
+Los archivos se ordenan por ruta. El JSON siempre incluye el arreglo por archivo
+más los totales:
+
+```json
+{
+  "scanned": 42,
+  "count": 2,
+  "code": 1234,
+  "comments": 456,
+  "blank": 120,
+  "files": [
+    { "path": "src/lib.rs", "code": 120, "comments": 8, "blank": 10 },
+    { "path": "src/main.rs", "code": 45, "comments": 3, "blank": 4 }
+  ]
+}
+```
+
+`scanned` es la cantidad de archivos devueltos por el recorrido antes de los
+filtros; `count` es la cantidad de entradas listadas tras `--limit`; los totales
+cubren todos los archivos contados. Un archivo individual se reporta solo con
+su nombre de archivo. Salen con `2` los errores: ruta faltante y `--all` juntos,
+ruta faltante sin `--all`, ruta inexistente, archivo explícito excluido por
+`--language`, archivo explícito ilegible, binario o demasiado grande, opción
+desconocida, `--language` inválido o `--limit` inválido.
+
+`review lines` es también la fuente del hook `post_render` de la capa: cuando la
+capa se instala con `"hooks": ["post_render"]`, cada fetch agrega las líneas
+agregadas `code: <N>` y `comments: <N>` a la salida renderizada.
+
+## `review manifest`
+
+```text
+xfetch dev review manifest [ruta] [--json]
+```
+
+Valida manifiestos del proyecto sin ejecutar gestores de paquetes. Sin ruta
+revisa `Cargo.toml` y `package.json` en la raíz del proyecto (debe existir al
+menos uno). `Cargo.toml` debe ser TOML válido y, si existe tabla `[package]`,
+contener `package.name` y una `package.version` semver válida. `package.json`
+debe ser JSON válido con `name` string y `version` semver válida.
+
+La salida de texto imprime una línea `[ok]`/`[bad]` por manifiesto con ruta y
+versión, seguida de errores. El JSON devuelve `valid` y un arreglo `manifests`
+con `path`, `kind`, `valid`, `version` y `errors`. El código de salida es `2`
+cuando algún manifiesto es inválido.
+
 ## `review all`
 
 ```text
@@ -377,14 +531,16 @@ enlace está roto.
 ## `review shell`
 
 ```text
-xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--json]
+xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--json]
 ```
 
-Comprueba sintaxis de scripts shell con `<shell> -n`. Se requiere una o más
+Comprueba sintaxis de scripts shell con `<shell> -n` o `shellcheck`. Se requiere una o más
 rutas; cada una puede ser archivo o directorio. `--shell` usa `bash` por
 defecto, también acepta `sh` y `zsh`, y soporta `--shell <valor>` y
 `--shell=<valor>`. El intérprete debe existir en `PATH`; un intérprete no
-soportado o ausente es un error.
+soportado o ausente es un error. `--shellcheck` requiere `shellcheck` en `PATH`
+y lo ejecuta en lugar del chequeo sintáctico del intérprete; la forma del
+informe JSON no cambia.
 
 Archivos recogidos:
 
