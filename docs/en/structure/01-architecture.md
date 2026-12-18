@@ -19,6 +19,7 @@ xfetch dev review doc <path> [--format ...]
 xfetch dev release check
 xfetch dev summary
 xfetch dev check
+xfetch dev tree src
 ```
 
 The features are modules in one crate. They are not independent layers and do
@@ -27,12 +28,16 @@ not have independent catalog entries. Adding a feature means updating the same
 ([rscluster/reviewers](https://github.com/rscluster/reviewers)): document format
 validators and structured diagnostics, generic code/comment line counting, link
 extraction and anchors, Markdown headings, JSON Schema instance validation,
-Keep a Changelog and EditorConfig semantic validation. It is a dependency-free
+Keep a Changelog and EditorConfig semantic validation, file-oriented plain-text
+hygiene and dotenv key extraction. It is a dependency-free
 library with no IO, declared as `reviewers = "0.1.2"` from crates.io. When the
 layer is configured with the `post_render` hook, `layer.rs` appends the
 `review lines` summary (`code: N` and `comments: N`) to the rendered output
-using the same `reviewers::count` primitive. Git state lives in the separate `git` layer published from
-`xfetch-layers/git`; use `xfetch git ...` for repository commands.
+using the same `reviewers::count` primitive. Directory tree scanning, its
+owned tree model and text rendering come from the external `dirrs` crate
+(`scan`, `Tree`, `Entry`, `render_text`). Git state lives in the separate `git`
+layer published from `xfetch-layers/git`; use `xfetch git ...` for repository
+commands.
 
 ## Why this model
 

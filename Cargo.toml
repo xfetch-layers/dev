@@ -13,5 +13,6 @@ path = "src/main.rs"
 [dependencies]
 xfetch-layer-api = "0.3.3"
 reviewers = "0.1.2"
+dirrs = "0.1.0"
 serde_json = "1.0.157"
 toml = "1"

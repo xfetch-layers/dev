@@ -23,15 +23,21 @@ xfetch dev summary
 `xfetch layer install .` builds the working tree and installs the native
 binary. A catalog install by name only sees committed repository content.
 
-During multi-repo development, point the API crate at a local checkout with a
-gitignored `.cargo/config.toml`:
+During multi-repo development, point the crates at local checkouts with a
+gitignored `.cargo/config.toml` (do not commit it: those relative paths do not
+exist in CI or other clones):
 
 ```toml
 [patch.crates-io]
 xfetch-layer-api = { path = "../../api/crates/layer-api" }
+reviewers = { path = "../../../rscluster/reviewers" }
+dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
-The published dependency is `xfetch-layer-api = "0.3.3"`.
+The published dependencies are `xfetch-layer-api = "0.3.3"`,
+`reviewers = "0.1.2"` and `dirrs = "0.1.0"`; when a local library version is
+unpublished, its patch lets the layer build and test against it without
+changing `Cargo.toml`.
 
 ## Adding a feature
 

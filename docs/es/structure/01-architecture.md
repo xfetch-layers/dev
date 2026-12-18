@@ -19,6 +19,7 @@ xfetch dev review doc <path> [--format ...]
 xfetch dev release check
 xfetch dev summary
 xfetch dev check
+xfetch dev tree src
 ```
 
 Las features son módulos de un mismo crate. No son capas independientes y no
@@ -27,13 +28,16 @@ misma capa `dev`. Los chequeos puros de texto vienen del crate externo
 `reviewers` ([rscluster/reviewers](https://github.com/rscluster/reviewers)):
 validadores de formato y diagnósticos estructurados, conteo genérico de líneas
 de código/comentario, extracción de enlaces y anclas, encabezados Markdown,
-validación de instancias JSON Schema y validación semántica de Keep a Changelog
-y EditorConfig. Es una librería sin dependencias ni IO, declarada como
+validación de instancias JSON Schema, validación semántica de Keep a Changelog y
+EditorConfig, higiene de archivos de texto plano y extracción de claves dotenv.
+Es una librería sin dependencias ni IO, declarada como
 `reviewers = "0.1.2"` desde crates.io. Cuando la capa se configura con el hook
 `post_render`, `layer.rs` agrega el resumen de `review lines` (`code: N` y
 `comments: N`) a la salida renderizada con la misma primitiva
-`reviewers::count`. El estado de git vive en la capa `git` independiente publicada desde
-`xfetch-layers/git`; usá `xfetch git ...` para los comandos de repositorio.
+`reviewers::count`. El escaneo de árboles de directorios, su modelo propio y el
+renderizado de texto vienen del crate externo `dirrs` (`scan`, `Tree`, `Entry`,
+`render_text`). El estado de git vive en la capa `git` independiente publicada
+desde `xfetch-layers/git`; usá `xfetch git ...` para los comandos de repositorio.
 
 ## Por qué este modelo
 

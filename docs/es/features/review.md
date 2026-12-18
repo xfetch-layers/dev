@@ -2,15 +2,18 @@
 
 [English](../../en/features/review.md)
 
-Valida documentos, contratos de API y schema, enlaces entre archivos, imports
-relativos de JavaScript/TypeScript, scripts shell, changelogs, tablas de
-contenido y JSON contra un subconjunto de JSON Schema. Solo lectura y offline.
+Valida documentos, contratos de API y schema, enlaces entre archivos, higiene
+de archivos de texto plano, imports relativos de JavaScript/TypeScript, scripts
+shell, changelogs, tablas de contenido y JSON contra un subconjunto de JSON
+Schema. Solo lectura y offline.
 
 ## Morfología de comandos
 
 ```text
 xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--json] [--line]
 xfetch dev review links <ruta> [--all] [--json]
+xfetch dev review hygiene <ruta> [--max-line N] [--json]
+xfetch dev review file-hygiene <ruta> [--max-line N] [--json]
 xfetch dev review imports <ruta> [--all] [--json]
 xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
 xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
@@ -29,9 +32,9 @@ fallos de validación.
 
 Comportamiento común:
 
-- `doc`, `links`, `imports`, `lines`, `all`, `changelog` y `toc` aceptan una
-  ruta; `shell` acepta una o más rutas; `schema` acepta un documento más un
-  archivo de schema.
+- `doc`, `links`, `hygiene` (alias `file-hygiene`), `imports`, `lines`, `all`,
+  `changelog` y `toc` aceptan una ruta; `shell` acepta una o más rutas;
+  `schema` acepta un documento más un archivo de schema.
   `lines` acepta un archivo o directorio, o `--all` para recorrer el directorio
   actual.
 - Las rutas relativas se resuelven contra el directorio de trabajo del
@@ -366,6 +369,73 @@ Informe JSON:
 incluye `valid` y un arreglo `entries` con `file`, `line`, `link` y `status` para
 cada enlace. El código de salida es `0` cuando no hay enlaces rotos y `2` en caso
 contrario.
+
+## `review hygiene`
+
+```text
+xfetch dev review hygiene <ruta> [--max-line N] [--json]
+xfetch dev review file-hygiene <ruta> [--max-line N] [--json]
+```
+
+Comprueba higiene de texto plano usando `reviewers::hygiene` (`check_file` para
+un archivo y `check_files` para lotes de directorio; la librería posee los
+chequeos, los informes por archivo y la agregación). `file-hygiene` es un
+alias. `<ruta>` puede ser un archivo o directorio con los mismos límites de
+recorrido y lectura que `review links` (500 archivos, profundidad 12, 4 MiB por
+archivo; los binarios y no UTF-8 se omiten en directorios, mientras un archivo
+explícito inválido es error). `--max-line N` (o `--max-line=N`) fija la
+longitud máxima de línea en caracteres (por defecto
+`DEFAULT_MAX_LINE_LENGTH`, 120); cero o un valor no numérico es error de uso.
+
+Comprobaciones, en orden de salida: BOM UTF-8 inicial en la línea 1, finales de
+línea CRLF por línea, espacios o tabulaciones finales por línea, líneas más
+largas que `--max-line` caracteres y falta de salto de línea final en la última
+línea de un archivo no vacío. Los tipos de problema son `bom`, `crlf`,
+`trailing-whitespace`, `long-line` y `missing-final-newline`.
+
+Informe JSON para un archivo:
+
+```json
+{
+  "path": "/path/to/file",
+  "max_line": 120,
+  "valid": false,
+  "issues": [
+    { "line": 2, "kind": "trailing-whitespace", "message": "line 2: trailing whitespace" }
+  ]
+}
+```
+
+Informe JSON para un directorio (solo los archivos con problemas aparecen en
+`results`):
+
+```json
+{
+  "path": "/path/to/dir",
+  "max_line": 120,
+  "valid": false,
+  "files": 3,
+  "invalid": 1,
+  "issues": 2,
+  "results": [
+    {
+      "path": "src/lib.rs",
+      "valid": false,
+      "issues": [
+        { "line": 2, "kind": "crlf", "message": "line 2: CRLF line ending" }
+      ]
+    }
+  ]
+}
+```
+
+`files` es la cantidad de archivos de texto escaneados, `invalid` los archivos
+con problemas y `issues` el total de problemas. La salida de texto para un
+archivo es `ok: <ruta>` o `invalid: <ruta>` seguida de líneas `- <mensaje>`.
+Para un directorio es `ok: N file(s) in <ruta>` o
+`invalid: X of N file(s) in <ruta>` seguida de la ruta de cada archivo afectado
+y sus líneas `- <mensaje>`. El código de salida es `0` limpio y `2` si hay
+problemas.
 
 ## `review imports`
 

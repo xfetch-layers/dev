@@ -11,7 +11,8 @@ For the complete morphology of every subcommand (arguments, options, defaults,
 output and JSON contracts), see the per-feature references:
 [project](features/project.md), [tools](features/tools.md),
 [review](features/review.md), [release](features/release.md),
-[summary](features/summary.md), [check](features/check.md).
+[summary](features/summary.md), [check](features/check.md),
+[tree](features/tree.md).
 
 ## Conventions
 
@@ -23,7 +24,7 @@ output and JSON contracts), see the per-feature references:
   where xfetch was invoked).
 - Human-readable output goes to stdout; diagnostics go to stderr.
 - The layer is read-only and offline. It never installs tools, writes files or
-  reads secrets.
+  prints secrets (including values from `.env`).
 - Exit code `0` means success; `2` means invalid input or a validation failure.
   A failing `xfetch dev check --run` also exits `2`.
 
@@ -37,6 +38,7 @@ xfetch dev project license [--json]
 xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
+xfetch dev project env [--json]
 xfetch dev project todo [--json]
 xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
@@ -54,6 +56,8 @@ xfetch dev tools toolchain [--json]
 
 xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
 xfetch dev review links <path> [--all] [--json]
+xfetch dev review hygiene <path> [--max-line N] [--json]
+xfetch dev review file-hygiene <path> [--max-line N] [--json]
 xfetch dev review imports <path> [--all] [--json]
 xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
 xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
@@ -71,6 +75,8 @@ xfetch dev release notes [version] [--path <file>] [--json]
 xfetch dev summary [--lines] [--json]
 
 xfetch dev check [--list|--run] [--json]
+
+xfetch dev tree [path] [--limit N] [--hidden] [--dirs-only] [--size] [--metadata] [--stats] [--glyphs|--no-glyphs|--ascii] [--json]
 ```
 
 ## project
@@ -135,6 +141,18 @@ Suggests `.gitignore` patterns for the detected project type.
 ```bash
 xfetch dev project gitignore --json
 ```
+
+### `project env`
+
+```bash
+xfetch dev project env
+xfetch dev project env --json
+```
+
+Compares keys across `.env`, `.env.example` and `.env.sample` in the project
+root (values are never printed). It uses `.env.example` as the template when
+present, then `.env.sample`, then `.env`, and reports per-file missing and
+extra keys plus `in_sync`. With no env files it returns a note and exits `0`.
 
 ### `project todo`
 
@@ -329,6 +347,20 @@ AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, JSON/YAML structured
 documents and iCalendar. External URLs are ignored. `--all` prints every link
 with its status and prefixes each line with the document path.
 
+### `review hygiene`
+
+```bash
+xfetch dev review hygiene src/
+xfetch dev review hygiene src/lib.rs --max-line 100 --json
+xfetch dev review file-hygiene docs/
+```
+
+Checks plain-text hygiene with `reviewers::hygiene`: leading UTF-8 BOM, CRLF
+line endings, trailing spaces or tabs, missing final newline and lines longer
+than `--max-line` (default 120 characters). `file-hygiene` is an alias. Binary
+or non-UTF-8 files are skipped in directory traversal; an unreadable explicit
+file is an error. Exits with `2` when issues are found.
+
 ### `review imports`
 
 ```bash
@@ -520,6 +552,27 @@ Detection matrix:
 
 Only detected commands are run; nothing is installed. Output is bounded.
 
+## tree
+
+```bash
+xfetch dev tree
+xfetch dev tree src
+xfetch dev tree . --limit 200 --size --metadata --stats --json
+xfetch dev tree docs --hidden --dirs-only --ascii
+```
+
+Draws the directory tree for the current project or the given path using the
+external `dirrs` crate. There is no depth flag: the path is traversed
+recursively up to `--limit` entries (default 500, max 1000) and an internal
+safety depth. Hidden entries are skipped unless `--hidden`/`-a` is passed,
+`--dirs-only`/`-d` lists directories only, `--size` adds file and recursive
+directory sizes, `--metadata` returns portable metadata and `--stats` adds
+file/directory/symlink/byte totals. The heavy project directories (`.git`,
+`target`, `node_modules`, ...) are always skipped; symlinks are shown without
+being followed, and non-fatal traversal errors are exposed in `errors`.
+
+See [tree](features/tree.md) for the complete option and JSON contracts.
+
 ## JSON output
 
 Structured commands print one JSON object with stable keys and no progress
@@ -544,4 +597,4 @@ returns an object with `project` and `tools`.
 - [Feature contracts](03-feature-contracts.md)
 - [Layer structure](structure.md)
 - [Troubleshooting](07-troubleshooting.md)
-- Feature references: [project](features/project.md), [tools](features/tools.md), [review](features/review.md), [release](features/release.md), [summary](features/summary.md), [check](features/check.md)
+- Feature references: [project](features/project.md), [tools](features/tools.md), [review](features/review.md), [release](features/release.md), [summary](features/summary.md), [check](features/check.md), [tree](features/tree.md)
