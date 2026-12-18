@@ -34,9 +34,12 @@ dev/                                  -> repository root: one installable layer
 - **Domains never mix.** Code lives under `src/`, docs under `docs/`,
   automation under `scripts/` and `.github/`, metadata at the root. No `.md`
   file belongs under `src/`.
-- **Document validators live in an external crate.** `reviewers` uses only
-  `std`, with no IO or external dependencies, and does not depend on the layer.
-  The layer declares `reviewers = "0.1.2"` from crates.io; the crate lives in
+- **Document validators and pure helpers live in an external crate.**
+  `reviewers` uses only `std`, with no IO or external dependencies, and does
+  not depend on the layer (format validators, file hygiene, dotenv keys and
+  other pure helpers). Directory tree scanning and rendering live in the
+  external `dirrs` crate. The layer declares `reviewers = "0.1.2"` from
+  crates.io; the crate lives in
   its own repository and is released independently.
 - **One feature = one code folder + one doc file per language.** A feature
   `<feature>` lives in `src/features/<feature>/` and is documented in

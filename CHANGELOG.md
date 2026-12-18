@@ -4,6 +4,25 @@
 
 ### Added
 
+- `xfetch dev tree [path] [--limit N] [--hidden|-a] [--dirs-only|-d] [--size] [--metadata] [--stats] [--glyphs|--no-glyphs|--ascii] [--json]`
+  displays a recursive directory tree for the project root or a given path with
+  Unicode or ASCII connectors, deterministic sorting, hidden and directory-only
+  filters, file and recursive directory sizes, portable metadata, aggregate
+  stats, traversal errors, bounded entries (default 500, max 1000) and JSON
+  output. Scanning, metadata, stats, the owned tree model and text rendering
+  are delegated to the new sibling `dirrs` crate; the layer owns CLI parsing,
+  path resolution and JSON/text presentation.
+- `xfetch dev review hygiene <path> [--max-line N] [--json]` (alias
+  `file-hygiene`) checks plain-text hygiene with `reviewers::hygiene`,
+  delegating text checks, named per-file reports (`check_file`) and batch
+  aggregation (`check_files`) to the library: BOM, CRLF, trailing spaces or
+  tabs, missing final newline and long lines (default 120 characters). Single
+  files and directories produce text or JSON reports and exit with code `2`
+  when issues are found.
+- `xfetch dev project env [--json]` compares variable keys across `.env`,
+  `.env.example` and `.env.sample` with `reviewers::formats::env::keys`,
+  reporting missing/extra keys per file and `in_sync` without ever printing
+  values.
 - `xfetch dev review imports <path> [--all] [--json]` checks relative imports
   in JavaScript/TypeScript source files (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`,
   `.tsx`, `.mts`, `.cts`) using `reviewers::imports`. It reports broken
@@ -20,8 +39,8 @@
   fetch appends the aggregate `review lines` summary to the rendered output.
   The feature description advertises the `post_render` hook.
 - Updated the external `reviewers` dependency to `0.1.2` for line counting and
-  the new pure helpers (`semver`, TOC rendering, changelog notes and
-  EditorConfig glob matching).
+  the new pure helpers (`semver`, TOC rendering, changelog notes, EditorConfig
+  glob matching, file-oriented text hygiene and dotenv key extraction).
 - `review lines` accepts `--language <list>` (comma-separated keys, repeatable)
   to restrict counting and `--total` to append aggregate code/comment totals to
   text output.

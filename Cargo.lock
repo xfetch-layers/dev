@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "dirrs"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86c75a0c2d85636767e35b07e17fa2162a58f36baef3e962f42bd0566dfe9820"
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -57,6 +63,8 @@ dependencies = [
 [[package]]
 name = "reviewers"
 version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e4d23fcaf1913786b4a0ad94bf799c00391c9d1e4ab8f324425b08c2c383e1f"
 
 [[package]]
 name = "serde"
@@ -197,6 +205,7 @@ dependencies = [
 name = "xfetch-layer-dev"
 version = "0.2.0"
 dependencies = [
+ "dirrs",
  "reviewers",
  "serde_json",
  "toml",

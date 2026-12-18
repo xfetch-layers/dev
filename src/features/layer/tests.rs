@@ -44,7 +44,7 @@ fn feature_help_lists_only_its_commands() {
             );
         }
     }
-    for name in ["summary", "check"] {
+    for name in ["summary", "check", "tree"] {
         let result = run_help(&[name, "--help"]);
         assert!(result.stdout.contains("Usage: xfetch dev"), "{name}");
         assert!(result.stdout.contains("Options:"), "{name}");
@@ -92,6 +92,7 @@ fn leaf_help_commands_are_updated_and_isolated() {
             &["project", "gitignore"],
             "Usage: xfetch dev project gitignore",
         ),
+        (&["project", "env"], "Usage: xfetch dev project env"),
         (&["project", "todo"], "Usage: xfetch dev project todo"),
         (&["project", "scripts"], "Usage: xfetch dev project scripts"),
         (
@@ -143,11 +144,13 @@ fn leaf_help_commands_are_updated_and_isolated() {
             &["review", "schema", "check"],
             "Usage: xfetch dev review schema check",
         ),
+        (&["review", "hygiene"], "Usage: xfetch dev review hygiene"),
         (&["release", "check"], "Usage: xfetch dev release [check]"),
         (&["release", "semver"], "Usage: xfetch dev release semver"),
         (&["release", "notes"], "Usage: xfetch dev release notes"),
         (&["summary"], "Usage: xfetch dev summary"),
         (&["check"], "Usage: xfetch dev check"),
+        (&["tree"], "Usage: xfetch dev tree"),
     ];
     for (parts, expected) in cases {
         let mut args = parts.to_vec();
@@ -268,6 +271,7 @@ fn help_text_matches_implemented_contracts() {
     assert!(project.contains("Lockfile summary"));
     assert!(project.contains(".dockerignore"));
     assert!(project.contains("Detect frameworks and tooling from manifests"));
+    assert!(project.contains("Compare keys across .env"));
     let scripts = run_help(&["project", "scripts", "--help"]).stdout;
     assert!(scripts.contains("Aliases:"));
     assert!(scripts.contains("--type=<list>"));
@@ -292,6 +296,7 @@ fn help_text_matches_implemented_contracts() {
     assert!(review.contains("schema check <doc>"));
     assert!(review.contains("lines <path>"));
     assert!(review.contains("imports <path>"));
+    assert!(review.contains("hygiene <path>"));
     assert!(!review.contains("--schema"));
     let lines = run_help(&["review", "lines", "--help"]).stdout;
     assert!(lines.contains("--all"));
@@ -301,6 +306,9 @@ fn help_text_matches_implemented_contracts() {
     assert!(doc.contains("--format=<name>"));
     assert!(doc.contains("--line"));
     assert!(doc.contains("diagnostics"));
+    let hygiene = run_help(&["review", "hygiene", "--help"]).stdout;
+    assert!(hygiene.contains("--max-line"));
+    assert!(hygiene.contains("file-hygiene"));
     let schema = run_help(&["review", "schema", "check", "--help"]).stdout;
     assert!(schema.contains("additionalProperties"));
     assert!(schema.contains("items"));
@@ -312,6 +320,17 @@ fn help_text_matches_implemented_contracts() {
     assert!(release.contains("Verify versions and changelog consistency"));
     assert!(!release.contains("git state"));
     assert!(!release.contains("tag"));
+
+    let tree = run_help(&["tree", "--help"]).stdout;
+    assert!(tree.contains("--limit=<N>"));
+    assert!(tree.contains("--hidden"));
+    assert!(tree.contains("--dirs-only"));
+    assert!(tree.contains("--size"));
+    assert!(tree.contains("--metadata"));
+    assert!(tree.contains("--stats"));
+    assert!(tree.contains("--ascii"));
+    assert!(tree.contains("--json"));
+    assert!(!tree.contains("depth"));
 }
 
 #[test]

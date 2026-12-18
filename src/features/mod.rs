@@ -39,6 +39,6 @@ macro_rules! declare_features {
     };
 }
 
-declare_features!(project, tools, review, release, summary, check);
+declare_features!(project, tools, review, release, summary, check, tree);
 
 pub(crate) use layer::run;

@@ -11,7 +11,8 @@ Para la morfología completa de cada subcomando (argumentos, opciones, valores
 por defecto, salida y contratos JSON), ver las referencias de features:
 [project](features/project.md), [tools](features/tools.md),
 [review](features/review.md), [release](features/release.md),
-[summary](features/summary.md), [check](features/check.md).
+[summary](features/summary.md), [check](features/check.md),
+[tree](features/tree.md).
 
 ## Convenciones
 
@@ -24,7 +25,7 @@ por defecto, salida y contratos JSON), ver las referencias de features:
   directorio donde se invocó xfetch).
 - La salida legible va a stdout; los diagnósticos van a stderr.
 - La capa es de solo lectura y offline. Nunca instala herramientas, escribe
-  archivos ni lee secretos.
+  archivos ni imprime secretos (incluidos los valores de `.env`).
 - El código de salida `0` significa éxito; `2` significa entrada inválida o
   fallo de validación. Un `xfetch dev check --run` fallido también sale con
   `2`.
@@ -39,6 +40,7 @@ xfetch dev project license [--json]
 xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
+xfetch dev project env [--json]
 xfetch dev project todo [--json]
 xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
@@ -56,6 +58,8 @@ xfetch dev tools toolchain [--json]
 
 xfetch dev review doc <ruta> [--all] [--format auto|<format>] [--json] [--line]
 xfetch dev review links <ruta> [--all] [--json]
+xfetch dev review hygiene <ruta> [--max-line N] [--json]
+xfetch dev review file-hygiene <ruta> [--max-line N] [--json]
 xfetch dev review imports <ruta> [--all] [--json]
 xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
 xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
@@ -73,6 +77,8 @@ xfetch dev release notes [version] [--path <archivo>] [--json]
 xfetch dev summary [--lines] [--json]
 
 xfetch dev check [--list|--run] [--json]
+
+xfetch dev tree [ruta] [--limit N] [--hidden] [--dirs-only] [--size] [--metadata] [--stats] [--glyphs|--no-glyphs|--ascii] [--json]
 ```
 
 ## project
@@ -137,6 +143,18 @@ Sugiere patrones de `.gitignore` para el tipo de proyecto detectado.
 ```bash
 xfetch dev project gitignore --json
 ```
+
+### `project env`
+
+```bash
+xfetch dev project env
+xfetch dev project env --json
+```
+
+Compara las claves de `.env`, `.env.example` y `.env.sample` en la raíz del
+proyecto (nunca imprime valores). Usa `.env.example` como plantilla si existe,
+luego `.env.sample` y luego `.env`; informa claves faltantes y sobrantes por
+archivo y `in_sync`. Sin archivos env responde con una nota y sale con `0`.
 
 ### `project todo`
 
@@ -335,6 +353,21 @@ documentos estructurados JSON/YAML e iCalendar. Las URLs externas se ignoran.
 `--all` muestra todos los enlaces con su estado y prefija cada línea con la ruta
 del documento.
 
+### `review hygiene`
+
+```bash
+xfetch dev review hygiene src/
+xfetch dev review hygiene src/lib.rs --max-line 100 --json
+xfetch dev review file-hygiene docs/
+```
+
+Revisa higiene de texto plano con `reviewers::hygiene`: BOM UTF-8 inicial,
+finales de línea CRLF, espacios o tabulaciones finales, falta de salto de línea
+final y líneas más largas que `--max-line` (por defecto 120 caracteres).
+`file-hygiene` es un alias. Los archivos binarios o no UTF-8 se omiten en
+recorridos de directorio; un archivo explícito ilegible es error. Sale con `2`
+si hay problemas.
+
 ### `review imports`
 
 ```bash
@@ -532,6 +565,28 @@ Matriz de detección:
 Solo se ejecutan comandos detectados; no se instala nada. La salida está
 acotada.
 
+## tree
+
+```bash
+xfetch dev tree
+xfetch dev tree src
+xfetch dev tree . --limit 200 --size --metadata --stats --json
+xfetch dev tree docs --hidden --dirs-only --ascii
+```
+
+Dibuja el árbol de directorios del proyecto actual o de la ruta indicada usando
+el crate externo `dirrs`. No hay flag de profundidad: la ruta se recorre
+recursivamente hasta `--limit` entradas (por defecto 500, máximo 1000) y un
+límite interno de seguridad. Las entradas ocultas se omiten salvo que se pase
+`--hidden`/`-a`, `--dirs-only`/`-d` lista solo directorios, `--size` agrega
+tamaños de archivo y totales recursivos de directorios, `--metadata` devuelve
+metadatos portables y `--stats` agrega totales de archivos/directorios/enlaces/
+bytes. Los directorios pesados del proyecto (`.git`, `target`, `node_modules`,
+...) se omiten siempre; los enlaces simbólicos se muestran sin seguirse y los
+errores no fatales de recorrido se exponen en `errors`.
+
+Ver [tree](features/tree.md) para los contratos completos de opciones y JSON.
+
 ## Salida JSON
 
 Los comandos estructurados imprimen un objeto JSON con claves estables y sin
@@ -556,4 +611,4 @@ usan `null`. `summary` devuelve un objeto con `project` y `tools`.
 - [Contratos de features](03-contratos-de-features.md)
 - [Estructura de la capa](estructura.md)
 - [Solución de problemas](07-solucion-de-problemas.md)
-- Referencias de features: [project](features/project.md), [tools](features/tools.md), [review](features/review.md), [release](features/release.md), [summary](features/summary.md), [check](features/check.md)
+- Referencias de features: [project](features/project.md), [tools](features/tools.md), [review](features/review.md), [release](features/release.md), [summary](features/summary.md), [check](features/check.md), [tree](features/tree.md)

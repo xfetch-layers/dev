@@ -67,6 +67,7 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
         "editorconfig" => health::editorconfig(rest, cwd),
         "structure" => health::structure(rest, cwd),
         "gitignore" => hygiene::gitignore(rest, cwd),
+        "env" => hygiene::env(rest, cwd),
         "todo" => hygiene::todo(rest, cwd),
         "scripts" => scripts::scripts(rest, cwd),
         "languages" => languages::languages(rest, cwd),

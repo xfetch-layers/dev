@@ -16,6 +16,7 @@ xfetch dev project license [--json]
 xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
+xfetch dev project env [--json]
 xfetch dev project todo [--json]
 xfetch dev project scripts [ruta] [--json] [--type <lista>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [ruta] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
@@ -336,6 +337,53 @@ Salida JSON:
   "missing": ["/target"]
 }
 ```
+
+## `project env`
+
+```text
+xfetch dev project env [--json]
+```
+
+Compara las claves de variables entre `.env`, `.env.example` y `.env.sample`
+en la raíz del proyecto usando `reviewers::formats::env::keys`; los valores
+nunca se imprimen. Cada archivo regular existente se lee hasta 256 KiB como
+UTF-8 (los ausentes se ignoran; un archivo ilegible, demasiado grande o no
+UTF-8 es un error).
+
+La plantilla es el primer archivo presente en este orden: `.env.example`,
+`.env.sample`, `.env`. Cada otro archivo presente se compara contra ella:
+`missing` lista claves de la plantilla ausentes en ese archivo y `extra` lista
+claves de ese archivo ausentes en la plantilla. Las claves son únicas en orden
+de primera aparición; se omiten comentarios, líneas vacías, nombres inválidos y
+líneas dentro de valores entrecomillados multilínea, y se acepta el prefijo
+opcional `export `.
+
+Salida JSON:
+
+```json
+{
+  "template": ".env.example",
+  "files": [
+    { "path": ".env", "keys": 2 },
+    { "path": ".env.example", "keys": 2 }
+  ],
+  "missing": [
+    { "file": ".env", "key": "DATABASE_URL" }
+  ],
+  "extra": [
+    { "file": ".env", "key": "LOCAL_ONLY" }
+  ],
+  "in_sync": false
+}
+```
+
+Sin archivos env el informe es `template: null`, arreglos vacíos e
+`"in_sync": true` más `"note": "no env files"`; la salida de texto imprime
+`no .env, .env.example or .env.sample`. En caso contrario la salida de texto
+imprime `template: <nombre>`, una línea `<nombre>: N key(s)` por archivo
+presente y `in sync` o bloques `missing:`/`extra:` con entradas
+`  <archivo>: <CLAVE>`. El comando siempre sale con `0` salvo errores de uso o
+lectura.
 
 ## `project todo`
 

@@ -35,8 +35,11 @@ dev/                                  -> raíz del repositorio: una capa instala
 - **Los dominios no se mezclan.** El código vive en `src/`, la documentación en
   `docs/`, la automatización en `scripts/` y `.github/`, los metadatos en la
   raíz. Ningún `.md` pertenece a `src/`.
-- **Los validadores viven en un crate externo.** `reviewers` usa solo `std`,
-  sin IO ni dependencias externas, y no depende de la capa. La capa declara
+- **Los validadores y helpers puros viven en un crate externo.** `reviewers`
+  usa solo `std`, sin IO ni dependencias externas, y no depende de la capa
+  (validadores de formato, higiene de archivos, claves dotenv y otros helpers
+  puros). El escaneo y renderizado de árboles de directorios viven en el crate
+  externo `dirrs`. La capa declara
   `reviewers = "0.1.2"` desde crates.io; el crate vive en su propio repositorio
   y se publica de forma independiente.
 - **Una feature = una carpeta de código + un archivo de documentación por

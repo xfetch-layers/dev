@@ -10,6 +10,7 @@ xfetch dev summary
 xfetch dev project doctor
 xfetch dev review doc README.md
 xfetch dev review imports src
+xfetch dev tree src
 xfetch dev release check
 ```
 
@@ -19,10 +20,11 @@ xfetch dev release check
 | --- | --- | --- |
 | `project` | `xfetch dev project` | Project detection, health checks, hygiene and ecosystem facts |
 | `tools` | `xfetch dev tools` | Installed tools, environment facts and toolchain pins |
-| `review` | `xfetch dev review` | Validate documents, links, imports, shell scripts, changelogs and JSON schemas |
+| `review` | `xfetch dev review` | Validate documents, links, hygiene, imports, shell scripts, changelogs and JSON schemas |
 | `release` | `xfetch dev release` | Release preflight and version consistency |
 | `summary` | `xfetch dev summary` | Project and tool overview in one call |
 | `check` | `xfetch dev check` | Detect and optionally run formatters, linters and tests |
+| `tree` | `xfetch dev tree` | Display a directory tree with Unicode or ASCII connectors |
 
 The features are modules inside the same layer crate. They are not independent
 layers and do not have independent catalog entries; updating one releases the
@@ -35,7 +37,7 @@ same `dev` layer with a new version.
   `~/.config/xfetch/layers/` (or discovered through `XFETCH_LAYER_DEV_DIR` or
   `PATH`).
 - Local development tools only. The layer is read-only and offline; it does not
-  install tools, modify the project or read secrets.
+  install tools, modify the project or print secrets.
 
 ## Quick start
 
@@ -47,6 +49,7 @@ xfetch layer install dev
 xfetch dev project
 xfetch dev project doctor
 xfetch dev review lines
+xfetch dev tree src
 
 # Review and release checks
 xfetch dev review doc README.md --format md
@@ -68,7 +71,7 @@ xfetch dev review doc --help
 
 - `dev` analyzes the current project and local tools. It does not inspect Git
   state; that belongs to the separate `git` layer (`xfetch git ...`).
-- It does not collect security inventories, sign reports, hash files or read
+- It does not collect security inventories, sign reports, hash files or expose
   secrets; those belong to the `security` layer.
 - All commands are read-only and offline unless a command explicitly says
   otherwise. Output is written to stdout and diagnostics to stderr.
@@ -89,4 +92,4 @@ xfetch dev review doc --help
 - Feature references: [project](features/project.md),
   [tools](features/tools.md), [review](features/review.md),
   [release](features/release.md), [summary](features/summary.md),
-  [check](features/check.md)
+  [check](features/check.md), [tree](features/tree.md)

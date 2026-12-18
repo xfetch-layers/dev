@@ -2,15 +2,18 @@
 
 [Español](../../es/features/review.md)
 
-Validates documents, API and schema contracts, file links, relative
-JavaScript/TypeScript imports, shell scripts, changelogs, tables of contents
-and JSON against a JSON Schema subset. Read-only and offline.
+Validates documents, API and schema contracts, file links, plain-text file
+hygiene, relative JavaScript/TypeScript imports, shell scripts, changelogs,
+tables of contents and JSON against a JSON Schema subset. Read-only and
+offline.
 
 ## Command morphology
 
 ```text
 xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
 xfetch dev review links <path> [--all] [--json]
+xfetch dev review hygiene <path> [--max-line N] [--json]
+xfetch dev review file-hygiene <path> [--max-line N] [--json]
 xfetch dev review imports <path> [--all] [--json]
 xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
 xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
@@ -29,10 +32,11 @@ failures.
 
 Common behavior:
 
-- One path argument is accepted by `doc`, `links`, `imports`, `lines`, `manifest`, `all`,
-  `changelog` and `toc`; `shell` accepts one or more paths; `schema` accepts one
-  document plus one schema file. `lines` accepts a file or directory, or `--all`
-  to scan the current directory; `manifest` defaults to project manifests.
+- One path argument is accepted by `doc`, `links`, `hygiene` (alias
+  `file-hygiene`), `imports`, `lines`, `manifest`, `all`, `changelog` and
+  `toc`; `shell` accepts one or more paths; `schema` accepts one document plus
+  one schema file. `lines` accepts a file or directory, or `--all` to scan the
+  current directory; `manifest` defaults to project manifests.
 - Relative paths resolve against the layer request working directory.
 - Files are limited to 4 MiB unless a command documents a smaller limit and
   must be valid UTF-8.
@@ -350,6 +354,70 @@ JSON report:
 `reason` is `missing file` or `missing anchor`. With `--all`, the report also
 contains `valid` and an `entries` array with `file`, `line`, `link` and `status`
 for every link. Exit code is `0` when no links are broken, `2` otherwise.
+
+## `review hygiene`
+
+```text
+xfetch dev review hygiene <path> [--max-line N] [--json]
+xfetch dev review file-hygiene <path> [--max-line N] [--json]
+```
+
+Checks plain-text hygiene using `reviewers::hygiene` (`check_file` for one
+file and `check_files` for directory batches; the library owns issue checks,
+per-file reports and aggregation). `file-hygiene` is an alias. `<path>` may be
+a file or directory with the same traversal and read limits as `review links`
+(500 files, depth 12, 4 MiB per file; binary and non-UTF-8 files are skipped in
+directories, while an explicit invalid file is an error). `--max-line N` (or
+`--max-line=N`) sets the maximum line length in characters (default
+`DEFAULT_MAX_LINE_LENGTH`, 120); zero or a non-numeric value is a usage error.
+
+Checks performed, in output order: a leading UTF-8 BOM on line 1, CRLF line
+endings per line, trailing spaces or tabs per line, lines longer than
+`--max-line` characters, and a missing final newline on the last line of a
+non-empty file. Issue kinds are `bom`, `crlf`, `trailing-whitespace`,
+`long-line` and `missing-final-newline`.
+
+Single-file JSON report:
+
+```json
+{
+  "path": "/path/to/file",
+  "max_line": 120,
+  "valid": false,
+  "issues": [
+    { "line": 2, "kind": "trailing-whitespace", "message": "line 2: trailing whitespace" }
+  ]
+}
+```
+
+Directory JSON report (only files with issues appear in `results`):
+
+```json
+{
+  "path": "/path/to/dir",
+  "max_line": 120,
+  "valid": false,
+  "files": 3,
+  "invalid": 1,
+  "issues": 2,
+  "results": [
+    {
+      "path": "src/lib.rs",
+      "valid": false,
+      "issues": [
+        { "line": 2, "kind": "crlf", "message": "line 2: CRLF line ending" }
+      ]
+    }
+  ]
+}
+```
+
+`files` is the number of text files scanned, `invalid` the files with issues,
+and `issues` the total issue count. Single-file text output is `ok: <path>` or
+`invalid: <path>` followed by `- <message>` lines. Directory text output is
+`ok: N file(s) in <path>` or `invalid: X of N file(s) in <path>` followed by
+each offending file path and its `- <message>` lines. Exit code is `0` when
+clean and `2` when issues are found.
 
 ## `review imports`
 

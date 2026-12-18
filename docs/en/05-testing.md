@@ -44,10 +44,15 @@ python3 scripts/generate_catalog.py --check
   `.editorconfig` command wiring; release changelog version matching uses the
   parsed changelog model.
 - `review` command orchestration: document validation, link extraction and
-  cross-file anchor checks, changelog and schema commands, directory traversal,
-  `--all`, `--line` diagnostics, `review imports` extraction/resolution checks
-  and TOC rendering. Pure format, link, heading, import, JSON Schema instance
-  and changelog checks live and are tested in the `reviewers` crate.
+  cross-file anchor checks, file hygiene checks, changelog and schema commands,
+  directory traversal, `--all`, `--line` diagnostics, `review imports`
+  extraction/resolution checks and TOC rendering. Pure format, link, heading,
+  import, JSON Schema instance, changelog, file hygiene and dotenv key checks
+  live and are tested in the `reviewers` crate; `project env` covers key
+  diffing without value output.
+- `tree` command tests cover Unicode/ASCII rendering, hidden and directories-only
+  filters, limits, sizes, symlinks and argument errors; scanning and text
+  rendering themselves are tested in the `dirrs` crate.
 - `release semver` argument handling and shared semver parsing.
 - Catalog generation parity (`index.json` matches `xfetch-layer.json`) and JSON
   syntax.

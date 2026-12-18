@@ -45,11 +45,17 @@ python3 scripts/generate_catalog.py --check
   seleccionados, incluido el cableado del comando `.editorconfig`; el chequeo de
   versión en changelog de release usa el modelo parseado de changelog.
 - Orquestación de comandos de `review`: validación de documentos, extracción
-  de enlaces y chequeo de anclas entre archivos, comandos de changelog y schema,
-  recorrido de directorios, `--all`, diagnósticos de `--line`, comprobaciones de
-  extracción/resolución de `review imports` y renderizado de TOC. Los chequeos
-  puros de formato, enlaces, encabezados, imports, instancias JSON Schema y
-  changelog viven y se prueban en el crate `reviewers`.
+  de enlaces y chequeo de anclas entre archivos, chequeos de higiene de
+  archivos, comandos de changelog y schema, recorrido de directorios, `--all`,
+  diagnósticos de `--line`, comprobaciones de extracción/resolución de
+  `review imports` y renderizado de TOC. Los chequeos puros de formato,
+  enlaces, encabezados, imports, instancias JSON Schema, changelog, higiene de
+  archivos y claves dotenv viven y se prueban en el crate `reviewers`;
+  `project env` cubre el diff de claves sin exponer valores.
+- Los tests del comando `tree` cubren renderizado Unicode/ASCII, filtros de
+  ocultos y solo directorios, límites, tamaños, enlaces simbólicos y errores de
+  argumentos; el escaneo y el renderizado de texto se prueban en el crate
+  `dirrs`.
 - Manejo de argumentos de `release semver` y parsing compartido de semver.
 - Paridad de generación del catálogo (`index.json` coincide con
   `xfetch-layer.json`) y sintaxis JSON.
