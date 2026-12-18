@@ -34,7 +34,7 @@ Every feature should:
 - return a non-zero exit code for invalid input when it is a validator;
 - bound file reads and subprocess output;
 - avoid network access unless explicitly required;
-- not read secrets.
+- not print secrets (including values from `.env` files).
 
 ## Validation
 
@@ -77,13 +77,15 @@ Local development uses a gitignored `.cargo/config.toml`:
 ```toml
 [patch.crates-io]
 xfetch-layer-api = { path = "../../api/crates/layer-api" }
-reviewers = { path = "../../rscluster/reviewers" }
+reviewers = { path = "../../../rscluster/reviewers" }
+dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
 CI generates the same patch from a sibling API clone. When
 `xfetch-layer-api` 0.3.3 is published on crates.io, its patch can be dropped.
-The optional `reviewers` patch is only for working with an unpublished local
-checkout; regular builds and CI use the published `reviewers` crate.
+The optional `reviewers` and `dirrs` patches are only for working with
+unpublished local checkouts; regular builds and CI use the published crates
+(`reviewers = "0.1.2"` and `dirrs = "0.1.0"`).
 
 Document format validators come from the external `reviewers` crate, declared
 as a version-only dependency:

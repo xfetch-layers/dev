@@ -15,6 +15,7 @@ xfetch dev project license [--json]
 xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
+xfetch dev project env [--json]
 xfetch dev project todo [--json]
 xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
@@ -332,6 +333,50 @@ JSON output:
   "missing": ["/target"]
 }
 ```
+
+## `project env`
+
+```text
+xfetch dev project env [--json]
+```
+
+Compares variable keys across `.env`, `.env.example` and `.env.sample` in the
+project root using `reviewers::formats::env::keys`; values are never printed.
+Each existing regular file is read up to 256 KiB as UTF-8 (missing files are
+ignored; unreadable, oversized or non-UTF-8 files are errors).
+
+The template is the first present file in this order: `.env.example`,
+`.env.sample`, `.env`. Every other present file is compared against it:
+`missing` lists template keys absent from that file and `extra` lists keys in
+that file absent from the template. Keys are unique in first-seen order;
+comments, blank lines, invalid variable names and lines inside multi-line
+quoted values are skipped, and the optional `export ` prefix is accepted.
+
+JSON output:
+
+```json
+{
+  "template": ".env.example",
+  "files": [
+    { "path": ".env", "keys": 2 },
+    { "path": ".env.example", "keys": 2 }
+  ],
+  "missing": [
+    { "file": ".env", "key": "DATABASE_URL" }
+  ],
+  "extra": [
+    { "file": ".env", "key": "LOCAL_ONLY" }
+  ],
+  "in_sync": false
+}
+```
+
+With no env files the report is `template: null`, empty arrays and
+`"in_sync": true` plus `"note": "no env files"`; text output prints
+`no .env, .env.example or .env.sample`. Otherwise text output prints
+`template: <name>`, one `<name>: N key(s)` line per present file and either
+`in sync` or `missing:`/`extra:` blocks with `  <file>: <KEY>` entries. The
+command always exits `0` except for usage or read errors.
 
 ## `project todo`
 

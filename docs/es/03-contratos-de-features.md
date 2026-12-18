@@ -1,6 +1,6 @@
 # Contratos de features de dev
 
-La capa `dev` es un crate feature-first con seis slices verticales bajo
+La capa `dev` es un crate feature-first con siete slices verticales bajo
 `src/features/`. Cada feature implementa el trait interno `Feature` (`name`,
 `summary`, `run`, `describe`) y expone un `static FEATURE`; el runner de
 `layer.rs` maneja el protocolo y delega.
@@ -10,7 +10,8 @@ morfología completa de comandos están en [Uso](02-uso.md) y en las referencias
 de features bajo [features/](features/) ([project](features/project.md),
 [tools](features/tools.md), [review](features/review.md),
 [release](features/release.md), [summary](features/summary.md),
-[check](features/check.md)); el layout de módulos está en
+[check](features/check.md), [tree](features/tree.md)); el layout de módulos
+está en
 [Estructura de la capa](estructura.md).
 
 ## Contrato común
@@ -23,15 +24,15 @@ Cada feature:
 - resuelve rutas relativas contra el directorio de trabajo del `LayerRequest`;
 - devuelve código de salida `2` para entrada inválida o fallos de validación;
 - hace solo lecturas acotadas y salida de subprocesos acotada;
-- no escribe archivos del proyecto, no instala herramientas, no usa red y no lee
-  secretos.
+- no escribe archivos del proyecto, no instala herramientas, no usa red y no
+  imprime secretos (incluidos los valores de archivos `.env`).
 
 ## `project`
 
 **Propósito:** reportar datos del proyecto actual sin modificarlo.
 
 **Comandos:** `detect` (por defecto), `doctor`, `readme`, `license`,
-`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`,
+`editorconfig`, `structure`, `gitignore`, `env`, `todo`, `scripts`, `languages`,
 `frameworks`, `size`, `container`, `workspace`, `deps`, `ci`.
 
 **Entradas:** el directorio del proyecto (`cwd` del request), más `--limit` para
@@ -44,6 +45,9 @@ agrega las comprobaciones individuales.
 - La detección se basa en archivos marcadores como `Cargo.toml`,
   `package.json`, `pyproject.toml`, `go.mod`, `CMakeLists.txt` y lockfiles.
 - Las lecturas omiten directorios pesados o generados y están acotadas.
+- `env` compara solo nombres de variables entre `.env`, `.env.example` y
+  `.env.sample` (máximo 256 KiB por archivo) y nunca incluye valores en la
+  salida.
 - No se ejecuta ninguna herramienta del proyecto ni se escribe ningún archivo.
 
 **Modos de fallo:** la ausencia de marcadores produce un informe mínimo, no un
@@ -86,13 +90,14 @@ lugar de abortar el informe.
 
 **Propósito:** validar documentos y scripts del proyecto.
 
-**Comandos:** `doc`, `links`, `imports`, `lines`, `manifest`, `shell`,
-`changelog`, `toc`, `schema check`, `all`.
+**Comandos:** `doc`, `links`, `hygiene` (alias `file-hygiene`), `imports`,
+`lines`, `manifest`, `shell`, `changelog`, `toc`, `schema check`, `all`.
 
 **Entradas:** una o más rutas, `--format` y `--line` para `doc`, `--shell` y
 `--shellcheck` para `shell`, `--check` para `toc`, `--schema` para
-`schema check`, `--all` para `links`/`imports`/`lines`/`doc`, `--language`,
-`--total` y `--limit` para `lines`, y `--json`.
+`schema check`, `--max-line` para `hygiene`, `--all` para
+`links`/`imports`/`lines`/`doc`, `--language`, `--total` y `--limit` para
+`lines`, y `--json`.
 
 **Salidas:** un resultado de texto o un informe JSON con `path`, `format`,
 `valid` y `errors`; `doc --line` agrega contexto de líneas y `diagnostics` en
@@ -121,6 +126,11 @@ JSON.
   estructurados JSON/YAML e iCalendar, ignora URLs externas y resuelve rutas
   relativas y anclas, incluidas las de archivos destino cuyo formato las
   define.
+- `hygiene` (alias `file-hygiene`) escanea archivos de texto con los mismos
+  límites que `links`/`imports` y delega en `reviewers::hygiene` (`check_file`
+  y `check_files`) los chequeos de BOM, CRLF, espacios/tabulaciones finales,
+  falta de salto de línea final y líneas mayores que `--max-line` (por defecto
+  `DEFAULT_MAX_LINE_LENGTH`, 120). Sale con `2` si hay problemas.
 - `doc --all`, `links --all`, `imports --all` y `all`/`--all` prefijan cada
   línea de resultado con la ruta del documento; `all` combina validación de
   documentos y enlaces.
@@ -128,10 +138,10 @@ JSON.
   documento JSON estricto y un schema JSON o YAML.
 - Los chequeos puros de texto (validadores de formato y diagnósticos
   estructurados, helpers de enlaces y encabezados, extracción y resolución de
-  imports, validación de instancias JSON Schema, validación de changelog y
-  validación de EditorConfig) vienen del crate `reviewers`; la capa posee el
-  parseo de argumentos, lecturas acotadas, resolución de rutas y renderizado de
-  salida.
+  imports, validación de instancias JSON Schema, validación de changelog,
+  validación de EditorConfig, higiene de archivos y claves de entorno) vienen
+  del crate `reviewers`; la capa posee el parseo de argumentos, lecturas
+  acotadas, resolución de rutas y renderizado de salida.
 - No se modifica nada ni se usa red.
 
 **Modos de fallo:** los documentos inválidos y los enlaces/imports rotos salen
@@ -197,10 +207,43 @@ opcionales y estado de salida.
 **Modos de fallo:** los programas ausentes se reportan como no disponibles; un
 comando fallido incluye su stderr en el informe.
 
+## `tree`
+
+**Propósito:** mostrar un árbol de directorios del proyecto actual o de una
+ruta indicada.
+
+**Entradas:** ruta de directorio opcional (por defecto: `cwd` del
+`LayerRequest`), `--limit` (por defecto 500, máximo 1000), `--hidden`/`-a`,
+`--dirs-only`/`-d`, `--size`, `--metadata`, `--stats`,
+`--glyphs`/`--no-glyphs`/`--ascii`, `--json`.
+
+**Salidas:** árbol de texto con conectores Unicode o ASCII, tamaños opcionales
+de archivo y de directorio recursivos, bloques de metadatos/estadísticas y
+errores, u objeto JSON con `path`, `entries`, `truncated`, `tree`, `errors` y
+`metadata`/`stats` opcionales.
+
+**Garantías:**
+- Toda la ruta se recorre recursivamente sin flag de profundidad, acotada por
+  `--limit` y el límite interno de seguridad; las entradas se ordenan por
+  nombre.
+- Las entradas ocultas se omiten salvo con `--hidden`; los directorios pesados
+  del proyecto se omiten siempre; los enlaces simbólicos se muestran sin
+  seguirse.
+- El escaneo, los metadatos, las estadísticas, el modelo del árbol y el
+  renderizado de texto se delegan al crate externo `dirrs` (`scan`, `Tree`,
+  `Entry`, `Metadata`, `Stats`, `render_text`); los metadatos y estadísticas
+  se devuelven como datos desde la librería.
+- Los errores no fatales de recorrido de `dirrs::Tree::errors` se exponen en
+  JSON y en un bloque de texto `errors:`.
+- Solo lectura y offline; los escaneos realizan únicamente lecturas acotadas.
+
+**Modos de fallo:** rutas ausentes o que no son directorio, raíces ilegibles,
+`--limit` inválido y flags desconocidos salen con `2`.
+
 ## Límites
 
 - La inspección de Git está en la capa `git` separada, no en `dev`.
 - El inventario de seguridad, hashing, firma y metadatos de archivos están en
   la capa `security`.
-- `dev` puede apuntar a archivos pero no debe leer secretos, hashear ni firmar
+- `dev` puede apuntar a archivos pero no debe exponer secretos, hashear ni firmar
   artefactos.

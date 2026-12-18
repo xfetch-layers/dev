@@ -5,7 +5,7 @@ use crate::features::util;
 pub(crate) const MAX_WALK_FILES: usize = 50_000;
 pub(crate) const MAX_WALK_DEPTH: usize = 24;
 
-const SKIP_DIRS: &[&str] = &[
+pub(crate) const SKIP_DIRS: &[&str] = &[
     ".git",
     "target",
     "node_modules",

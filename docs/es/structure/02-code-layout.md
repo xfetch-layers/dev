@@ -34,7 +34,8 @@ dev/
 │   │   │   ├── review.md
 │   │   │   ├── release.md
 │   │   │   ├── summary.md
-│   │   │   └── check.md
+│   │   │   ├── check.md
+│   │   │   └── tree.md
 │   │   └── structure/
 │   │       ├── 01-architecture.md
 │   │       ├── 02-code-layout.md
@@ -56,7 +57,8 @@ dev/
 │       │   ├── review.md
 │       │   ├── release.md
 │       │   ├── summary.md
-│       │   └── check.md
+│       │   ├── check.md
+│       │   └── tree.md
 │       └── structure/
 │           ├── 01-architecture.md
 │           ├── 02-code-layout.md
@@ -169,6 +171,10 @@ dev/
     │   │   │       └── mod.rs
     │   │   ├── help.rs
     │   │   ├── hygiene/
+    │   │   │   ├── env/
+    │   │   │   │   ├── help.rs
+    │   │   │   │   ├── mod.rs
+    │   │   │   │   └── tests.rs
     │   │   │   ├── gitignore/
     │   │   │   │   ├── help.rs
     │   │   │   │   └── mod.rs
@@ -232,7 +238,12 @@ dev/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
     │   │   │   └── tests.rs
+    │   │   ├── files.rs
     │   │   ├── help.rs
+    │   │   ├── hygiene/
+    │   │   │   ├── help.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests.rs
     │   │   ├── imports/
     │   │   │   ├── help.rs
     │   │   │   ├── mod.rs
@@ -283,6 +294,11 @@ dev/
     │   │   └── versions/
     │   │       ├── help.rs
     │   │       └── mod.rs
+    │   ├── tree/
+    │   │   ├── help.rs
+    │   │   ├── mod.rs
+    │   │   ├── options.rs
+    │   │   └── tests.rs
     │   └── util/
     │       ├── args.rs
     │       ├── fs.rs
@@ -346,23 +362,28 @@ Ejemplos de la división:
   `scan`, ...).
 - `release/` separa el shell de la feature, `check/`, `semver/`, `notes/` y los
   helpers lectores de versión (`versions`).
-- `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `imports/`,
-  `lines/`, `manifest/`, `shell/`, `changelog/`, `toc/`, `schema/`, `all/`) con
-  parseo de argumentos, lecturas acotadas, resolución de rutas y renderizado.
-  `imports/` comprueba imports relativos de JavaScript/TypeScript; `lines/`
-  acepta un archivo, un directorio o `--all`, filtra por `--language` y puede
-  emitir totales agregados. `manifest/` valida `Cargo.toml` / `package.json`;
-  `shell/` soporta `--shellcheck`. Los chequeos puros de texto vienen del crate
-  externo `reviewers`: validadores de formato, conteo genérico de líneas de
-  código/comentario y presets de sintaxis, extracción de enlaces y anclas,
-  extracción/resolución de imports, renderizado de TOC Markdown, validación de
-  instancias JSON Schema, validación y notas de changelog, globs de EditorConfig
-  y semver.
+- `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `hygiene/`,
+  `imports/`, `lines/`, `manifest/`, `shell/`, `changelog/`, `toc/`,
+  `schema/`, `all/`) con parseo de argumentos, lecturas acotadas, resolución de
+  rutas y renderizado; `files.rs` es el colector acotado de archivos de texto
+  de la feature. `imports/` comprueba imports relativos de
+  JavaScript/TypeScript; `lines/` acepta un archivo, un directorio o `--all`,
+  filtra por `--language` y puede emitir totales agregados. `manifest/` valida
+  `Cargo.toml` / `package.json`; `shell/` soporta `--shellcheck`. Los chequeos
+  puros de texto vienen del crate externo `reviewers`: validadores de formato,
+  conteo genérico de líneas de código/comentario y presets de sintaxis,
+  extracción de enlaces y anclas, extracción/resolución de imports, renderizado
+  de TOC Markdown, validación de instancias JSON Schema, validación y notas de
+  changelog, globs de EditorConfig, semver, higiene de archivos y claves dotenv.
 - `tools/` da carpetas propias a `versions`, `env`, `paths` y `toolchain` y
   comparte el parseo de flags mediante `util::parse_json_args`; `paths/` resuelve
   ejecutables en PATH y marca duplicados. `check/` separa detección
   (`detect.rs`) de render (`render.rs`); `summary/` incluye opcionalmente totales
   de líneas con `--lines`.
+- `tree/` posee el parseo CLI (`options.rs`), la ayuda y la presentación
+  JSON/texto de `xfetch dev tree`; el escaneo de directorios, los metadatos,
+  las estadísticas, el modelo propio del árbol y el renderizado de texto se
+  delegan al crate externo `dirrs`.
 
 Features actuales:
 
@@ -370,10 +391,11 @@ Features actuales:
 | --- | --- | --- | --- |
 | `project/` | `xfetch dev project` | Detección, salud, higiene y ecosistema | [project](../features/project.md) |
 | `tools/` | `xfetch dev tools` | Versiones, rutas en PATH, entorno y pins de toolchain | [tools](../features/tools.md) |
-| `review/` | `xfetch dev review` | Documentos, enlaces, imports, líneas de código, manifests, shell, changelogs, TOC y schemas | [review](../features/review.md) |
+| `review/` | `xfetch dev review` | Documentos, enlaces, higiene, imports, líneas de código, manifests, shell, changelogs, TOC y schemas | [review](../features/review.md) |
 | `release/` | `xfetch dev release` | Preflight de release, checks de versión y notas de changelog | [release](../features/release.md) |
 | `summary/` | `xfetch dev summary` | Resumen de proyecto, herramientas y líneas opcionales | [summary](../features/summary.md) |
 | `check/` | `xfetch dev check` | Detectar y ejecutar formatters, linters y tests | [check](../features/check.md) |
+| `tree/` | `xfetch dev tree` | Árbol de directorios con conectores Unicode o ASCII | [tree](../features/tree.md) |
 
 ## La feature `review`
 
@@ -382,6 +404,7 @@ La feature review agrupa las comprobaciones de documentos:
 ```text
 xfetch dev review doc <path> [--all] [--format auto|<format>] [--line]
 xfetch dev review links <path> [--all]
+xfetch dev review hygiene <path> [--max-line N]
 xfetch dev review imports <path> [--all]
 xfetch dev review lines <path> [--language <list>] [--total] [--limit N]
 xfetch dev review manifest [path]

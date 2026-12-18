@@ -1,7 +1,8 @@
 # Dev layer documentation
 
 `xfetch-layers/dev` is one installable layer bundle with several developer
-features: `project`, `tools`, `review`, `release`, `summary` and `check`.
+features: `project`, `tools`, `review`, `release`, `summary`, `check` and
+`tree`.
 
 - [English documentation](en/01-overview.md)
 - [Documentación en español](es/01-vision-general.md)
@@ -43,3 +44,4 @@ The `git` layer lives in [`xfetch-layers/git`](https://github.com/xfetch-layers/
 | `release` | [en/features/release.md](en/features/release.md) | [es/features/release.md](es/features/release.md) |
 | `summary` | [en/features/summary.md](en/features/summary.md) | [es/features/summary.md](es/features/summary.md) |
 | `check` | [en/features/check.md](en/features/check.md) | [es/features/check.md](es/features/check.md) |
+| `tree` | [en/features/tree.md](en/features/tree.md) | [es/features/tree.md](es/features/tree.md) |

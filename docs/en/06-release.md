@@ -75,11 +75,18 @@ The catalog version is generated from the manifest by
 
 ## The `reviewers` crate
 
-Document format validators live in the external `reviewers` crate, published
-independently at [rscluster/reviewers](https://github.com/rscluster/reviewers)
-and on crates.io. Its version is independent from the layer version. The layer
-depends on `reviewers = "0.1.2"`; update the dependency when a newer crate
-release is needed.
+Document format validators and pure text helpers (links, imports, semver,
+hygiene, dotenv keys and others) live in the external `reviewers`
+crate, published independently at
+[rscluster/reviewers](https://github.com/rscluster/reviewers) and on crates.io.
+Its version is independent from the layer version. The layer depends on
+`reviewers = "0.1.2"`; update the dependency when a newer crate release is
+needed.
+
+Directory tree scanning, tree models and text rendering live in the sibling
+`dirrs` library ([rscluster/dirrs](https://github.com/rscluster/dirrs)), also
+published independently on crates.io. The layer depends on `dirrs = "0.1.0"`;
+update its version when a newer release is published.
 
 ## Related documents
 

@@ -24,15 +24,21 @@ xfetch dev summary
 nativo. Una instalación por nombre desde el catálogo solo ve el contenido
 commiteado del repositorio.
 
-Durante el desarrollo multi-repo, apunta el crate de API a un checkout local con
-un `.cargo/config.toml` gitignoreado:
+Durante el desarrollo multi-repo, apuntá los crates a checkouts locales con un
+`.cargo/config.toml` gitignoreado (no lo commitees: las rutas relativas no
+existen en CI ni en otros clones):
 
 ```toml
 [patch.crates-io]
 xfetch-layer-api = { path = "../../api/crates/layer-api" }
+reviewers = { path = "../../../rscluster/reviewers" }
+dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
-La dependencia publicada es `xfetch-layer-api = "0.3.3"`.
+Las dependencias publicadas son `xfetch-layer-api = "0.3.3"`,
+`reviewers = "0.1.2"` y `dirrs = "0.1.0"`; cuando una versión local de una
+librería no está publicada, su parche permite compilar y probar la capa contra
+ella sin tocar `Cargo.toml`.
 
 ## Añadir una feature
 

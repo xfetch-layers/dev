@@ -1,6 +1,6 @@
 # Dev feature contracts
 
-The `dev` layer is one feature-first crate with six vertical slices under
+The `dev` layer is one feature-first crate with seven vertical slices under
 `src/features/`. Every feature implements the internal `Feature` trait
 (`name`, `summary`, `run`, `describe`) and exposes a `static FEATURE`; the
 layer runner in `layer.rs` handles the protocol and delegates.
@@ -10,7 +10,7 @@ complete command morphology are in [Usage](02-usage.md) and the per-feature
 references under [features/](features/) ([project](features/project.md),
 [tools](features/tools.md), [review](features/review.md),
 [release](features/release.md), [summary](features/summary.md),
-[check](features/check.md)); the module layout is in
+[check](features/check.md), [tree](features/tree.md)); the module layout is in
 [Layer structure](structure.md).
 
 ## Common contract
@@ -23,15 +23,16 @@ Every feature:
 - resolves relative paths against the layer request working directory;
 - returns exit code `2` for invalid input or validation failures;
 - performs only bounded reads and bounded subprocess output;
-- does not write project files, install tools, use the network or read secrets.
+- does not write project files, install tools, use the network or print
+  secrets (including values from `.env` files).
 
 ## `project`
 
 **Purpose:** report facts about the current project without modifying it.
 
 **Commands:** `detect` (default), `doctor`, `readme`, `license`,
-`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`,
-`frameworks`, `size`, `container`, `workspace`, `deps`, `ci`.
+`editorconfig`, `structure`, `gitignore`, `env`, `todo`, `scripts`,
+`languages`, `frameworks`, `size`, `container`, `workspace`, `deps`, `ci`.
 
 **Inputs:** the project directory (layer request `cwd`), plus `--limit` for
 `size` (default 15) and `--json` everywhere.
@@ -43,6 +44,9 @@ aggregates the individual checks.
 - Detection is based on marker files such as `Cargo.toml`, `package.json`,
   `pyproject.toml`, `go.mod`, `CMakeLists.txt` and lockfiles.
 - Reads skip heavy or generated directories and are bounded.
+- `env` compares key names only across `.env`, `.env.example` and
+  `.env.sample` (at most 256 KiB per file) and never includes values in its
+  output.
 - No project tool is executed and no file is written.
 
 **Failure modes:** missing project markers produce an empty/minimal report, not
@@ -85,13 +89,14 @@ rather than aborting the whole report.
 
 **Purpose:** validate project documents and scripts.
 
-**Commands:** `doc`, `links`, `imports`, `lines`, `manifest`, `shell`,
-`changelog`, `toc`, `schema check`, `all`.
+**Commands:** `doc`, `links`, `hygiene` (alias `file-hygiene`), `imports`,
+`lines`, `manifest`, `shell`, `changelog`, `toc`, `schema check`, `all`.
 
-**Inputs:** one or more paths, `--format` and `--line` for `doc`, `--shell`
-and `--shellcheck` for `shell`, `--check` for `toc`, `--schema` for
-`schema check`, `--all` for `links`/`imports`/`lines`/`doc`, `--language`,
-`--total` and `--limit` for `lines`, and `--json`.
+**Inputs:** one or more paths, `--format` and `--line` for `doc`, `--shell` and
+`--shellcheck` for `shell`, `--check` for `toc`, `--schema` for
+`schema check`, `--max-line` for `hygiene`, `--all` for
+`links`/`imports`/`lines`/`doc`, `--language`, `--total` and `--limit` for
+`lines`, and `--json`.
 
 **Outputs:** a text result or a JSON report with `path`, `format`, `valid` and
 `errors`; `doc --line` adds source line context and `diagnostics` in JSON.
@@ -117,16 +122,21 @@ and `--shellcheck` for `shell`, `--check` for `toc`, `--schema` for
   AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, JSON/YAML structured
   documents and iCalendar, ignores external URLs and resolves relative paths
   and anchors, including anchors in target files whose format defines them.
+- `hygiene` (alias `file-hygiene`) scans text files with the same limits as
+  `links`/`imports` and delegates to `reviewers::hygiene` (`check_file` and
+  `check_files`) for BOM, CRLF, trailing whitespace, missing final newline and
+  lines longer than `--max-line` (default `DEFAULT_MAX_LINE_LENGTH`, 120).
+  Exits `2` when issues are found.
 - `doc --all`, `links --all`, `imports --all` and `all`/`--all` prefix every
-  result line with the document path; `all` combines document validation and
-  link checking.
+  line of output with the document path; `all` combines document validation
+  and links.
 - `schema check` supports the documented JSON Schema subset with a strict JSON
   document and a JSON or YAML schema.
 - Pure text checks (format validators and structured diagnostics, link and
-  heading helpers, import extraction/resolution, JSON Schema instance
-  validation, changelog validation and EditorConfig validation) come from the
-  `reviewers` crate; the layer owns argument parsing, bounded reads, path
-  resolution and output rendering.
+  heading helpers, import extraction and resolution, JSON Schema instance
+  validation, changelog validation, EditorConfig validation, file hygiene and
+  env keys) come from the `reviewers` crate; the layer owns argument parsing,
+  bounded reads, path resolution and output rendering.
 - Nothing is modified; no network is used.
 
 **Failure modes:** invalid documents and broken links/imports exit with `2`;
@@ -192,9 +202,37 @@ and exit status.
 **Failure modes:** missing programs are reported as unavailable; a failing
 command includes its stderr in the report.
 
+## `tree`
+
+**Purpose:** display a directory tree for the current project or a given path.
+
+**Inputs:** optional directory path (default: layer request `cwd`), `--limit`
+(default 500, max 1000), `--hidden`/`-a`, `--dirs-only`/`-d`, `--size`,
+`--metadata`, `--stats`, `--glyphs`/`--no-glyphs`/`--ascii`, `--json`.
+
+**Outputs:** a text tree with Unicode or ASCII connectors, optional file and
+recursive directory sizes, metadata/stats blocks and errors, or a JSON object
+with `path`, `entries`, `truncated`, `tree`, `errors` and optional `metadata`
+and `stats`.
+
+**Guarantees:**
+- The whole path is traversed recursively with no depth flag, bounded by
+  `--limit` and the internal safety depth; entries are sorted by name.
+- Hidden entries are skipped unless `--hidden`; heavy project directories are
+  always skipped; symbolic links are shown without being followed.
+- Scanning, metadata, stats, tree model and text rendering are delegated to the
+  external `dirrs` crate (`scan`, `Tree`, `Entry`, `Metadata`, `Stats`,
+  `render_text`); metadata and stats are returned as data by the library.
+- Non-fatal traversal errors from `dirrs::Tree::errors` are exposed in JSON
+  and in a text `errors:` block.
+- Read-only and offline; scans perform bounded reads only.
+
+**Failure modes:** missing or non-directory paths, unreadable roots, invalid
+`--limit` and unknown flags exit `2`.
+
 ## Boundaries
 
 - Git inspection is in the separate `git` layer, not in `dev`.
 - Security inventory, hashing, signing and file metadata are in the `security`
   layer.
-- `dev` may point at files but must not read secrets, hash or sign artifacts.
+- `dev` may point at files but must not expose secrets, hash or sign artifacts.

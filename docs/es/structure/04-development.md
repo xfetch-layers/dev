@@ -35,7 +35,7 @@ Cada feature debería:
   validador;
 - acotar lecturas de ficheros y salida de subprocesos;
 - no acceder a la red salvo que sea necesario;
-- no leer secretos.
+- no imprimir secretos (incluidos valores de archivos `.env`).
 
 ## Validación
 
@@ -78,13 +78,15 @@ El desarrollo local usa un `.cargo/config.toml` ignorado por git:
 ```toml
 [patch.crates-io]
 xfetch-layer-api = { path = "../../api/crates/layer-api" }
-reviewers = { path = "../../rscluster/reviewers" }
+reviewers = { path = "../../../rscluster/reviewers" }
+dirrs = { path = "../../../rscluster/dirrs" }
 ```
 
 La CI genera el mismo patch desde un clon hermano de la API. Cuando
 `xfetch-layer-api` 0.3.3 se publique en crates.io, su patch se puede quitar.
-El patch opcional de `reviewers` es solo para trabajar con un checkout local sin
-publicar; las compilaciones normales y la CI usan el crate `reviewers` publicado.
+Los patches opcionales de `reviewers` y `dirrs` son solo para trabajar con
+checkouts locales sin publicar; las compilaciones normales y la CI usan los
+crates publicados (`reviewers = "0.1.2"` y `dirrs = "0.1.0"`).
 
 Los validadores de formatos de documento vienen del crate externo `reviewers`,
 declarado como dependencia solo por versión:

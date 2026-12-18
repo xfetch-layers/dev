@@ -3,6 +3,8 @@ use help::{USAGE, help};
 mod all;
 mod changelog;
 mod doc;
+mod files;
+mod hygiene;
 mod imports;
 mod links;
 pub(crate) mod lines;
@@ -45,6 +47,7 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
         "changelog" => changelog::run(&args[1..], cwd),
         "toc" => toc::run(&args[1..], cwd),
         "schema" => schema::run(&args[1..], cwd),
+        "hygiene" | "file-hygiene" => hygiene::run(&args[1..], cwd),
         other => {
             if args.iter().any(|arg| is_help(arg)) {
                 Ok(FeatureResult::ok(help()))
