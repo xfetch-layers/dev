@@ -9,6 +9,7 @@ xfetch layer install dev
 xfetch dev summary
 xfetch dev project doctor
 xfetch dev review doc README.md
+xfetch dev review imports src
 xfetch dev release check
 ```
 
@@ -18,7 +19,7 @@ xfetch dev release check
 | --- | --- | --- |
 | `project` | `xfetch dev project` | Project detection, health checks, hygiene and ecosystem facts |
 | `tools` | `xfetch dev tools` | Installed tools, environment facts and toolchain pins |
-| `review` | `xfetch dev review` | Validate documents, links, shell scripts, changelogs and JSON schemas |
+| `review` | `xfetch dev review` | Validate documents, links, imports, shell scripts, changelogs and JSON schemas |
 | `release` | `xfetch dev release` | Release preflight and version consistency |
 | `summary` | `xfetch dev summary` | Project and tool overview in one call |
 | `check` | `xfetch dev check` | Detect and optionally run formatters, linters and tests |
@@ -45,6 +46,7 @@ xfetch layer install dev
 # Inspect the current project
 xfetch dev project
 xfetch dev project doctor
+xfetch dev review lines
 
 # Review and release checks
 xfetch dev review doc README.md --format md
@@ -70,6 +72,9 @@ xfetch dev review doc --help
   secrets; those belong to the `security` layer.
 - All commands are read-only and offline unless a command explicitly says
   otherwise. Output is written to stdout and diagnostics to stderr.
+- When enabled in the xfetch `layers` configuration, the `post_render` hook
+  appends the `review lines` summary (`code: N` and `comments: N`) to every
+  fetch.
 - Commands that validate input return exit code `2` when the input is invalid.
 
 ## Documentation map

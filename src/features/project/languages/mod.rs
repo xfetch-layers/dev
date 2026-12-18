@@ -7,8 +7,8 @@ use crate::features::util;
 
 use super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, walk};
 
-mod classify;
-mod language;
+pub(crate) mod classify;
+pub(crate) mod language;
 mod render;
 mod stats;
 

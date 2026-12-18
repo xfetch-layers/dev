@@ -1,4 +1,4 @@
-pub(super) const USAGE: &str = "xfetch dev tools [versions|list|env|toolchain]";
+pub(super) const USAGE: &str = "xfetch dev tools [versions|list|env|path|toolchain]";
 
 pub(super) fn help() -> String {
     format!(

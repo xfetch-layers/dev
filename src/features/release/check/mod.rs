@@ -28,6 +28,12 @@ pub(super) fn check(args: &[String], cwd: Option<&str>) -> Result<FeatureResult,
         .collect::<std::collections::HashSet<_>>()
         .len()
         <= 1;
+    let invalid_semver: Vec<&str> = versions
+        .iter()
+        .filter_map(|value| value.as_deref())
+        .filter(|value| !reviewers::semver::is_valid(value))
+        .collect();
+    let semver_valid = invalid_semver.is_empty();
     let mut checks = Vec::new();
     let mut add = |name: &str, ok: bool, detail: String| {
         checks.push(json!({ "check": name, "status": if ok { "ok" } else { "warn" }, "detail": detail }));
@@ -36,9 +42,10 @@ pub(super) fn check(args: &[String], cwd: Option<&str>) -> Result<FeatureResult,
     add("layer manifest", manifest.is_some(), manifest.clone().unwrap_or_else(|| "missing".to_string()));
     add("index version", index.is_some(), index.clone().unwrap_or_else(|| "missing".to_string()));
     add("version consistency", consistent, if consistent { "all versions match".to_string() } else { format!("cargo={cargo:?} manifest={manifest:?} index={index:?}") });
+    add("semver", semver_valid, if semver_valid { "all versions are valid semver".to_string() } else { format!("invalid: {}", invalid_semver.join(", ")) });
     add("changelog", changelog.unwrap_or(false), format!("mentions {}", changelog_version.unwrap_or_else(|| "?".to_string())));
 
-    let valid = consistent && cargo.is_some() && manifest.is_some() && index.is_some();
+    let valid = consistent && semver_valid && cargo.is_some() && manifest.is_some() && index.is_some();
     let value = json!({
         "version": manifest.or_else(|| cargo.clone()),
         "valid": valid,

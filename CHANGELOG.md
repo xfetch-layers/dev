@@ -1,5 +1,42 @@
 # Changelog
 
+## 18-12-2026
+
+### Added
+
+- `xfetch dev review imports <path> [--all] [--json]` checks relative imports
+  in JavaScript/TypeScript source files (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`,
+  `.tsx`, `.mts`, `.cts`) using `reviewers::imports`. It reports broken
+  relative imports, treats bare packages and URLs as external, resolves
+  extensions, `index.*` and TypeScript JavaScript-extension fallbacks, and
+  exits with code `2` on broken imports. Text and JSON output support `--all`
+  with status `ok`, `external` or `missing`.
+- `xfetch dev review lines <path> [--json] [--limit N]` and
+  `xfetch dev review lines --all` count code, comment and blank lines per file
+  using `reviewers::count`; `<path>` may be a file or a directory, and `--all`
+  scans every file under the current directory. Text output prints one block
+  per file headed by its file name and extension; JSON adds `files` and totals.
+- `post_render` layer hook: when enabled in the `layers` configuration, each
+  fetch appends the aggregate `review lines` summary to the rendered output.
+  The feature description advertises the `post_render` hook.
+- Updated the external `reviewers` dependency to `0.1.2` for line counting and
+  the new pure helpers (`semver`, TOC rendering, changelog notes and
+  EditorConfig glob matching).
+- `review lines` accepts `--language <list>` (comma-separated keys, repeatable)
+  to restrict counting and `--total` to append aggregate code/comment totals to
+  text output.
+- `review manifest [path]` validates `Cargo.toml` / `package.json` structure and
+  semantic versions.
+- `review shell --shellcheck` runs `shellcheck` instead of `<shell> -n`.
+- `release notes [version] [--path <file>] [--json]` extracts one changelog
+  section; `release check` now also verifies that versions are valid semver.
+- `tools path [name...] [--json]` locates executables on `PATH` and reports
+  duplicates; `tools versions` covers `bun`, `deno`, `uv`, `rustup`,
+  `terraform`, `kubectl`, `helm`, `podman`, `just`, `task` and `shellcheck`.
+- `check` detects Go (`gofmt`, `go vet`, `go test`), `just check`, `task check`,
+  Gradle, Maven and configured CMake builds.
+- `summary --lines` adds aggregate code/comment/blank counts to text and JSON.
+
 ## 17-12-2026
 
 ### Changed

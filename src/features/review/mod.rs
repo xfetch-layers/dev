@@ -3,7 +3,10 @@ use help::{USAGE, help};
 mod all;
 mod changelog;
 mod doc;
+mod imports;
 mod links;
+pub(crate) mod lines;
+mod manifest;
 mod schema;
 mod shell;
 mod toc;
@@ -34,7 +37,10 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
     match action.as_str() {
         "all" => all::run(&args[1..], cwd),
         "doc" => doc::run(&args[1..], cwd),
+        "imports" => imports::run(&args[1..], cwd),
         "links" => links::run(&args[1..], cwd),
+        "lines" => lines::run(&args[1..], cwd),
+        "manifest" => manifest::run(&args[1..], cwd),
         "shell" => shell::run(&args[1..], cwd),
         "changelog" => changelog::run(&args[1..], cwd),
         "toc" => toc::run(&args[1..], cwd),
@@ -59,7 +65,7 @@ impl Feature for ReviewFeature {
     }
 
     fn summary(&self) -> &'static str {
-        "Review documents, links, scripts and changelogs"
+        "Review documents, links, imports, code lines, scripts and changelogs"
     }
 
     fn run(&self, args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {

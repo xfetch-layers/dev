@@ -72,7 +72,8 @@ Do not edit `src/main.rs`, `src/features/layer.rs` or
 ## Dependency and module conventions
 
 - One installable layer crate with feature-first modules under `src/features/`.
-  Document format validators come from the external `reviewers` crate.
+  Document format validators and line classification come from the external
+  `reviewers` crate.
 - `main.rs`, `layer.rs`, `feature.rs` and `registry.rs` stay thin.
 - Feature modules own their parsing, output and tests.
 - No Markdown files live under `src/`: feature documentation lives in

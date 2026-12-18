@@ -19,7 +19,7 @@ fn builds_toc_and_unique_slugs() {
     assert_eq!(outline.len(), 3);
     assert_eq!(outline[1].slug, "one");
     assert_eq!(outline[2].slug, "one-1");
-    assert!(render(&outline).contains("- [One](#one)"));
+    assert!(render_toc(&outline).contains("- [One](#one)"));
 }
 
 #[test]

@@ -31,8 +31,8 @@ Cada feature:
 **Propósito:** reportar datos del proyecto actual sin modificarlo.
 
 **Comandos:** `detect` (por defecto), `doctor`, `readme`, `license`,
-`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`, `frameworks`, `size`, `container`,
-`workspace`, `deps`, `ci`.
+`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`,
+`frameworks`, `size`, `container`, `workspace`, `deps`, `ci`.
 
 **Entradas:** el directorio del proyecto (`cwd` del request), más `--limit` para
 `size` (por defecto 15) y `--json` en todos.
@@ -50,18 +50,28 @@ agrega las comprobaciones individuales.
 crash; límites inválidos son errores de uso; `size` y `todo` no recorren árboles
 sin límite.
 
+## Hooks de la capa
+
+`dev` anuncia un hook, `post_render`. Cuando se habilita en la configuración
+`layers`, el hook agrega dos líneas al contenido renderizado: `code: <N>` y
+`comments: <N>`, agregadas con el mismo escaneo de `review lines --all` en el
+`cwd` del request. `pre_fetch` no hace nada. El hook nunca hace fallar un fetch; un
+directorio ausente o ilegible aporta conteos en cero.
+
 ## `tools`
 
 **Propósito:** reportar herramientas instaladas, datos del entorno y pins de
 toolchain.
 
-**Comandos:** `versions`/`list` (por defecto), `env`, `toolchain`.
+**Comandos:** `versions`/`list` (por defecto), `env`, `path`, `toolchain`.
 
-**Entradas:** el entorno actual y PATH; `--json` para salida estructurada.
+**Entradas:** el entorno actual y PATH, nombres opcionales para `path`; `--json`
+para salida estructurada.
 
 **Salidas:** una línea por herramienta o un objeto indexado por nombre; `env`
-imprime OS, shell, terminal, CI, locale y PATH; `toolchain` imprime la
-comparación entre pins e instalación.
+imprime OS, shell, terminal, CI, locale y PATH; `path` informa rutas resueltas e
+instalaciones duplicadas; `toolchain` imprime la comparación entre pins e
+instalación.
 
 **Garantías:**
 - Las herramientas ausentes no hacen fallar el comando; JSON usa `null`.
@@ -76,10 +86,13 @@ lugar de abortar el informe.
 
 **Propósito:** validar documentos y scripts del proyecto.
 
-**Comandos:** `doc`, `links`, `shell`, `changelog`, `toc`, `schema check`.
+**Comandos:** `doc`, `links`, `imports`, `lines`, `manifest`, `shell`,
+`changelog`, `toc`, `schema check`, `all`.
 
-**Entradas:** una o más rutas, `--format` y `--line` para `doc`, `--shell`
-para `shell`, `--check` para `toc`, `--schema` para `schema check` y `--json`.
+**Entradas:** una o más rutas, `--format` y `--line` para `doc`, `--shell` y
+`--shellcheck` para `shell`, `--check` para `toc`, `--schema` para
+`schema check`, `--all` para `links`/`imports`/`lines`/`doc`, `--language`,
+`--total` y `--limit` para `lines`, y `--json`.
 
 **Salidas:** un resultado de texto o un informe JSON con `path`, `format`,
 `valid` y `errors`; `doc --line` agrega contexto de líneas y `diagnostics` en
@@ -89,42 +102,60 @@ JSON.
 - Los archivos están limitados a 4 MiB y deben ser UTF-8 válido.
 - Las comprobaciones Markdown son estructurales (fences, espaciado ATX,
   caracteres de control), no un lint completo de CommonMark.
-- `shell` ejecuta el intérprete elegido solo con `-n`.
+- `shell` ejecuta el intérprete elegido solo con `-n`, o `shellcheck` si se usa
+  `--shellcheck`.
+- `lines` acepta un archivo, un directorio o `--all`; lee archivos UTF-8 de hasta
+  1 MiB cada uno con un presupuesto compartido de 64 MiB, imprime un bloque por
+  archivo con nombre y extensión como encabezado y delega la clasificación de
+  líneas en `reviewers::count`. Los archivos de texto desconocidos se cuentan sin
+  sintaxis de comentario. `--language` filtra por clave de lenguaje detectada y
+  `--total` agrega totales de código/comentario.
+- `imports` recorre archivos JavaScript/TypeScript hasta 500 archivos, 5,000
+  imports y profundidad 12, comprueba que los especificadores relativos y
+  absolutos tengan destino y reporta paquetes bare, URLs y alias como externos.
+  La extracción y resolución se delegan en `reviewers::imports`.
+- `manifest` valida la estructura y versiones semver de `Cargo.toml` /
+  `package.json` sin ejecutar gestores de paquetes.
 - `links` extrae enlaces de Markdown, HTML, CSS, SVG, XML, reStructuredText,
   AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, documentos
   estructurados JSON/YAML e iCalendar, ignora URLs externas y resuelve rutas
   relativas y anclas, incluidas las de archivos destino cuyo formato las
   define.
-- `doc --all`, `links --all` y `all`/`--all` prefijan cada línea de resultado
-  con la ruta del documento; `all` combina validación de documentos y enlaces.
+- `doc --all`, `links --all`, `imports --all` y `all`/`--all` prefijan cada
+  línea de resultado con la ruta del documento; `all` combina validación de
+  documentos y enlaces.
 - `schema check` soporta el subconjunto documentado de JSON Schema con un
   documento JSON estricto y un schema JSON o YAML.
 - Los chequeos puros de texto (validadores de formato y diagnósticos
-  estructurados, helpers de enlaces y encabezados, validación de instancias JSON
-  Schema, validación de changelog y validación de EditorConfig) vienen del crate
-  `reviewers`; la capa posee el parseo de argumentos, lecturas acotadas,
-  resolución de rutas y renderizado de salida.
+  estructurados, helpers de enlaces y encabezados, extracción y resolución de
+  imports, validación de instancias JSON Schema, validación de changelog y
+  validación de EditorConfig) vienen del crate `reviewers`; la capa posee el
+  parseo de argumentos, lecturas acotadas, resolución de rutas y renderizado de
+  salida.
 - No se modifica nada ni se usa red.
 
-**Modos de fallo:** los documentos inválidos salen con `2` e incluyen errores con
-línea en el informe JSON. Un intérprete ausente para `shell` se reporta como
-error.
+**Modos de fallo:** los documentos inválidos y los enlaces/imports rotos salen
+con `2`; los errores de documento incluyen errores con línea en el informe JSON.
+Un intérprete ausente para `shell` se reporta como error.
 
 ## `release`
 
 **Propósito:** verificar que el release está listo y que las versiones son
 consistentes.
 
-**Comandos:** `check` (por defecto), `semver [version]`.
+**Comandos:** `check` (por defecto), `semver [version]`, `notes [version]`.
 
-**Entradas:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`.
+**Entradas:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`;
+`--path` opcional para `notes`.
 
 **Salidas:** resultado de check o JSON; `semver` valida una versión o todas las
-de los manifiestos.
+de los manifiestos; `notes` extrae una sección del changelog como texto o JSON.
 
 **Garantías:**
-- Versiones desalineadas o manifiestos ausentes hacen fallar el check.
-- Una entrada de changelog ausente es una advertencia.
+- Versiones desalineadas, valores semver inválidos o manifiestos ausentes hacen
+  fallar el check.
+- Una entrada de changelog ausente es una advertencia; `notes` sale con `2` si
+  la sección no existe.
 - No se crea tag, commit ni publicación.
 - Las comprobaciones de limpieza y tag de Git pertenecen a la capa `git`
   (`xfetch git release <version>`).
@@ -136,9 +167,10 @@ desalineadas o ausentes devuelven un check fallido con los motivos.
 
 **Propósito:** resumen de proyecto y herramientas en una sola llamada.
 
-**Entradas:** el directorio del proyecto y el entorno local.
+**Entradas:** el directorio del proyecto, el entorno local y `--lines`.
 
-**Salidas:** líneas legibles o un objeto JSON con `project` y `tools`.
+**Salidas:** líneas legibles o un objeto JSON con `project`, `tools` y totales
+`lines` opcionales.
 
 **Garantías:**
 - Reutiliza la misma detección de solo lectura que `project` y `tools`.
@@ -156,7 +188,8 @@ proyecto.
 opcionales y estado de salida.
 
 **Garantías:**
-- La detección cubre Cargo, scripts de Node, Ruff/pytest y Make.
+- La detección cubre Cargo, scripts de Node, Ruff/pytest, Make, Go, Just, Task,
+  Gradle, Maven y builds CMake configurados.
 - Solo se ejecutan comandos detectados; no se instala nada.
 - La salida está acotada; los comandos corren desde la raíz del proyecto.
 - `--run` sale con `2` si algún comando falla.

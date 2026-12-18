@@ -21,6 +21,17 @@ pub(crate) const TOOLS: &[(&str, &[&str])] = &[
     ("docker", &["--version"]),
     ("make", &["--version"]),
     ("cmake", &["--version"]),
+    ("bun", &["--version"]),
+    ("deno", &["--version"]),
+    ("uv", &["--version"]),
+    ("rustup", &["--version"]),
+    ("terraform", &["version"]),
+    ("kubectl", &["version", "--client"]),
+    ("helm", &["version", "--short"]),
+    ("podman", &["--version"]),
+    ("just", &["--version"]),
+    ("task", &["--version"]),
+    ("shellcheck", &["--version"]),
 ];
 
 pub(crate) fn collect() -> Vec<(String, Option<String>)> {

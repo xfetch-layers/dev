@@ -14,12 +14,14 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         return Ok(FeatureResult::ok(help()));
     }
     let mut json_output = false;
+    let mut shellcheck = false;
     let mut shell = "bash".to_string();
     let mut paths = Vec::new();
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
             "--json" => json_output = true,
+            "--shellcheck" => shellcheck = true,
             "-h" | "--help" => return Ok(FeatureResult::ok(help())),
             "--shell" => {
                 index += 1;
@@ -47,6 +49,9 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     if !util::command_exists(&shell) {
         return Err(format!("'{shell}' was not found on PATH"));
     }
+    if shellcheck && !util::command_exists("shellcheck") {
+        return Err("'shellcheck' was not found on PATH".to_string());
+    }
 
     let mut files = Vec::new();
     for path in &paths {
@@ -60,7 +65,11 @@ pub(crate) fn run(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
     let mut results = Vec::new();
     let mut invalid = 0;
     for file in files.iter().take(MAX_FILES) {
-        let captured = util::run(&shell, &["-n", &file.display().to_string()], None)?;
+        let captured = if shellcheck {
+            util::run("shellcheck", &[&file.display().to_string()], None)?
+        } else {
+            util::run(&shell, &["-n", &file.display().to_string()], None)?
+        };
         if !captured.success {
             invalid += 1;
         }

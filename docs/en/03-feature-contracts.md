@@ -30,8 +30,8 @@ Every feature:
 **Purpose:** report facts about the current project without modifying it.
 
 **Commands:** `detect` (default), `doctor`, `readme`, `license`,
-`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`, `frameworks`, `size`, `container`,
-`workspace`, `deps`, `ci`.
+`editorconfig`, `structure`, `gitignore`, `todo`, `scripts`, `languages`,
+`frameworks`, `size`, `container`, `workspace`, `deps`, `ci`.
 
 **Inputs:** the project directory (layer request `cwd`), plus `--limit` for
 `size` (default 15) and `--json` everywhere.
@@ -49,23 +49,33 @@ aggregates the individual checks.
 a crash; invalid limits are usage errors; `size` and `todo` never follow
 unbounded trees.
 
+## Layer hooks
+
+`dev` advertises one hook, `post_render`. When enabled in the `layers` config,
+the hook appends two lines to the rendered content: `code: <N>` and
+`comments: <N>`, aggregated with the same `review lines --all` scan rooted at
+the request `cwd`. `pre_fetch` is a no-op. The hook never fails a fetch; an
+unreadable or missing directory contributes zero counts.
+
 ## `tools`
 
 **Purpose:** report the installed developer tools, environment facts and
 toolchain pins.
 
-**Commands:** `versions`/`list` (default), `env`, `toolchain`.
+**Commands:** `versions`/`list` (default), `env`, `path`, `toolchain`.
 
-**Inputs:** the current environment and PATH; `--json` for structured output.
+**Inputs:** the current environment and PATH, optional tool names for `path`;
+`--json` for structured output.
 
 **Outputs:** one line per tool or an object keyed by tool name; `env` prints
-OS, shell, terminal, CI, locale and PATH facts; `toolchain` prints pin vs
-installed comparisons.
+OS, shell, terminal, CI, locale and PATH facts; `path` reports resolved paths
+and duplicate installations; `toolchain` prints pin vs installed comparisons.
 
 **Guarantees:**
 - Missing tools do not fail the command; JSON uses `null`.
 - Secret-looking environment variables are never printed.
 - Versions come from each tool's version command.
+- `path` only inspects executable files on PATH and never runs them.
 - No tool is installed and no network access is used.
 
 **Failure modes:** a broken tool version command degrades to `not found`/`null`
@@ -75,10 +85,13 @@ rather than aborting the whole report.
 
 **Purpose:** validate project documents and scripts.
 
-**Commands:** `doc`, `links`, `shell`, `changelog`, `toc`, `schema check`.
+**Commands:** `doc`, `links`, `imports`, `lines`, `manifest`, `shell`,
+`changelog`, `toc`, `schema check`, `all`.
 
 **Inputs:** one or more paths, `--format` and `--line` for `doc`, `--shell`
-for `shell`, `--check` for `toc`, `--schema` for `schema check`, and `--json`.
+and `--shellcheck` for `shell`, `--check` for `toc`, `--schema` for
+`schema check`, `--all` for `links`/`imports`/`lines`/`doc`, `--language`,
+`--total` and `--limit` for `lines`, and `--json`.
 
 **Outputs:** a text result or a JSON report with `path`, `format`, `valid` and
 `errors`; `doc --line` adds source line context and `diagnostics` in JSON.
@@ -87,39 +100,56 @@ for `shell`, `--check` for `toc`, `--schema` for `schema check`, and `--json`.
 - Files are limited to 4 MiB and must be valid UTF-8.
 - Markdown checks are structural (fences, ATX spacing, control characters),
   not a full CommonMark lint.
-- `shell` runs the selected interpreter with `-n` only.
+- `shell` runs the selected interpreter with `-n` only, or `shellcheck` when
+  `--shellcheck` is set.
+- `lines` accepts a file, a directory or `--all`; it reads UTF-8 files up to
+  1 MiB each within a 64 MiB shared budget, prints one block per file headed by
+  name and extension, and delegates line classification to `reviewers::count`.
+  Unknown text files are counted without comment syntax. `--language` filters
+  by detected language key and `--total` adds aggregate code/comment totals.
+- `imports` scans JavaScript/TypeScript files up to 500 files, 5,000 imports and
+  depth 12, checks relative/absolute specifiers for missing targets, and
+  reports bare packages, URLs and aliases as external. Extraction and
+  resolution are delegated to `reviewers::imports`.
+- `manifest` validates `Cargo.toml` / `package.json` structure and semver
+  versions without executing package managers.
 - `links` extracts links from Markdown, HTML, CSS, SVG, XML, reStructuredText,
   AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, JSON/YAML structured
   documents and iCalendar, ignores external URLs and resolves relative paths
   and anchors, including anchors in target files whose format defines them.
-- `doc --all`, `links --all` and `all`/`--all` prefix every result line with the
-  document path; `all` combines document validation and link checking.
+- `doc --all`, `links --all`, `imports --all` and `all`/`--all` prefix every
+  result line with the document path; `all` combines document validation and
+  link checking.
 - `schema check` supports the documented JSON Schema subset with a strict JSON
   document and a JSON or YAML schema.
 - Pure text checks (format validators and structured diagnostics, link and
-  heading helpers, JSON Schema instance validation, changelog validation and
-  EditorConfig validation) come from the `reviewers` crate; the layer owns
-  argument parsing, bounded reads, path resolution and output rendering.
+  heading helpers, import extraction/resolution, JSON Schema instance
+  validation, changelog validation and EditorConfig validation) come from the
+  `reviewers` crate; the layer owns argument parsing, bounded reads, path
+  resolution and output rendering.
 - Nothing is modified; no network is used.
 
-**Failure modes:** invalid documents exit with `2` and include line-aware
-errors in the JSON report. A missing interpreter for `shell` is reported as an
-error.
+**Failure modes:** invalid documents and broken links/imports exit with `2`;
+document errors include line-aware errors in the JSON report. A missing
+interpreter for `shell` is reported as an error.
 
 ## `release`
 
 **Purpose:** verify release readiness and version consistency.
 
-**Commands:** `check` (default), `semver [version]`.
+**Commands:** `check` (default), `semver [version]`, `notes [version]`.
 
-**Inputs:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`.
+**Inputs:** `Cargo.toml`, `xfetch-layer.json`, `index.json`, `CHANGELOG.md`;
+optional `--path` for `notes`.
 
 **Outputs:** check results or JSON; `semver` validates one version or every
-manifest version.
+manifest version; `notes` extracts one changelog section as text or JSON.
 
 **Guarantees:**
-- Mismatched versions or missing manifests fail the check.
-- A missing changelog entry is a warning.
+- Mismatched versions, invalid semver values or missing manifests fail the
+  check.
+- A missing changelog entry is a warning; `notes` exits `2` when the section is
+  absent.
 - No tag, commit or publish action is performed.
 - Git cleanliness and tag checks belong to the `git` layer
   (`xfetch git release <version>`).
@@ -131,10 +161,11 @@ versions return a failing check with the reasons.
 
 **Purpose:** one-shot overview of the project and key tools.
 
-**Inputs:** the current project directory and the local environment.
+**Inputs:** the current project directory, the local environment and
+`--lines`.
 
-**Outputs:** human-readable lines or one JSON object with `project` and
-`tools`.
+**Outputs:** human-readable lines or one JSON object with `project`, `tools`
+and optional `lines` totals.
 
 **Guarantees:**
 - Reuses the same read-only detection as `project` and `tools`.
@@ -152,7 +183,8 @@ tests.
 and exit status.
 
 **Guarantees:**
-- Detection covers Cargo, Node scripts, Ruff/pytest and Make.
+- Detection covers Cargo, Node scripts, Ruff/pytest, Make, Go, Just, Task,
+  Gradle, Maven and configured CMake builds.
 - Only detected commands are run; nothing is installed.
 - Output is bounded; commands run from the project root.
 - `--run` exits `2` if any command fails.

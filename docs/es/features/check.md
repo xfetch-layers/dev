@@ -35,6 +35,12 @@ directorio.
 | `pyproject.toml` con `[tool.ruff]` | `ruff check .` |
 | `pyproject.toml` con `[tool.pytest]` | `pytest` |
 | `Makefile` con target `check:` | `make check` |
+| `go.mod` | `gofmt -l .`, `go vet ./...`, `go test ./...` |
+| `Justfile`, `justfile` o `.justfile` que define `check` | `just check` |
+| `Taskfile.yml`/`.yaml` o `taskfile.yml`/`.yaml` que define `check` | `task check` |
+| `build.gradle` o `build.gradle.kts` | `gradle check` |
+| `pom.xml` | `mvn test` |
+| `CMakeLists.txt` con `build/CMakeCache.txt` | `cmake --build build` |
 
 En proyectos Node el gestor se elige por lockfiles en este orden:
 `pnpm-lock.yaml` → `pnpm`; `yarn.lock` → `yarn`; `bun.lockb` o `bun.lock` →
