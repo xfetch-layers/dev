@@ -13,7 +13,9 @@ dev/
 ├── README.md
 ├── CHANGELOG.md
 ├── .gitignore
-├── .github/workflows/ci.yml
+├── .github/workflows/
+│   ├── ci.yml
+│   └── security.yml
 ├── scripts/
 │   ├── generate_catalog.py
 │   └── ci.sh

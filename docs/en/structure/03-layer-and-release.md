@@ -10,7 +10,7 @@
 {
   "manifest_version": 1,
   "name": "dev",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "Developer workflow toolkit for xfetch",
   "kind": "layer",
   "runtime": "native",
@@ -39,12 +39,12 @@ xfetch-layer-dev
 ```json
 {
   "schema_version": 1,
-  "catalog_version": "0.2.0",
+  "catalog_version": "0.1.0",
   "entries": [
     {
       "name": "dev",
       "description": "Developer workflow toolkit for xfetch",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "kind": "layer",
       "runtime": "native",
       "path": ".",
