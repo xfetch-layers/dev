@@ -1,5 +1,26 @@
 {
   "schema_version": 1,
   "kind": "layer",
-  "artifacts": {}
+  "artifacts": {
+    "aarch64-apple-darwin": {
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-aarch64-apple-darwin",
+      "sha256": "106a18449f8e134aa3b11d5fb5edf6dcf27fa9ca3ff38f019b0dced9f1a1c647"
+    },
+    "aarch64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-aarch64-unknown-linux-gnu",
+      "sha256": "7f23f435fd1d5440f46154143f6c42469c52f3c559539cd86cbd632449efc018"
+    },
+    "x86_64-apple-darwin": {
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-x86_64-apple-darwin",
+      "sha256": "de81d573aeb57d00dad33af747f8473e977d0a9752a5bcd79aa504f085c27a7d"
+    },
+    "x86_64-pc-windows-msvc": {
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-x86_64-pc-windows-msvc",
+      "sha256": "95eacc11a1f324f1862b5afe7eed877117979cbf1bb776390196fabc1f618a01"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-x86_64-unknown-linux-gnu",
+      "sha256": "bc413118207dd445b986b16b02716e1734305deab17129d5587c7598cf969922"
+    }
+  }
 }
