@@ -228,19 +228,36 @@ release() {
     local version="${ADDON_VERSION:?ADDON_VERSION is required}"
     local tag="${ADDON_TAG:?ADDON_TAG is required}"
     local repo_api="repos/${REPO_SLUG}"
-    local resolved tag_obj
+    local resolved tag_obj tag_ready=0 is_draft
 
     if gh api "$repo_api/git/ref/tags/$tag" >/dev/null 2>&1; then
         if ! resolved="$(gh api "$repo_api/commits/$tag" --jq '.sha')"; then
             error "failed to resolve existing tag $tag"
             return 1
         fi
-        if [ "$resolved" != "$BUILD_SHA" ]; then
-            error "tag $tag points to $resolved, expected $BUILD_SHA"
-            return 1
+        if [ "$resolved" = "$BUILD_SHA" ]; then
+            note "Tag $tag already exists at $BUILD_SHA."
+            tag_ready=1
+        else
+            is_draft="$(gh release view "$tag" --repo "$REPO_SLUG" \
+                --json isDraft --jq '.isDraft' 2>/dev/null || true)"
+            if [ "$is_draft" != "true" ]; then
+                error "tag $tag points to $resolved, expected $BUILD_SHA"
+                return 1
+            fi
+            note "Draft release $tag points to stale $resolved; recreating at $BUILD_SHA."
+            if ! gh release delete "$tag" --repo "$REPO_SLUG" --yes >/dev/null; then
+                error "failed to delete stale draft release $tag"
+                return 1
+            fi
+            if ! gh api --method DELETE "$repo_api/git/refs/tags/$tag" >/dev/null; then
+                error "failed to delete stale tag $tag"
+                return 1
+            fi
         fi
-        note "Tag $tag already exists at $BUILD_SHA."
-    else
+    fi
+
+    if [ "$tag_ready" -eq 0 ]; then
         note "Creating tag $tag at $BUILD_SHA."
         if ! tag_obj="$(gh api "$repo_api/git/tags" \
             -f tag="$tag" -f message="Release $tag" \

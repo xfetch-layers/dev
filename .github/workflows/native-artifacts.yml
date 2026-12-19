@@ -149,6 +149,7 @@ jobs:
         shell: bash
         env:
           REPO_DIR: ${{ github.workspace }}
+          REPO_SLUG: ${{ github.repository }}
           ADDON_NAME: ${{ matrix.build.name }}
           CRATE: ${{ matrix.build.crate }}
           BINARY: ${{ matrix.build.binary }}
