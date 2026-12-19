@@ -1,8 +1,9 @@
 # Dev release
 
 The `dev` layer is a native layer distributed from
-`github.com/xfetch-layers/dev` and installed from source through the routed
-catalog.
+`github.com/xfetch-layers/dev`. Catalog installs prefer the published prebuilt
+artifacts listed in `xfetch-artifacts.json` and fall back to a source build
+when no artifact is available or `--source` is used.
 
 ## Version sources
 
@@ -40,9 +41,11 @@ The catalog version is generated from the manifest by
    ```
 
 6. Commit the version, changelog and index changes.
-7. Push or merge the release commit to `main`; after CI passes, it creates and
-   pushes the `vX.Y.Z` tag and a GitHub Release if the version is new. Then
-   publish from the category repository.
+7. Push or merge the release commit to `main`. The `Native artifacts` workflow
+   builds the layer for every supported target, publishes the raw binaries as
+   assets of the `vX.Y.Z` GitHub Release and commits the resulting URLs and
+   SHA-256 digests to `xfetch-artifacts.json` on `main`. Published assets are
+   immutable; bump the version to publish new binaries.
 8. Verify the Git-side release checks in the `git` layer:
 
    ```bash
@@ -66,11 +69,18 @@ The catalog version is generated from the manifest by
 
 - The layer is installed native and runs unsandboxed; users install it from the
   catalog with `xfetch layer install dev`.
-- The catalog install builds from the committed repository content. Local
-  working-tree changes are only used by `xfetch layer install .`.
-- CI validates the crate and the catalog index; on `main` it also builds the
-  release binary and creates the version tag and GitHub Release automatically
-  when the version is new. It does not publish the catalog.
+- The catalog install downloads the prebuilt binary for the host target from
+  the GitHub Release referenced by `xfetch-artifacts.json`. Use
+  `xfetch layer install dev --source` (or `xfetch layer update dev --source`)
+  to compile from the committed repository content. Local working-tree changes
+  are only used by `xfetch layer install .`.
+- `xfetch-artifacts.json` is the sidecar consumed by the core (`schema_version`
+  1, `kind: "layer"`, one URL and SHA-256 per target). It is updated by
+  automation on `main`; do not edit it by hand unless repairing a release.
+- CI validates the crate, catalog index and artifact sidecar. On pushes and
+  merges to `main` only, the `Native artifacts` workflow builds and publishes
+  the prebuilt binaries, updates the sidecar and verifies every published
+  asset. It does not publish the catalog.
 - `xfetch dev release check` verifies version files and `CHANGELOG.md`;
   version mismatches and missing manifests fail the check. Git cleanliness and
   release tags are checked by the `git` layer with `xfetch git release <version>`.

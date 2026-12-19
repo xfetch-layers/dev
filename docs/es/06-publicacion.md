@@ -1,8 +1,10 @@
 # Publicación de dev
 
 La capa `dev` es una capa nativa distribuida desde
-`github.com/xfetch-layers/dev` y se instala desde fuente mediante el catálogo
-enrutado.
+`github.com/xfetch-layers/dev`. Las instalaciones desde catálogo prefieren los
+artefactos precompilados publicados en `xfetch-artifacts.json` y recurren a la
+compilación desde fuente cuando no hay artefacto disponible o se usa
+`--source`.
 
 ## Fuentes de versión
 
@@ -40,9 +42,12 @@ La versión de catálogo se genera desde el manifiesto con
    ```
 
 6. Commitea los cambios de versión, changelog e índice.
-7. Subí o mergeá el commit de release a `main`; tras pasar el CI, crea y sube
-   el tag `vX.Y.Z` y un GitHub Release si la versión es nueva. Después publicá
-   desde el repositorio de la categoría.
+7. Subí o mergeá el commit de release a `main`. El workflow
+   `Native artifacts` compila la capa para todos los targets soportados,
+   publica los binarios crudos como assets del GitHub Release `vX.Y.Z` y
+   commitea las URLs y los SHA-256 resultantes en `xfetch-artifacts.json` en
+   `main`. Los assets publicados son inmutables; subí la versión para publicar
+   binarios nuevos.
 8. Verifica las comprobaciones Git del release en la capa `git`:
 
    ```bash
@@ -66,12 +71,20 @@ La versión de catálogo se genera desde el manifiesto con
 
 - La capa se instala nativa y corre sin sandbox; los usuarios la instalan desde
   el catálogo con `xfetch layer install dev`.
-- La instalación desde catálogo compila el contenido commiteado del
-  repositorio. Los cambios locales del árbol de trabajo solo se usan con
-  `xfetch layer install .`.
-- CI valida el crate y el índice del catálogo; en `main` además compila el
-  binario de release y crea automáticamente el tag de versión y el GitHub
-  Release cuando la versión es nueva. No publica el catálogo.
+- La instalación desde catálogo descarga el binario precompilado para el
+  target del host desde el GitHub Release referenciado por
+  `xfetch-artifacts.json`. Usá `xfetch layer install dev --source` (o
+  `xfetch layer update dev --source`) para compilar desde el contenido
+  commiteado del repositorio. Los cambios locales del árbol de trabajo solo se
+  usan con `xfetch layer install .`.
+- `xfetch-artifacts.json` es el sidecar que consume el core
+  (`schema_version` 1, `kind: "layer"`, una URL y SHA-256 por target). Lo
+  actualiza la automatización en `main`; no lo edites a mano salvo para
+  reparar una release.
+- CI valida el crate, el índice del catálogo y el sidecar de artefactos. Solo
+  en pushes y merges a `main`, el workflow `Native artifacts` compila y publica
+  los binarios precompilados, actualiza el sidecar y verifica cada asset
+  publicado. No publica el catálogo.
 - `xfetch dev release check` verifica los archivos de versión y `CHANGELOG.md`;
   los desajustes de versión y manifiestos ausentes hacen fallar el check. La
   limpieza del worktree y los tags de release los comprueba la capa `git` con
