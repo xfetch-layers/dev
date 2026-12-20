@@ -1,4 +1,17 @@
-use super::*;
+use std::path::{Path, PathBuf};
+
+use crate::features::util;
+
+fn tool_file(name: &str) -> String {
+    #[cfg(windows)]
+    {
+        format!("{name}.exe")
+    }
+    #[cfg(not(windows))]
+    {
+        name.to_string()
+    }
+}
 
 fn temp_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -29,12 +42,26 @@ fn make_executable(path: &Path) {
 fn finds_tool_paths_and_flags_duplicates() {
     let first = temp_dir("first");
     let second = temp_dir("second");
-    make_executable(&first.join("demo-tool"));
-    make_executable(&second.join("demo-tool"));
-    let found = find_in_paths("demo-tool", &[first.clone(), second.clone()]);
+    let name = tool_file("demo-tool");
+    make_executable(&first.join(&name));
+    make_executable(&second.join(&name));
+    let found = util::find_in_paths("demo-tool", &[first.clone(), second.clone()]);
     assert_eq!(found.len(), 2);
-    assert!(find_in_paths("missing-tool", std::slice::from_ref(&first)).is_empty());
+    assert!(util::find_in_paths("missing-tool", std::slice::from_ref(&first)).is_empty());
 
     let _ = std::fs::remove_dir_all(first);
     let _ = std::fs::remove_dir_all(second);
+}
+
+#[cfg(windows)]
+#[test]
+fn resolves_windows_command_extensions() {
+    let dir = temp_dir("pathext");
+    std::fs::write(dir.join("demo-tool.cmd"), b"@echo off\n").expect("write cmd");
+    std::fs::write(dir.join("demo-tool"), b"#!/bin/sh\n").expect("write shim");
+
+    let found = util::find_in_paths("demo-tool", std::slice::from_ref(&dir));
+    assert_eq!(found, vec![dir.join("demo-tool.cmd")]);
+
+    let _ = std::fs::remove_dir_all(dir);
 }

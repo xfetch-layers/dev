@@ -118,7 +118,16 @@ pub(crate) fn tool_version(tool: &str) -> Option<String> {
     };
     let captured = run(program, args, None)
         .ok()
-        .filter(|captured| captured.success)?;
+        .filter(|captured| captured.success)
+        .or_else(|| {
+            #[cfg(windows)]
+            if tool == "python" {
+                return run("python", args, None)
+                    .ok()
+                    .filter(|captured| captured.success);
+            }
+            None
+        })?;
     let text = if captured.stdout.is_empty() {
         captured.stderr
     } else {

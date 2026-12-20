@@ -1,6 +1,5 @@
 mod help;
 use help::help;
-use std::process::Command;
 
 use serde_json::{Map, Value};
 
@@ -45,10 +44,25 @@ pub(crate) fn collect() -> Vec<(String, Option<String>)> {
 }
 
 fn version(name: &str, args: &[&str]) -> Option<String> {
-    let output = Command::new(name).args(args).output().ok()?;
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    version_from_output(output.status.success(), &stdout, &stderr)
+    for candidate in candidates(name) {
+        let Ok(captured) = util::run(&candidate, args, None) else {
+            continue;
+        };
+        if let Some(version) =
+            version_from_output(captured.success, &captured.stdout, &captured.stderr)
+        {
+            return Some(version);
+        }
+    }
+    None
+}
+
+fn candidates(name: &str) -> Vec<String> {
+    #[cfg(windows)]
+    if name == "python3" {
+        return vec![name.to_string(), "python".to_string(), "py".to_string()];
+    }
+    vec![name.to_string()]
 }
 
 pub(super) fn version_from_output(success: bool, stdout: &str, stderr: &str) -> Option<String> {
