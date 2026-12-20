@@ -66,8 +66,10 @@ line (stdout first, then stderr):
 | `task` | `task --version` |
 | `shellcheck` | `shellcheck --version` |
 
-Missing tools and tools that cannot be spawned become `not found` in text
-output and `null` in JSON. Missing tools never fail the command.
+Missing tools, tools that cannot be spawned and commands that exit
+unsuccessfully (for example the macOS `/usr/bin/java` stub without a Java
+runtime) become `not found` in text output and `null` in JSON. Missing tools
+never fail the command.
 
 Text output:
 

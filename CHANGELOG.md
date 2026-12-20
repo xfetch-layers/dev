@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `tools versions` and `tools toolchain` treat tools whose version command
+  exits unsuccessfully as not found, avoiding macOS stubs such as
+  `/usr/bin/java` from being reported as installed versions.
+- `tree` documentation now describes platform hidden flags exposed through
+  `dirrs` (`UF_HIDDEN` on macOS, filesystem hidden attribute on Windows).
+
+### Changed
+
+- Documentation now distinguishes production crates.io dependencies from
+  optional local workspace overrides.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

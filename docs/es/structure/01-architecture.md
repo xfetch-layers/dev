@@ -31,7 +31,9 @@ de código/comentario, extracción de enlaces y anclas, encabezados Markdown,
 validación de instancias JSON Schema, validación semántica de Keep a Changelog y
 EditorConfig, higiene de archivos de texto plano y extracción de claves dotenv.
 Es una librería sin dependencias ni IO, declarada como
-`reviewers = "0.1.2"` desde crates.io. Cuando la capa se configura con el hook
+`reviewers = "0.1.2"` desde crates.io para producción y releases; el desarrollo
+local puede apuntar temporalmente a un checkout del workspace cuya ruta depende
+del layout. Cuando la capa se configura con el hook
 `post_render`, `layer.rs` agrega el resumen de `review lines` (`code: N` y
 `comments: N`) a la salida renderizada con la misma primitiva
 `reviewers::count`. El escaneo de árboles de directorios, su modelo propio y el

@@ -116,7 +116,9 @@ pub(crate) fn tool_version(tool: &str) -> Option<String> {
         "go" => ("go", &["version"]),
         _ => return None,
     };
-    let captured = run(program, args, None).ok()?;
+    let captured = run(program, args, None)
+        .ok()
+        .filter(|captured| captured.success)?;
     let text = if captured.stdout.is_empty() {
         captured.stderr
     } else {

@@ -30,7 +30,9 @@ validators and structured diagnostics, generic code/comment line counting, link
 extraction and anchors, Markdown headings, JSON Schema instance validation,
 Keep a Changelog and EditorConfig semantic validation, file-oriented plain-text
 hygiene and dotenv key extraction. It is a dependency-free
-library with no IO, declared as `reviewers = "0.1.2"` from crates.io. When the
+library with no IO, declared as `reviewers = "0.1.2"` from crates.io for
+production and released builds; local development may temporarily point at a
+workspace checkout whose path depends on the workspace layout. When the
 layer is configured with the `post_render` hook, `layer.rs` appends the
 `review lines` summary (`code: N` and `comments: N`) to the rendered output
 using the same `reviewers::count` primitive. Directory tree scanning, its

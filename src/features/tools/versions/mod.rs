@@ -6,6 +6,9 @@ use serde_json::{Map, Value};
 
 use crate::features::{FeatureResult, to_json, util};
 
+#[cfg(test)]
+mod tests;
+
 pub(crate) const TOOLS: &[(&str, &[&str])] = &[
     ("rustc", &["--version"]),
     ("cargo", &["--version"]),
@@ -45,6 +48,13 @@ fn version(name: &str, args: &[&str]) -> Option<String> {
     let output = Command::new(name).args(args).output().ok()?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
+    version_from_output(output.status.success(), &stdout, &stderr)
+}
+
+pub(super) fn version_from_output(success: bool, stdout: &str, stderr: &str) -> Option<String> {
+    if !success {
+        return None;
+    }
     stdout
         .lines()
         .chain(stderr.lines())

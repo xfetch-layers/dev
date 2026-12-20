@@ -24,21 +24,30 @@ xfetch dev summary
 nativo. Una instalación por nombre desde el catálogo solo ve el contenido
 commiteado del repositorio.
 
-Durante el desarrollo multi-repo, apuntá los crates a checkouts locales con un
-`.cargo/config.toml` gitignoreado (no lo commitees: las rutas relativas no
-existen en CI ni en otros clones):
+Producción y las releases resuelven todas las dependencias desde crates.io:
+
+```toml
+[dependencies]
+xfetch-layer-api = "0.3.3"
+reviewers = "0.1.2"
+dirrs = "0.1.0"
+```
+
+Durante el desarrollo multi-repo, un `.cargo/config.toml` ignorado por git puede
+apuntar temporalmente Cargo a checkouts locales del workspace. Las rutas de
+abajo son solo ejemplos y dependen del layout de tu workspace:
 
 ```toml
 [patch.crates-io]
-xfetch-layer-api = { path = "../../api/crates/layer-api" }
-reviewers = { path = "../../../rscluster/reviewers" }
-dirrs = { path = "../../../rscluster/dirrs" }
+xfetch-layer-api = { path = "../ruta/a/xfetch-cli/api/crates/layer-api" }
+reviewers = { path = "../ruta/a/reviewers" }
+dirrs = { path = "../ruta/a/dirrs" }
 ```
 
-Las dependencias publicadas son `xfetch-layer-api = "0.3.3"`,
-`reviewers = "0.1.2"` y `dirrs = "0.1.0"` y la CI las usa desde crates.io sin
-parches. Usá el `.cargo/config.toml` ignorado por git solo mientras probás
-checkouts locales sin publicar, y quitalo antes de commitear o pushear.
+No commitees overrides ni parches de rutas locales: producción, CI y las
+releases del catálogo deben usar las versiones de crates.io de arriba. Usá los
+overrides locales solo mientras probás cambios sin publicar, y quitalos antes
+de commitear o pushear.
 
 ## Añadir una feature
 

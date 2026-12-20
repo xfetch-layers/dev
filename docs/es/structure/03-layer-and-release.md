@@ -81,11 +81,14 @@ python3 scripts/generate_catalog.py --check
 Los validadores de formatos de documento y helpers puros de texto (enlaces,
 imports, semver, higiene de archivos, claves dotenv y otros) viven en el crate
 externo [`reviewers`](https://github.com/rscluster/reviewers), publicado en
-crates.io con su propio versionado y ciclo de release. La capa depende de
-`reviewers = "0.1.2"` y no vende ni publica el crate; el desarrollo local puede
-usar un parche de ruta en `.cargo/config.toml` ignorado por git.
+crates.io con su propio versionado y ciclo de release. Producción y las
+releases usan `reviewers = "0.1.2"` desde crates.io; el desarrollo local
+multi-repo puede parchearlo temporalmente a un checkout del workspace, con una
+ruta que depende del layout del workspace. La capa no vende ni publica el
+crate.
 
 El escaneo y renderizado de árboles de directorios viven en el crate hermano
 [`dirrs`](https://github.com/rscluster/dirrs), publicado en crates.io con su
-propio ciclo de release. La capa depende de `dirrs = "0.1.0"` y tampoco lo
-vende ni lo publica.
+propio ciclo de release. Producción y las releases usan `dirrs = "0.1.0"` desde
+crates.io; el desarrollo local puede parchearlo temporalmente a un checkout
+del workspace. La capa tampoco lo vende ni lo publica.

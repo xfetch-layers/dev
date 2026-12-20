@@ -23,21 +23,30 @@ xfetch dev summary
 `xfetch layer install .` builds the working tree and installs the native
 binary. A catalog install by name only sees committed repository content.
 
-During multi-repo development, point the crates at local checkouts with a
-gitignored `.cargo/config.toml` (do not commit it: those relative paths do not
-exist in CI or other clones):
+Production and released builds resolve all dependencies from crates.io:
+
+```toml
+[dependencies]
+xfetch-layer-api = "0.3.3"
+reviewers = "0.1.2"
+dirrs = "0.1.0"
+```
+
+During multi-repo development, a gitignored `.cargo/config.toml` can
+temporarily point Cargo at local workspace checkouts. The paths below are only
+examples and depend on your workspace layout:
 
 ```toml
 [patch.crates-io]
-xfetch-layer-api = { path = "../../api/crates/layer-api" }
-reviewers = { path = "../../../rscluster/reviewers" }
-dirrs = { path = "../../../rscluster/dirrs" }
+xfetch-layer-api = { path = "../path/to/xfetch-cli/api/crates/layer-api" }
+reviewers = { path = "../path/to/reviewers" }
+dirrs = { path = "../path/to/dirrs" }
 ```
 
-The published dependencies are `xfetch-layer-api = "0.3.3"`,
-`reviewers = "0.1.2"` and `dirrs = "0.1.0"` and CI uses them from crates.io
-without patches. Use the gitignored `.cargo/config.toml` only while testing
-unpublished local checkouts, then remove it before committing or pushing.
+Do not commit local path overrides or patches: production, CI and catalog
+releases must use the crates.io versions above. Use the local overrides only
+while testing unpublished changes, then remove them before committing or
+pushing.
 
 ## Adding a feature
 

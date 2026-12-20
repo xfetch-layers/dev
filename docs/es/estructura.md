@@ -39,9 +39,11 @@ dev/                                  -> raíz del repositorio: una capa instala
   usa solo `std`, sin IO ni dependencias externas, y no depende de la capa
   (validadores de formato, higiene de archivos, claves dotenv y otros helpers
   puros). El escaneo y renderizado de árboles de directorios viven en el crate
-  externo `dirrs`. La capa declara
-  `reviewers = "0.1.2"` desde crates.io; el crate vive en su propio repositorio
-  y se publica de forma independiente.
+  externo `dirrs`. Producción y las releases usan las versiones de crates.io
+  `reviewers = "0.1.2"` y `dirrs = "0.1.0"`; el desarrollo local puede apuntar
+  temporalmente a checkouts del workspace cuyas rutas dependen del layout.
+  Ambos crates viven en sus propios repositorios y se publican de forma
+  independiente.
 - **Una feature = una carpeta de código + un archivo de documentación por
   idioma.** `<feature>` vive en `src/features/<feature>/` y se documenta en
   `docs/en/features/<feature>.md` y `docs/es/features/<feature>.md`. `mod.rs` es
