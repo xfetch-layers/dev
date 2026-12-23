@@ -77,8 +77,8 @@ Production and released builds resolve all dependencies from crates.io:
 ```toml
 [dependencies]
 xfetch-layer-api = "0.3.3"
-reviewers = "0.1.2"
-dirrs = "0.1.0"
+reviewers = "0.1.3"
+dirrs = "0.1.1"
 ```
 
 During local multi-repo development, an optional gitignored
@@ -96,7 +96,7 @@ Keep that file local and gitignored; do not commit local path overrides.
 Production, CI and catalog releases must use the crates.io versions above.
 
 Document format validators come from the external `reviewers` crate, declared
-as `reviewers = "0.1.2"` from crates.io for production; local development may
+as `reviewers = "0.1.3"` from crates.io for production; local development may
 temporarily patch it to a workspace checkout. The crate has its own repository
 and release cycle. Update the dependency version when a newer release is
 needed.

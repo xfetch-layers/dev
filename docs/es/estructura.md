@@ -40,7 +40,7 @@ dev/                                  -> raíz del repositorio: una capa instala
   (validadores de formato, higiene de archivos, claves dotenv y otros helpers
   puros). El escaneo y renderizado de árboles de directorios viven en el crate
   externo `dirrs`. Producción y las releases usan las versiones de crates.io
-  `reviewers = "0.1.2"` y `dirrs = "0.1.0"`; el desarrollo local puede apuntar
+  `reviewers = "0.1.3"` y `dirrs = "0.1.1"`; el desarrollo local puede apuntar
   temporalmente a checkouts del workspace cuyas rutas dependen del layout.
   Ambos crates viven en sus propios repositorios y se publican de forma
   independiente.

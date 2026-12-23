@@ -28,8 +28,8 @@ Production and released builds resolve all dependencies from crates.io:
 ```toml
 [dependencies]
 xfetch-layer-api = "0.3.3"
-reviewers = "0.1.2"
-dirrs = "0.1.0"
+reviewers = "0.1.3"
+dirrs = "0.1.1"
 ```
 
 During multi-repo development, a gitignored `.cargo/config.toml` can

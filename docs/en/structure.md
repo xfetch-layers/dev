@@ -39,7 +39,7 @@ dev/                                  -> repository root: one installable layer
   not depend on the layer (format validators, file hygiene, dotenv keys and
   other pure helpers). Directory tree scanning and rendering live in the
   external `dirrs` crate. Production and released builds use the crates.io
-  releases `reviewers = "0.1.2"` and `dirrs = "0.1.0"`; local development may
+  releases `reviewers = "0.1.3"` and `dirrs = "0.1.1"`; local development may
   temporarily point at workspace checkouts whose paths depend on the workspace
   layout. Both crates live in their own repositories and are released
   independently.

@@ -20,6 +20,8 @@
 
 ### Changed
 
+- Updated the external `reviewers` dependency to `0.1.3` and `dirrs` to
+  `0.1.1` from crates.io.
 - Documentation now distinguishes production crates.io dependencies from
   optional local workspace overrides.
 

@@ -78,8 +78,8 @@ Producción y las releases resuelven todas las dependencias desde crates.io:
 ```toml
 [dependencies]
 xfetch-layer-api = "0.3.3"
-reviewers = "0.1.2"
-dirrs = "0.1.0"
+reviewers = "0.1.3"
+dirrs = "0.1.1"
 ```
 
 Durante el desarrollo local multi-repo, un `.cargo/config.toml` ignorado por
@@ -98,7 +98,7 @@ rutas locales. Producción, CI y las releases del catálogo deben usar las
 versiones de crates.io de arriba.
 
 Los validadores de formatos de documento vienen del crate externo `reviewers`,
-declarado como `reviewers = "0.1.2"` desde crates.io para producción; el
+declarado como `reviewers = "0.1.3"` desde crates.io para producción; el
 desarrollo local puede parchearlo temporalmente a un checkout del workspace. El
 crate tiene su propio repositorio y ciclo de release. Actualizá la versión de
 la dependencia cuando haga falta una versión más nueva.

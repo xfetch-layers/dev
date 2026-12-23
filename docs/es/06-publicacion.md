@@ -97,7 +97,7 @@ imports, semver, higiene de archivos, claves dotenv y otros) viven en el crate
 externo `reviewers`, publicado de forma independiente en
 [rscluster/reviewers](https://github.com/rscluster/reviewers) y en crates.io.
 Su versión es independiente de la versión de la capa. Producción y las
-releases usan `reviewers = "0.1.2"` desde crates.io; el desarrollo local puede
+releases usan `reviewers = "0.1.3"` desde crates.io; el desarrollo local puede
 parchearlo temporalmente a un checkout del workspace cuya ruta depende del
 layout. Actualizá la dependencia cuando haga falta una versión más nueva del
 crate.
@@ -106,7 +106,7 @@ El escaneo de árboles de directorios, los modelos de árbol y el renderizado de
 texto viven en la librería hermana `dirrs`
 ([rscluster/dirrs](https://github.com/rscluster/dirrs)), también publicada de
 forma independiente en crates.io. Producción y las releases usan
-`dirrs = "0.1.0"` desde crates.io; el desarrollo local puede parchearlo
+`dirrs = "0.1.1"` desde crates.io; el desarrollo local puede parchearlo
 temporalmente a un checkout del workspace. Actualizá su versión cuando se
 publique una release nueva.
 
