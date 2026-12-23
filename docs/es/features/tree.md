@@ -17,7 +17,7 @@ Argumentos y opciones:
 | --- | --- | --- | --- |
 | `[ruta]` | directorio | raíz del proyecto (`cwd`) | Relativa al directorio de trabajo del `LayerRequest` |
 | `--limit <N>` | entero | `500` | También acepta `--limit=<N>`; valores mayores que `1000` se limitan a `1000` |
-| `--hidden`, `-a` | flag | off | Incluye entradas ocultas cuyo nombre empieza con `.` |
+| `--hidden`, `-a` | flag | off | Incluye entradas ocultas: nombres con punto y banderas de ocultación de la plataforma (`UF_HIDDEN` en macOS, atributo oculto en Windows) |
 | `--dirs-only`, `-d` | flag | off | Lista solo directorios |
 | `--size` | flag | off | Muestra tamaños de archivo y totales recursivos de directorios en texto y JSON |
 | `--metadata` | flag | off | Muestra metadatos portables de la raíz y las entradas en texto y JSON |
@@ -38,7 +38,10 @@ Comportamiento común:
 - `<ruta>` debe existir y ser un directorio; una ruta ausente o un archivo
   salen con código `2`.
 - Las entradas se ordenan por nombre de archivo en cada nivel.
-- Las entradas ocultas se omiten salvo que se indique `--hidden`.
+- Las entradas ocultas se omiten salvo que se indique `--hidden`. Una entrada
+  está oculta cuando su nombre empieza con `.` o, mediante `dirrs`, cuando la
+  plataforma la marca como oculta (`UF_HIDDEN` en macOS y el atributo oculto del
+  sistema de archivos en Windows).
 - Los directorios pesados que omiten los recorridos de project se omiten
   siempre: `.git`, `target`, `node_modules`, `.venv`, `venv`, `dist`, `build`,
   `.next`, `.cache`, `vendor`, `.tox`, `.mypy_cache`, `.pytest_cache` y

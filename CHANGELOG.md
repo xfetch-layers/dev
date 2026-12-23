@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `tools versions` and `tools toolchain` treat tools whose version command
+  exits unsuccessfully as not found, avoiding macOS stubs such as
+  `/usr/bin/java` from being reported as installed versions.
+- Windows: tool lookup now resolves executables through `PATHEXT` (`.exe`,
+  `.cmd`, `.bat`), so `tools versions`, `tools path`, `check` and
+  `review shell` find installed commands and report `.cmd` shims such as `npm`.
+- Windows: `tools versions` and `tools toolchain` fall back from `python3` to
+  `python`/`py` when the `python3` alias fails or is only the Store stub.
+- Windows: displayed canonical paths strip the verbatim `\\?\` prefix (and
+  restore `\\` for UNC paths) in `project detect`, `project doctor`,
+  `project readme`, `project license`, `project editorconfig` and `summary`.
+- `tree` documentation now describes platform hidden flags exposed through
+  `dirrs` (`UF_HIDDEN` on macOS, filesystem hidden attribute on Windows).
+
+### Changed
+
+- Updated the external `reviewers` dependency to `0.1.3` and `dirrs` to
+  `0.1.1` from crates.io.
+- Documentation now distinguishes production crates.io dependencies from
+  optional local workspace overrides.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
