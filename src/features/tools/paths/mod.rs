@@ -1,8 +1,6 @@
 mod help;
 use help::help;
 
-use std::path::{Path, PathBuf};
-
 use serde_json::json;
 
 use crate::features::{FeatureResult, to_json, util};
@@ -28,14 +26,12 @@ pub(super) fn paths(args: &[String]) -> Result<FeatureResult, String> {
     if names.is_empty() {
         names.extend(TOOLS.iter().map(|(name, _)| (*name).to_string()));
     }
-    let directories = std::env::var_os("PATH")
-        .map(|path| std::env::split_paths(&path).collect::<Vec<_>>())
-        .unwrap_or_default();
+    let directories = util::path_directories();
 
     let mut entries = Vec::new();
     let mut duplicates = 0;
     for name in names {
-        let found = find_in_paths(&name, &directories);
+        let found = util::find_in_paths(&name, &directories);
         if found.len() > 1 {
             duplicates += 1;
         }
@@ -72,35 +68,6 @@ pub(super) fn paths(args: &[String]) -> Result<FeatureResult, String> {
         text
     };
     Ok(FeatureResult::ok(output))
-}
-
-fn find_in_paths(name: &str, directories: &[PathBuf]) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    for directory in directories {
-        let candidate = directory.join(name);
-        if is_executable(&candidate) && !found.contains(&candidate) {
-            found.push(candidate);
-        }
-    }
-    found
-}
-
-fn is_executable(path: &Path) -> bool {
-    let Ok(metadata) = std::fs::metadata(path) else {
-        return false;
-    };
-    if !metadata.is_file() {
-        return false;
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        metadata.permissions().mode() & 0o111 != 0
-    }
-    #[cfg(not(unix))]
-    {
-        true
-    }
 }
 
 #[cfg(test)]

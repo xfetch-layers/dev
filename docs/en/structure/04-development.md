@@ -72,29 +72,31 @@ The direct path uses the working tree. A catalog install by name uses
 xfetch-layer-api = "0.3.3"
 ```
 
-The published dependencies (`xfetch-layer-api = "0.3.3"`,
-`reviewers = "0.1.2"` and `dirrs = "0.1.0"`) are resolved from crates.io in
-regular builds and CI; CI does not apply local patches. During local multi-repo
-development, an optional gitignored `.cargo/config.toml` can point Cargo at
-local checkouts when testing unpublished changes:
-
-```toml
-[patch.crates-io]
-xfetch-layer-api = { path = "../../api/crates/layer-api" }
-reviewers = { path = "../../../rscluster/reviewers" }
-dirrs = { path = "../../../rscluster/dirrs" }
-```
-
-Keep that file local and gitignored; remove it or revert to registry
-resolution before publishing or pushing.
-
-Document format validators come from the external `reviewers` crate, declared
-as a version-only dependency:
+Production and released builds resolve all dependencies from crates.io:
 
 ```toml
 [dependencies]
-reviewers = "0.1.2"
+xfetch-layer-api = "0.3.3"
+reviewers = "0.1.3"
+dirrs = "0.1.1"
 ```
 
-The crate has its own repository and release cycle. Update the dependency
-version when a newer release is needed.
+During local multi-repo development, an optional gitignored
+`.cargo/config.toml` can temporarily point Cargo at local workspace checkouts.
+The paths below are examples and depend on your workspace layout:
+
+```toml
+[patch.crates-io]
+xfetch-layer-api = { path = "../path/to/xfetch-cli/api/crates/layer-api" }
+reviewers = { path = "../path/to/reviewers" }
+dirrs = { path = "../path/to/dirrs" }
+```
+
+Keep that file local and gitignored; do not commit local path overrides.
+Production, CI and catalog releases must use the crates.io versions above.
+
+Document format validators come from the external `reviewers` crate, declared
+as `reviewers = "0.1.3"` from crates.io for production; local development may
+temporarily patch it to a workspace checkout. The crate has its own repository
+and release cycle. Update the dependency version when a newer release is
+needed.

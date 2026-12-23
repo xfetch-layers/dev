@@ -17,7 +17,7 @@ Arguments and options:
 | --- | --- | --- | --- |
 | `[path]` | directory | project root (`cwd`) | Relative to the layer request working directory |
 | `--limit <N>` | integer | `500` | Also accepts `--limit=<N>`; values greater than `1000` are clamped to `1000` |
-| `--hidden`, `-a` | flag | off | Include hidden entries whose name starts with `.` |
+| `--hidden`, `-a` | flag | off | Include hidden entries: dot-prefixed names and platform hidden flags (`UF_HIDDEN` on macOS, hidden attribute on Windows) |
 | `--dirs-only`, `-d` | flag | off | List directories only |
 | `--size` | flag | off | Show file sizes and recursive directory sizes in text and JSON |
 | `--metadata` | flag | off | Show portable metadata for the root and entries in text and JSON |
@@ -37,7 +37,9 @@ Common behavior:
 - Paths resolve against the layer request working directory.
 - `<path>` must exist and be a directory; a missing path or a file exits `2`.
 - Entries are sorted by file name at every level.
-- Hidden entries are skipped unless `--hidden` is given.
+- Hidden entries are skipped unless `--hidden` is given. An entry is hidden when
+  its name starts with `.` or, through `dirrs`, when the platform marks it
+  hidden (`UF_HIDDEN` on macOS and the filesystem hidden attribute on Windows).
 - The heavy directories omitted by project walks are always skipped:
   `.git`, `target`, `node_modules`, `.venv`, `venv`, `dist`, `build`, `.next`,
   `.cache`, `vendor`, `.tox`, `.mypy_cache`, `.pytest_cache` and

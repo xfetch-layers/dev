@@ -24,10 +24,39 @@ pub(crate) fn project_root(cwd: Option<&str>) -> Result<PathBuf, String> {
 }
 
 pub(crate) fn display_path(path: &Path) -> String {
-    std::fs::canonicalize(path)
-        .unwrap_or_else(|_| path.to_path_buf())
-        .display()
-        .to_string()
+    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    clean_windows_prefix(&resolved.display().to_string())
+}
+
+#[cfg(windows)]
+fn clean_windows_prefix(path: &str) -> String {
+    if let Some(rest) = path.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = path.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        path.to_string()
+    }
+}
+
+#[cfg(not(windows))]
+fn clean_windows_prefix(path: &str) -> String {
+    path.to_string()
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::clean_windows_prefix;
+
+    #[test]
+    fn strips_verbatim_prefix_for_display() {
+        assert_eq!(clean_windows_prefix(r"\\?\C:\work\repo"), r"C:\work\repo");
+        assert_eq!(
+            clean_windows_prefix(r"\\?\UNC\server\share\repo"),
+            r"\\server\share\repo"
+        );
+        assert_eq!(clean_windows_prefix(r"C:\work\repo"), r"C:\work\repo");
+    }
 }
 
 pub(crate) fn read_text(path: &Path, limit: u64) -> Result<String, String> {

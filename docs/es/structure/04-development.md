@@ -73,29 +73,32 @@ La ruta directa usa el working tree. Un install por nombre desde catálogo usa
 xfetch-layer-api = "0.3.3"
 ```
 
-Las dependencias publicadas (`xfetch-layer-api = "0.3.3"`,
-`reviewers = "0.1.2"` y `dirrs = "0.1.0"`) se resuelven desde crates.io en las
-compilaciones normales y en la CI; la CI no aplica parches locales. Durante el
-desarrollo local multi-repo, un `.cargo/config.toml` ignorado por git puede
-apuntar Cargo a checkouts locales cuando se prueban cambios sin publicar:
-
-```toml
-[patch.crates-io]
-xfetch-layer-api = { path = "../../api/crates/layer-api" }
-reviewers = { path = "../../../rscluster/reviewers" }
-dirrs = { path = "../../../rscluster/dirrs" }
-```
-
-Mantené ese archivo solo en local e ignorado por git; quitalo o volvé a la
-resolución del registro antes de publicar o pushear.
-
-Los validadores de formatos de documento vienen del crate externo `reviewers`,
-declarado como dependencia solo por versión:
+Producción y las releases resuelven todas las dependencias desde crates.io:
 
 ```toml
 [dependencies]
-reviewers = "0.1.2"
+xfetch-layer-api = "0.3.3"
+reviewers = "0.1.3"
+dirrs = "0.1.1"
 ```
 
-El crate tiene su propio repositorio y ciclo de release. Actualizá la versión
-de la dependencia cuando haga falta una versión más nueva.
+Durante el desarrollo local multi-repo, un `.cargo/config.toml` ignorado por
+git puede apuntar temporalmente Cargo a checkouts locales del workspace. Las
+rutas de abajo son ejemplos y dependen del layout de tu workspace:
+
+```toml
+[patch.crates-io]
+xfetch-layer-api = { path = "../ruta/a/xfetch-cli/api/crates/layer-api" }
+reviewers = { path = "../ruta/a/reviewers" }
+dirrs = { path = "../ruta/a/dirrs" }
+```
+
+Mantené ese archivo solo en local e ignorado por git; no commitees overrides de
+rutas locales. Producción, CI y las releases del catálogo deben usar las
+versiones de crates.io de arriba.
+
+Los validadores de formatos de documento vienen del crate externo `reviewers`,
+declarado como `reviewers = "0.1.3"` desde crates.io para producción; el
+desarrollo local puede parchearlo temporalmente a un checkout del workspace. El
+crate tiene su propio repositorio y ciclo de release. Actualizá la versión de
+la dependencia cuando haga falta una versión más nueva.

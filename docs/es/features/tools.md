@@ -67,9 +67,10 @@ vacía de la salida (primero stdout, luego stderr):
 | `task` | `task --version` |
 | `shellcheck` | `shellcheck --version` |
 
-Las herramientas ausentes o que no se pueden lanzar aparecen como `not found`
-en texto y `null` en JSON. Las herramientas ausentes nunca hacen fallar el
-comando.
+Las herramientas ausentes, las que no se pueden lanzar y los comandos que
+terminan con error (por ejemplo el stub `/usr/bin/java` de macOS sin runtime de
+Java) aparecen como `not found` en texto y `null` en JSON. Las herramientas
+ausentes nunca hacen fallar el comando.
 
 Salida de texto:
 

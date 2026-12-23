@@ -80,11 +80,13 @@ python3 scripts/generate_catalog.py --check
 Document format validators and pure text helpers (links, imports, semver,
 hygiene, dotenv keys and others) live in the external
 [`reviewers`](https://github.com/rscluster/reviewers) crate, published on
-crates.io with its own versioning and release cycle. The layer depends on
-`reviewers = "0.1.2"` and does not vendor or publish the crate; local
-development may use an ignored `.cargo/config.toml` path patch.
+crates.io with its own versioning and release cycle. Production and released
+builds use `reviewers = "0.1.3"` from crates.io; local multi-repo development
+may temporarily patch it to a workspace checkout, with a path that depends on
+your workspace layout. The layer does not vendor or publish the crate.
 
 Directory tree scanning and rendering live in the sibling
 [`dirrs`](https://github.com/rscluster/dirrs) crate, published on crates.io
-with its own release cycle. The layer depends on `dirrs = "0.1.0"` and does
-not vendor or publish it either.
+with its own release cycle. Production and released builds use
+`dirrs = "0.1.1"` from crates.io; local development may temporarily patch it to
+a workspace checkout. The layer does not vendor or publish it either.
