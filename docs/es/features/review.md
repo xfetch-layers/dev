@@ -10,16 +10,16 @@ Schema. Solo lectura y offline.
 ## Morfología de comandos
 
 ```text
-xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--json] [--line]
-xfetch dev review links <ruta> [--all] [--json]
-xfetch dev review hygiene <ruta> [--max-line N] [--json]
-xfetch dev review file-hygiene <ruta> [--max-line N] [--json]
-xfetch dev review imports <ruta> [--all] [--json]
-xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
-xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--limit N] [--json] [--line]
+xfetch dev review links <ruta> [--all] [--limit N] [--json]
+xfetch dev review hygiene <ruta> [--max-line N] [--limit N] [--json]
+xfetch dev review file-hygiene <ruta> [--max-line N] [--limit N] [--json]
+xfetch dev review imports <ruta> [--all] [--limit N] [--json]
+xfetch dev review lines <ruta> [--language <lista>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <lista>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
 xfetch dev review manifest [ruta] [--json]
 xfetch dev review all <ruta> [--json] [--line]
-xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--json]
+xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--limit N] [--json]
 xfetch dev review changelog [ruta] [--json]
 xfetch dev review toc <ruta> [--check] [--json]
 xfetch dev review schema check <doc> --schema <archivo> [--json]
@@ -32,25 +32,33 @@ fallos de validación.
 
 Comportamiento común:
 
-- `doc`, `links`, `hygiene` (alias `file-hygiene`), `imports`, `lines`, `all`,
-  `changelog` y `toc` aceptan una ruta; `shell` acepta una o más rutas;
-  `schema` acepta un documento más un archivo de schema.
+- `doc`, `links`, `hygiene` (alias `file-hygiene`), `imports`, `lines`,
+  `manifest`, `all`, `changelog` y `toc` aceptan una ruta; `shell` acepta una o
+  más rutas; `schema` acepta un documento más un archivo de schema.
   `lines` acepta un archivo o directorio, o `--all` para recorrer el directorio
   actual.
 - Las rutas relativas se resuelven contra el directorio de trabajo del
   `LayerRequest`.
-- Los archivos están limitados a 4 MiB salvo que un comando documente un límite
-  menor y deben ser UTF-8 válido.
+- La mayoría de los comandos limita la lectura por archivo a 4 MiB (hay límites
+  documentados menores donde se indica, como 256 KiB para `changelog`) y exige
+  UTF-8 válido; `review lines` cuenta cualquier archivo UTF-8 legible no binario
+  sin importar su tamaño.
+- Los recorridos de directorio no tienen tope de archivos ni de profundidad.
+  `--limit N` (o `--limit=N`) limita los archivos listados o comprobados por
+  `doc` (modos de directorio), `links`, `hygiene`, `imports`, `lines` y
+  `shell` (para `lines`, archivos o directorios listados); por defecto es
+  ilimitado.
 - Los resultados de texto van a stdout. Los errores de argumentos y acceso a
   archivos se devuelven como errores (salida `2`, diagnóstico por stderr); los
   informes de validación se escriben en stdout y salen con `2` si son inválidos.
 - No se modifica nada ni se usa la red. Solo `review shell` ejecuta un programa
-  externo y solo con `-n` (comprobación de sintaxis).
+  externo: `<shell> -n` (comprobación de sintaxis) o `shellcheck` con
+  `--shellcheck`.
 
 ## `review doc`
 
 ```text
-xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--json] [--line]
+xfetch dev review doc <ruta> [--all] [--format auto|<formato>] [--limit N] [--json] [--line]
 ```
 
 Valida un documento, o todos los documentos que coincidan con el formato dentro
@@ -108,13 +116,16 @@ Con `--json`, `--line` agrega un arreglo `diagnostics` cuyas entradas contienen
 
 Un archivo se valida con el formato inferido o explícito. Un directorio exige
 `--all` o un `--format` explícito (no `auto`) y valida todos los archivos que
-coincidan, recorriendo hasta 500 archivos con profundidad 12 y omitiendo `.git`,
-`target`, `node_modules` y `vendor`. Con `--all`, cada archivo se valida con su
-formato inferido y cada resultado de texto empieza por la ruta del documento
+coincidan, recorriendo sin tope de archivos ni de profundidad y omitiendo
+`.git`, `target`, `node_modules` y `vendor`. `--limit N` (o `--limit=N`) limita
+los documentos validados en modos de directorio (`--all` o un `--format`
+explícito); por defecto es ilimitado, y el modo de archivo único no se ve
+afectado por `--limit`. Con `--all`, cada archivo se valida con su formato
+inferido y cada resultado de texto empieza por la ruta del documento
 (`ruta: ok (formato)` o `ruta: - error`); si también se indica `--format`, sirve
 de filtro. En JSON, cada resultado incluye su `format`. Una extensión
 desconocida con `auto`, un directorio sin coincidencias, rutas posicionales
-extra, ruta faltante o formato no soportado salen con `2`. Cada archivo se
+extra, ruta faltante o formato no soportado salen con `2`. Cada documento se
 limita a 4 MiB; un UTF-8 inválido se informa como error de validación, no de
 acceso. Un BOM UTF-8 se ignora.
 
@@ -267,14 +278,15 @@ válidos y `2` en caso contrario.
 ## `review links`
 
 ```text
-xfetch dev review links <ruta> [--all] [--json]
+xfetch dev review links <ruta> [--all] [--limit N] [--json]
 ```
 
 Comprueba enlaces relativos entre archivos y anclas. `<ruta>` puede ser un
-archivo soportado o un directorio; los directorios se recorren hasta 500
-archivos soportados, profundidad 12, omitiendo `.git`, `target`, `node_modules`
-y `vendor`. No encontrar archivos soportados es un error. Cada archivo se lee
-hasta 4 MiB.
+archivo soportado o un directorio; los directorios se recorren sin tope de
+archivos ni de profundidad, omitiendo `.git`, `target`, `node_modules` y
+`vendor`. No encontrar archivos soportados es un error. `--limit N` (o
+`--limit=N`) limita los archivos comprobados; por defecto es ilimitado. Cada
+archivo se lee hasta 4 MiB.
 
 Formatos soportados y enlaces extraídos:
 
@@ -338,7 +350,7 @@ Comportamiento:
   SVG, XML, reStructuredText, AsciiDoc, Org, TeX o Typst), el ancla se valida
   contra las anclas del archivo destino; los destinos de otros formatos o
   ilegibles se tratan como existentes sin verificar anclas.
-- Se cuentan como máximo 5000 enlaces.
+- Los enlaces no tienen tope por cantidad.
 - Con `--all`, se muestran todos los enlaces extraídos, incluidos los válidos y
   externos, como `file:line target (status)`. El estado es `ok`, `external`,
   `missing file` o `missing anchor`.
@@ -373,19 +385,21 @@ contrario.
 ## `review hygiene`
 
 ```text
-xfetch dev review hygiene <ruta> [--max-line N] [--json]
-xfetch dev review file-hygiene <ruta> [--max-line N] [--json]
+xfetch dev review hygiene <ruta> [--max-line N] [--limit N] [--json]
+xfetch dev review file-hygiene <ruta> [--max-line N] [--limit N] [--json]
 ```
 
 Comprueba higiene de texto plano usando `reviewers::hygiene` (`check_file` para
 un archivo y `check_files` para lotes de directorio; la librería posee los
 chequeos, los informes por archivo y la agregación). `file-hygiene` es un
-alias. `<ruta>` puede ser un archivo o directorio con los mismos límites de
-recorrido y lectura que `review links` (500 archivos, profundidad 12, 4 MiB por
-archivo; los binarios y no UTF-8 se omiten en directorios, mientras un archivo
-explícito inválido es error). `--max-line N` (o `--max-line=N`) fija la
-longitud máxima de línea en caracteres (por defecto
-`DEFAULT_MAX_LINE_LENGTH`, 120); cero o un valor no numérico es error de uso.
+alias. `<ruta>` puede ser un archivo o directorio con el mismo recorrido de
+directorio sin tope y lectura de 4 MiB por archivo que `review links` (los
+binarios y no UTF-8 se omiten en directorios, mientras un archivo explícito
+inválido es error). `--limit N` (o `--limit=N`) limita los archivos comprobados
+en modo de directorio; por defecto es ilimitado, y un archivo explícito único
+siempre se comprueba. `--max-line N` (o `--max-line=N`) fija la longitud máxima
+de línea en caracteres (por defecto `DEFAULT_MAX_LINE_LENGTH`, 120); cero o un
+valor no numérico es error de uso.
 
 Comprobaciones, en orden de salida: BOM UTF-8 inicial en la línea 1, finales de
 línea CRLF por línea, espacios o tabulaciones finales por línea, líneas más
@@ -440,15 +454,17 @@ problemas.
 ## `review imports`
 
 ```text
-xfetch dev review imports <ruta> [--all] [--json]
+xfetch dev review imports <ruta> [--all] [--limit N] [--json]
 ```
 
 Comprueba imports relativos en archivos fuente JavaScript y TypeScript usando
 `reviewers::imports`. `<ruta>` puede ser un archivo soportado o un directorio;
-los directorios se recorren hasta 500 archivos soportados, profundidad 12,
-omitiendo `.git`, `target`, `node_modules` y `vendor`. Las extensiones
-soportadas son `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` y `.cts`.
-No encontrar archivos soportados es un error. Cada archivo se lee hasta 4 MiB.
+los directorios se recorren sin tope de archivos ni de profundidad, omitiendo
+`.git`, `target`, `node_modules` y `vendor`. Las extensiones soportadas son
+`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` y `.cts`. No encontrar
+archivos soportados es un error. `--limit N` (o `--limit=N`) limita los
+archivos comprobados; por defecto es ilimitado. Cada archivo se lee hasta
+4 MiB.
 
 La extracción reconoce declaraciones `import`, reexportaciones `export ... from`,
 llamadas `require()` e `import()` dinámico; ignora comentarios, contenido de
@@ -458,7 +474,7 @@ relativos y absolutos se resuelven en disco. La resolución prueba la ruta
 exacta, extensiones fuente, fallbacks `index.*` y reemplazos TypeScript para
 `.js`/`.jsx`/`.mjs`/`.cjs` después de quitar `?query` y `#fragment`.
 
-Se cuentan como máximo 5,000 imports. Con `--all`, se muestra cada import
+Los imports no tienen tope por cantidad. Con `--all`, se muestra cada import
 extraído, incluidos los válidos y externos, como
 `archivo:línea [kind] especificador (estado)`, con estado `ok`, `external` o
 `missing`.
@@ -493,28 +509,35 @@ imports rotos y `2` en caso contrario.
 ## `review lines`
 
 ```text
-xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
-xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review lines <ruta> [--language <lista>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <lista>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
 ```
 
-Cuenta líneas de código, comentario y vacías por archivo. `<ruta>` puede ser un
-archivo o un directorio; el directorio se recorre recursivamente con el mismo
-recorrido acotado que `review doc --all`. `--all` recorre todos los archivos
-bajo el directorio actual y no se puede combinar con una ruta.
+Cuenta líneas de código, comentario y vacías por archivo o por directorio
+inmediato. `<ruta>` puede ser un archivo o un directorio; el directorio se
+recorre recursivamente con un recorrido sin tope de archivos ni de profundidad
+(omite la lista compartida de directorios pesados como `.git`, `target`,
+`node_modules`, `.venv`, `venv`, `dist`, `build`, `.next`, `.cache`, `vendor`,
+`.tox`, `.mypy_cache`, `.pytest_cache` y `__pycache__`). `--all` recorre todos
+los archivos bajo el directorio actual y no se puede combinar con una ruta.
 
 | Argumento / opción | Valores | Por defecto | Notas |
 | --- | --- | --- | --- |
 | `<ruta>` | archivo o directorio | obligatorio salvo con `--all` | Relativa al directorio de trabajo del `LayerRequest` |
 | `--all` | flag | off | Cuenta todos los archivos bajo el directorio actual |
 | `--language <lista>` | claves separadas por comas | todas | También acepta `--language=<lista>` y repetición; claves desconocidas son error |
-| `--total` | flag | off | Agrega totales `code`/`comments` a la salida de texto |
-| `--limit N` | entero | `200` | También acepta `--limit=N`; limita los archivos listados y se recorta a `500` |
+| `--by-dir`, `--folders` | flag | off | Agrega conteos por directorio inmediato (ruta relativa del padre; `.` para archivos en la raíz); cada directorio incluye `files: N` |
+| `--summary` | flag | off | Imprime solo totales agregados en texto; en JSON omite los arreglos de archivos/directorios; el listado y `--limit` no cambian los totales |
+| `--metric <nombre>` | `code`, `code-comments`, `blank`, `all` | por defecto (`code` + `comments`) | Solo texto; también acepta `--metric=<nombre>`; alias `code+comments`, `code_comments` y `lines`; nombres inválidos son error |
+| `--total` | flag | off | Agrega totales a los bloques de archivo o directorio en texto, con la métrica elegida |
+| `--limit N` | entero | ilimitado | También acepta `--limit=N`; limita solo los bloques de archivo o directorio listados (ilimitado por defecto, sin recorte máximo) |
 | `--json` | flag | off | Imprime un objeto JSON |
 
-Se leen archivos de hasta 1 MiB mientras dure un presupuesto compartido de
-64 MiB; se omiten binarios (byte NUL en los primeros 4096 bytes) y archivos
-UTF-8 inválidos. Los directorios y `--all` usan el recorrido acotado (50 000
-archivos, profundidad 24, omitiendo `.git`, `target`, `node_modules`, ...). La
+Se cuentan todos los archivos UTF-8 legibles no binarios sin importar su
+tamaño; no hay presupuesto de lectura de 1 MiB por archivo ni de 64 MiB total.
+Se omiten binarios (byte NUL en los primeros 4096 bytes) y archivos UTF-8
+inválidos. Los directorios y `--all` usan el mismo recorrido de directorio sin
+tope (sin tope de archivos ni de profundidad; se omiten directorios pesados). La
 clasificación de líneas viene de `reviewers::count`: los comentarios de línea y
 bloque se reconocen fuera de cadenas, las líneas vacías dentro de un bloque
 cuentan como comentario y una línea con código antes o después de un comentario
@@ -538,8 +561,42 @@ code: 45
 comments: 3
 ```
 
-Los archivos se ordenan por ruta. El JSON siempre incluye el arreglo por archivo
-más los totales:
+`--by-dir` (alias `--folders`) agrupa archivos por su directorio inmediato
+usando la ruta relativa del padre, con `.` para archivos en la raíz, y agrega
+una línea `files: N` por bloque de directorio:
+
+```text
+src
+files: 2
+code: 165
+comments: 11
+```
+
+La métrica de texto por defecto mantiene las líneas `code:` y `comments:`.
+`--metric` elige la etiqueta y el valor de texto mostrados por elemento y en el
+bloque total: `code` imprime `code: N`, `code-comments` imprime
+`code+comments: N` (alias `code+comments` y `code_comments`), `blank` imprime
+`blank: N`, y `all` imprime `lines: N` (alias `lines`). `--total` agrega un
+bloque `total` a la lista de archivos o directorios con la misma métrica.
+
+`--summary` imprime solo los totales agregados, en este orden, e ignora el
+listado y `--limit` para los totales:
+
+```text
+scanned: 42
+files: 3
+code: 1234
+comments: 456
+blank: 120
+lines: 1810
+code+comments: 1690
+```
+
+Los archivos se ordenan por ruta. El JSON siempre incluye los totales de nivel
+superior (`scanned`, `count`, `code`, `comments`, `blank`, `lines` y
+`code_comments`), y cada entrada de archivo o directorio también incluye
+`lines` (`code + comments + blank`) y `code_comments` (`code + comments`). Por
+defecto el JSON incluye el arreglo por archivo:
 
 ```json
 {
@@ -548,20 +605,45 @@ más los totales:
   "code": 1234,
   "comments": 456,
   "blank": 120,
+  "lines": 1810,
+  "code_comments": 1690,
   "files": [
-    { "path": "src/lib.rs", "code": 120, "comments": 8, "blank": 10 },
-    { "path": "src/main.rs", "code": 45, "comments": 3, "blank": 4 }
+    { "path": "src/lib.rs", "code": 120, "comments": 8, "blank": 10, "lines": 138, "code_comments": 128 },
+    { "path": "src/main.rs", "code": 45, "comments": 3, "blank": 4, "lines": 52, "code_comments": 48 }
   ]
 }
 ```
 
-`scanned` es la cantidad de archivos devueltos por el recorrido antes de los
-filtros; `count` es la cantidad de entradas listadas tras `--limit`; los totales
-cubren todos los archivos contados. Un archivo individual se reporta solo con
-su nombre de archivo. Salen con `2` los errores: ruta faltante y `--all` juntos,
-ruta faltante sin `--all`, ruta inexistente, archivo explícito excluido por
-`--language`, archivo explícito ilegible, binario o demasiado grande, opción
-desconocida, `--language` inválido o `--limit` inválido.
+Con `--by-dir`, el JSON emite `directories` (cada uno con `path`, `files`,
+`code`, `comments`, `blank`, `lines` y `code_comments`) en lugar de `files`:
+
+```json
+{
+  "scanned": 42,
+  "count": 1,
+  "code": 1234,
+  "comments": 456,
+  "blank": 120,
+  "lines": 1810,
+  "code_comments": 1690,
+  "directories": [
+    { "path": "src", "files": 2, "code": 165, "comments": 11, "blank": 8, "lines": 184, "code_comments": 176 }
+  ]
+}
+```
+
+Con `--summary`, el JSON conserva solo los totales de nivel superior (`count`
+es la cantidad total de archivos contados) y omite tanto `files` como
+`directories`. `scanned` es la cantidad de archivos devueltos por el recorrido
+antes de los filtros; `count` es la cantidad de entradas listadas tras `--limit`
+(archivos por defecto, directorios con `--by-dir`, o archivos contados con
+`--summary`), y los totales `code`/`comments`/`blank`/`lines`/`code_comments`
+cubren todos los archivos contados aunque el listado esté truncado. Un archivo
+individual se reporta solo con su nombre de archivo. Salen con `2` los errores:
+ruta faltante y `--all` juntos, ruta faltante sin `--all`, ruta inexistente,
+archivo explícito excluido por `--language`, archivo explícito ilegible,
+binario o UTF-8 inválido, opción desconocida, `--metric` faltante o inválido,
+`--language` inválido o `--limit` inválido.
 
 `review lines` es también la fuente del hook `post_render` de la capa: cuando la
 capa se instala con `"hooks": ["post_render"]`, cada fetch agrega las líneas
@@ -601,7 +683,7 @@ enlace está roto.
 ## `review shell`
 
 ```text
-xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--json]
+xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--limit N] [--json]
 ```
 
 Comprueba sintaxis de scripts shell con `<shell> -n` o `shellcheck`. Se requiere una o más
@@ -610,15 +692,18 @@ defecto, también acepta `sh` y `zsh`, y soporta `--shell <valor>` y
 `--shell=<valor>`. El intérprete debe existir en `PATH`; un intérprete no
 soportado o ausente es un error. `--shellcheck` requiere `shellcheck` en `PATH`
 y lo ejecuta en lugar del chequeo sintáctico del intérprete; la forma del
-informe JSON no cambia.
+informe JSON no cambia. `--limit N` (o `--limit=N`) limita los scripts
+comprobados; por defecto es ilimitado.
 
 Archivos recogidos:
 
 - archivos con extensión `.sh`, `.bash` o `.zsh`;
-- archivos de hasta 64 KiB cuya primera línea empieza con `#!` y contiene `sh`;
-- los directorios se recorren recursivamente omitiendo `.git`, `target`,
-  `node_modules` y `vendor`;
-- se comprueban como máximo 200 archivos entre todas las rutas.
+- los archivos sin esas extensiones solo se inspeccionan por shebang cuando
+  tienen hasta 64 KiB; la primera línea debe empezar con `#!` y contener `sh`;
+- los directorios se recorren recursivamente sin tope de archivos ni de
+  profundidad, omitiendo `.git`, `target`, `node_modules` y `vendor`;
+- no hay tope fijo de cantidad de scripts; `--limit` limita los scripts
+  comprobados.
 
 Si no se encuentran scripts shell, el comando da error. Cada archivo se pasa a
 `<shell> -n <archivo>`; no se ejecuta nada. La salida capturada se acota a

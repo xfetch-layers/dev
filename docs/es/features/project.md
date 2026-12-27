@@ -17,12 +17,13 @@ xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
 xfetch dev project env [--json]
-xfetch dev project todo [--json]
+xfetch dev project todo [--limit N] [--json]
 xfetch dev project scripts [ruta] [--json] [--type <lista>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [ruta] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project frameworks [ruta] [--primary] [--kind <lista>] [--limit N] [--glyphs|--no-glyphs] [--json]
 xfetch dev project size [--limit N] [--json]
 xfetch dev project container [--json]
+xfetch dev project ports [--json]
 xfetch dev project workspace [--json]
 xfetch dev project deps [--json]
 xfetch dev project ci [--json]
@@ -47,14 +48,17 @@ listados arriba aceptan opciones adicionales.
 - Las rutas relativas se resuelven contra ese directorio de trabajo.
 - Solo lectura y offline: ningún comando de project instala herramientas,
   escribe archivos ni usa la red.
-- Los recorridos de árbol se detienen en 50 000 archivos y profundidad 24,
+- Los recorridos de proyecto no tienen tope de archivos ni de profundidad,
   ignoran enlaces simbólicos y omiten `.git`, `target`, `node_modules`,
   `.venv`, `venv`, `dist`, `build`, `.next`, `.cache`, `vendor`, `.tox`,
-  `.mypy_cache`, `.pytest_cache` y `__pycache__`.
+  `.mypy_cache`, `.pytest_cache` y `__pycache__`. `scripts`, `languages`,
+  `frameworks`, `todo` y `size` aceptan `--limit N` para limitar los resultados
+  listados; sin él son ilimitados.
 - Los resultados van a stdout; los diagnósticos a stderr.
 - El código de salida `0` significa éxito; `2` significa uso inválido o fallo
   de validación. `readme`, `license`, `editorconfig` y `structure` devuelven
-  `2` cuando falla su validación.
+  `2` cuando falla su validación; `workspace` devuelve `2` ante manifiestos
+  raíz de workspace malformados y `ports` devuelve `2` solo por errores de uso.
 
 ## `project` / `project detect`
 
@@ -388,14 +392,16 @@ lectura.
 ## `project todo`
 
 ```text
-xfetch dev project todo [--json]
+xfetch dev project todo [--limit N] [--json]
 ```
 
-Recorre el proyecto con el walker acotado y escanea archivos de texto de hasta
-1 MiB (solo UTF-8, omitiendo archivos con un byte NUL en los primeros 4096
-bytes) buscando `TODO`, `FIXME`, `HACK` y `XXX` en ese orden de precedencia. Un
-marcador solo se reconoce si no está precedido por un carácter alfanumérico
-ASCII o `_`. Se recogen como máximo 500 coincidencias.
+Recorre el proyecto con el walker compartido (sin tope de archivos ni de
+profundidad) y escanea archivos de texto UTF-8 legibles (omitiendo archivos con
+un byte NUL en los primeros 4096 bytes) buscando `TODO`, `FIXME`, `HACK` y `XXX`
+en ese orden de precedencia. Un marcador solo se reconoce si no está precedido
+por un carácter alfanumérico ASCII o `_`. `--limit N` (o `--limit=N`) limita las
+coincidencias recogidas; por defecto es ilimitado. No hay tope de tamaño por
+archivo.
 
 Salida JSON:
 
@@ -414,10 +420,12 @@ Salida JSON:
 }
 ```
 
-`text` es la línea recortada truncada a 200 caracteres. La salida de texto
-lista `file:line: [MARKER] text`, o informa que no se encontraron marcadores
-con el número de archivos escaneados. El código de salida es `0` tanto si hay
-marcadores como si no.
+`text` es la línea recortada truncada a 200 caracteres. `scanned` es el número
+de archivos recorridos y `matches` es el número de elementos listados tras
+`--limit`. La salida de texto lista `file:line: [MARKER] text`, o informa que no
+se encontraron marcadores con el número de archivos escaneados. El código de
+salida es `0` tanto si hay marcadores como si no; un `--limit` inválido sale con
+`2`.
 
 ## `project scripts`
 
@@ -432,7 +440,7 @@ Lista archivos script detectados por nombre especial, extensión o shebang.
 | `[ruta]` | directorio | raíz del proyecto | Como máximo un directorio posicional; debe existir y ser directorio |
 | `--json` | flag | off | Imprime JSON |
 | `--type <lista>` | claves de tipo separadas por coma | todas | También acepta `--type=<lista>`; lista vacía o tipo desconocido es error |
-| `--limit N` | entero | `200` | También acepta `--limit=N`; valores mayores que `500` se limitan a `500` |
+| `--limit N` | entero | ilimitado | También acepta `--limit=N`; limita los scripts listados (ilimitado por defecto, sin recorte máximo) |
 | `--glyphs` | flag | on | Muestra un glifo Nerd Font antes de cada nombre |
 | `--no-glyphs` | flag | off | Oculta glifos en la salida de texto |
 
@@ -476,9 +484,10 @@ Orden de detección:
    desconocido corresponde a `script`.
 
 Los archivos que no coinciden con nombre/extensión conocidos ni con shebang se
-omiten. Los resultados se ordenan por ruta relativa y se truncan a `--limit`.
-Se recogen como máximo 500 scripts y el walk usa los límites compartidos de
-50 000 archivos y profundidad 24.
+omiten. Los resultados se ordenan por ruta relativa y se truncan a `--limit`
+cuando se indica. No hay tope de recolección de scripts y el walk compartido
+del proyecto no tiene tope de archivos ni de profundidad; `scanned` cubre todos
+los archivos recorridos.
 
 Glifos: `sh`, `nu`, `script` usan U+F120; `ps1`, `bat`, `vbs` U+F17A; `python`
 U+F3E2; `ruby` U+F3A5; `node` U+F3D3; `php` U+F457; `r` U+F4F7;
@@ -534,7 +543,7 @@ Cuenta archivos, bytes y líneas por lenguaje.
 | `[ruta]` | directorio | raíz del proyecto | Como máximo un directorio posicional; debe existir y ser directorio |
 | `--primary` | flag | off | Muestra solo el lenguaje predominante (ignora `--limit`) |
 | `--json` | flag | off | Imprime JSON |
-| `--limit N` | entero | `20` | También acepta `--limit=N`; valores mayores que `64` se limitan a `64` |
+| `--limit N` | entero | ilimitado | También acepta `--limit=N`; limita los lenguajes listados (ilimitado por defecto, sin recorte máximo) |
 | `--glyphs` | flag | on | Muestra un glifo Nerd Font por lenguaje |
 | `--no-glyphs` | flag | off | Oculta glifos en la salida de texto |
 
@@ -582,12 +591,12 @@ Extensiones por lenguaje:
 | Makefile (`makefile`) | `mk` (más los nombres especiales de arriba) |
 | CMake (`cmake`) | `cmake` (más `CMakeLists.txt`) |
 
-Las líneas se cuentan solo para archivos mayores que 0 bytes y de hasta 1 MiB,
-mientras dure un presupuesto compartido de lectura de 64 MiB, omitiendo
-archivos con un byte NUL en los primeros 4096 bytes. Los bytes y conteos de
-archivos incluyen todos los archivos clasificados. El orden es bytes
-descendente, luego archivos descendente, luego clave ascendente. `percent` es
-la proporción de bytes totales redondeada a un decimal.
+Las líneas se cuentan para cada archivo reconocido no binario mayor que 0 bytes,
+omitiendo archivos con un byte NUL en los primeros 4096 bytes; no hay
+presupuesto de lectura por archivo ni total. Los bytes y conteos de archivos
+siguen incluyendo todos los archivos reconocidos. El orden es bytes descendente,
+luego archivos descendente, luego clave ascendente. `percent` es la proporción
+de bytes totales redondeada a un decimal.
 
 Salida de texto (con `--no-glyphs`):
 
@@ -642,7 +651,7 @@ de configuración.
 | `--primary` | flag | off | Muestra solo el primer framework tras filtrar y ordenar |
 | `--json` | flag | off | Imprime JSON |
 | `--kind <lista>` | tipos separados por coma | todos | También acepta `--kind=<lista>`; lista vacía o tipo desconocido es error |
-| `--limit N` | entero | `20` | También acepta `--limit=N`; valores mayores que `64` se limitan a `64` |
+| `--limit N` | entero | ilimitado | También acepta `--limit=N`; limita los frameworks listados (ilimitado por defecto, sin recorte máximo) |
 | `--glyphs` | flag | on | Muestra un glifo Nerd Font por framework |
 | `--no-glyphs` | flag | off | Oculta glifos en la salida de texto |
 
@@ -736,10 +745,10 @@ dos rutas posicionales.
 xfetch dev project size [--limit N] [--json]
 ```
 
-Muestra los archivos más grandes y directorios de primer nivel por bytes,
-usando el walk acotado. `--limit N` (o `--limit=N`, por defecto `15`) limita
-ambas listas. La suma de tamaños de todos los archivos recorridos se informa en
-`total_bytes`.
+Muestra los archivos más grandes y directorios de primer nivel por bytes usando
+el walk del proyecto (sin tope de archivos ni de profundidad). `--limit N` (o
+`--limit=N`, ilimitado por defecto) limita ambas listas sin recorte máximo. La
+suma de tamaños de todos los archivos recorridos se informa en `total_bytes`.
 
 La salida de texto usa tamaños binarios legibles (`B`, `KiB`, `MiB`, `GiB`,
 `TiB`) y las secciones `largest files:` y `largest directories:`.
@@ -805,42 +814,120 @@ Dockerfiles ni Compose; si no, lista resúmenes de Dockerfile, archivos compose
 y los booleanos `.dockerignore`/`devcontainer`. Siempre sale con `0` salvo
 argumentos de uso inválidos.
 
+## `project ports`
+
+```text
+xfetch dev project ports [--json]
+```
+
+Lista puertos expuestos o publicados por archivos de contenedor en la raíz del
+proyecto:
+
+- Dockerfiles cuyo nombre empieza con `Dockerfile` o termina con
+  `.Dockerfile` (ordenados por ruta), emitiendo cada argumento de `EXPOSE`;
+- archivos Compose en este orden fijo: `docker-compose.yml`,
+  `docker-compose.yaml`, `compose.yml`, `compose.yaml`, emitiendo entradas de
+  las listas `ports:` de cada servicio: cadenas cortas (por ejemplo
+  `"8080:80"`) y valores `target:` de formato largo.
+
+Las entradas se emiten en orden de escaneo (primero Dockerfiles, luego Compose).
+`source` es el nombre relativo del archivo, `kind` es `dockerfile` o `compose`,
+`service` es el nombre del servicio Compose o `null` para Dockerfiles, y `port`
+es la cadena de puerto tal como está escrita, sin comillas. Los archivos
+malformados o ilegibles se omiten; los ausentes no son error.
+
+Salida JSON:
+
+```json
+{
+  "ports": [
+    { "source": "Dockerfile", "kind": "dockerfile", "service": null, "port": "8080" },
+    { "source": "compose.yaml", "kind": "compose", "service": "web", "port": "8080:80" },
+    { "source": "compose.yaml", "kind": "compose", "service": "db", "port": "5432" }
+  ]
+}
+```
+
+La salida de texto imprime una línea `source: port (service)` por entrada,
+omitiendo ` (service)` cuando service es `null`, o
+`no exposed or published ports found`. Sale con `0` haya o no puertos; sale con
+`2` solo por errores de uso.
+
 ## `project workspace`
 
 ```text
 xfetch dev project workspace [--json]
 ```
 
-Inspecciona `Cargo.toml` y `Cargo.lock`:
+Descubre workspaces Cargo, Node (npm/pnpm/yarn), Go y Python (uv/Poetry) en la
+raíz del proyecto:
 
-- Sin `Cargo.toml`: texto `not a Cargo workspace (no Cargo.toml)` o JSON
-  `{ "is_workspace": false }`.
-- Sin `[workspace] members`: texto `not a Cargo workspace` o JSON
-  `{ "is_workspace": false, "members": [], "duplicate_versions": [] }`.
-- Un `Cargo.toml` no parseable es un error (salida `2`).
+| Ecosistema | Declaración raíz | Manifiesto de miembro | Campos del miembro |
+| --- | --- | --- | --- |
+| `cargo` | `Cargo.toml` `[workspace].members` | `Cargo.toml` | `[package].name`, `[package].version` |
+| `node` (npm/pnpm/yarn) | `package.json` `workspaces` (array u objeto `packages`) | `package.json` | `name`, `version` |
+| `go` | rutas `use` de `go.work` (valor único o bloque `use (...)`) | `go.mod` | `module` como `name`, directiva `go` como `version` |
+| `python` (uv/Poetry) | `pyproject.toml` `[tool.uv.workspace].members` y `[tool.poetry] packages` (`include`/`from` o entradas string) | `pyproject.toml` | `[project].name`/`version` o `[tool.poetry].name`/`version` |
 
-Los miembros expanden globs `prefijo/*` (directorios ordenados que contienen
-`Cargo.toml`) y rutas directas de miembro. Cada miembro informa `path` relativo,
-`name` y `version`. `duplicate_versions` agrupa paquetes que aparecen más de
-una vez en `Cargo.lock` con sus `versions` distintas ordenadas.
+Los patrones de miembro aceptan rutas relativas exactas y globs `prefijo/*`
+(directorios hijos inmediatos que contienen el manifiesto del ecosistema); los
+patrones se recortan y se ignora un `./` inicial. Los manifiestos de miembro
+ilegibles o no parseables se omiten. Los miembros se ordenan por `path`
+relativo, luego `ecosystem`, luego `name`; `ecosystems` lista los ecosistemas de
+workspace detectados en orden de descubrimiento (Cargo, Node, Go, Python).
+
+Las versiones de dependencias alimentan la detección de duplicados desde:
+
+- `dependencies`, `dev-dependencies` y `build-dependencies` de miembros Cargo
+  (string o tabla con `version`), más paquetes duplicados en un `Cargo.lock`
+  raíz;
+- `dependencies`, `devDependencies`, `peerDependencies` y
+  `optionalDependencies` de miembros Node;
+- entradas `require` de miembros Go (formato único o en bloque, versiones `v`);
+- `[project].dependencies` y `[tool.poetry].dependencies` de Python
+  (excluyendo `python`).
+
+`duplicate_versions` fusiona esas fuentes por `(ecosystem, nombre de
+dependencia)` y lista las entradas ordenadas por `ecosystem` y luego `name` con
+más de una versión distinta, cada una con `versions` ordenadas.
 
 Salida JSON cuando existe workspace:
 
 ```json
 {
   "is_workspace": true,
+  "ecosystems": ["cargo", "node"],
   "members": [
-    { "path": "crates/api", "name": "api", "version": "0.1.0" }
+    { "path": "crates/api", "name": "api", "version": "0.1.0", "ecosystem": "cargo" },
+    { "path": "packages/ui", "name": "@app/ui", "version": "1.2.0", "ecosystem": "node" }
   ],
   "duplicate_versions": [
-    { "name": "syn", "versions": ["1.0.109", "2.0.90"] }
+    { "ecosystem": "cargo", "name": "syn", "versions": ["1.0.109", "2.0.90"] },
+    { "ecosystem": "node", "name": "left-pad", "versions": ["1.0.0", "2.0.0"] }
   ]
 }
 ```
 
-La salida de texto lista miembros y luego `no duplicate dependency versions` o
-los duplicados. Sale con `0` para proyectos que no son workspace y con `2` por
-errores de uso o `Cargo.toml` malformado.
+Salida de texto:
+
+```text
+ecosystems: cargo, node
+workspace members: 2
+  crates/api (api 0.1.0, cargo)
+  packages/ui (@app/ui 1.2.0, node)
+duplicate dependency versions:
+  cargo syn: 1.0.109, 2.0.90
+  node left-pad: 1.0.0, 2.0.0
+```
+
+La salida de texto lista `ecosystems: ...`, `workspace members: N`, una línea
+`  path (name version, ecosystem)` por miembro y luego
+`no duplicate dependency versions` o `duplicate dependency versions:` con
+líneas `  ecosystem name: versions`. Sin workspace, el texto es
+`not a workspace` y el JSON tiene `is_workspace: false` con arreglos
+`ecosystems`, `members` y `duplicate_versions` vacíos. Sale con `0` para proyectos que no son
+workspace y con `2` por errores de uso, `Cargo.toml`, `package.json` o
+`pyproject.toml` raíz malformados, o un archivo raíz de workspace ilegible.
 
 ## `project deps`
 

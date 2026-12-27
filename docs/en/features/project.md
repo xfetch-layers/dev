@@ -16,12 +16,13 @@ xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
 xfetch dev project env [--json]
-xfetch dev project todo [--json]
+xfetch dev project todo [--limit N] [--json]
 xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project frameworks [path] [--primary] [--kind <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
 xfetch dev project size [--limit N] [--json]
 xfetch dev project container [--json]
+xfetch dev project ports [--json]
 xfetch dev project workspace [--json]
 xfetch dev project deps [--json]
 xfetch dev project ci [--json]
@@ -46,14 +47,16 @@ above accept additional options.
 - Relative paths are resolved against that working directory.
 - Read-only and offline: no project command installs tools, writes files or
   uses the network.
-- Tree walks stop at 50,000 files and depth 24, ignore symlinks and skip
+- Project walks have no file-count or depth cap, ignore symlinks and skip
   `.git`, `target`, `node_modules`, `.venv`, `venv`, `dist`, `build`, `.next`,
   `.cache`, `vendor`, `.tox`, `.mypy_cache`, `.pytest_cache` and
-  `__pycache__`.
+  `__pycache__`. `scripts`, `languages`, `frameworks`, `todo` and `size` accept
+  `--limit N` to cap listed results; without it they are unlimited.
 - Results go to stdout; diagnostics go to stderr.
 - Exit code `0` means success; `2` means invalid usage or a validation
   failure. `readme`, `license`, `editorconfig` and `structure` return `2` when
-  their validation fails.
+  their validation fails; `workspace` returns `2` for malformed root workspace
+  manifests and `ports` returns `2` only for usage errors.
 
 ## `project` / `project detect`
 
@@ -381,14 +384,15 @@ command always exits `0` except for usage or read errors.
 ## `project todo`
 
 ```text
-xfetch dev project todo [--json]
+xfetch dev project todo [--limit N] [--json]
 ```
 
-Walks the project with the bounded walker and scans text files up to 1 MiB
-(UTF-8 only, skipping files with a NUL byte in the first 4096 bytes) for
-`TODO`, `FIXME`, `HACK` and `XXX` in that precedence order. A marker is only
-recognised when it is not preceded by an ASCII alphanumeric character or `_`.
-At most 500 matches are collected.
+Walks the project with the shared walker (no file-count or depth cap) and scans
+readable UTF-8 text files (skipping files with a NUL byte in the first 4096
+bytes) for `TODO`, `FIXME`, `HACK` and `XXX` in that precedence order. A marker
+is only recognised when it is not preceded by an ASCII alphanumeric character or
+`_`. `--limit N` (or `--limit=N`) caps collected markers; the default is
+unlimited. There is no per-file size cap.
 
 JSON output:
 
@@ -407,9 +411,11 @@ JSON output:
 }
 ```
 
-`text` is the trimmed line truncated to 200 characters. Text output lists
-`file:line: [MARKER] text`, or reports that no markers were found with the
-scanned file count. Exit code is `0` whether or not markers exist.
+`text` is the trimmed line truncated to 200 characters. `scanned` is the number
+of walked files and `matches` is the number of items listed after `--limit`.
+Text output lists `file:line: [MARKER] text`, or reports that no markers were
+found with the scanned file count. Exit code is `0` whether or not markers
+exist; invalid `--limit` exits `2`.
 
 ## `project scripts`
 
@@ -424,7 +430,7 @@ Lists script files detected by special filename, extension or shebang.
 | `[path]` | directory | project root | At most one positional directory; must exist and be a directory |
 | `--json` | flag | off | Print JSON |
 | `--type <list>` | comma-separated type keys | all | Also accepts `--type=<list>`; unknown or empty list is an error |
-| `--limit N` | integer | `200` | Also accepts `--limit=N`; values above `500` are clamped to `500` |
+| `--limit N` | integer | all | Also accepts `--limit=N`; caps listed scripts (unlimited by default, no maximum clamp) |
 | `--glyphs` | flag | on | Show a Nerd Font glyph before each name |
 | `--no-glyphs` | flag | off | Hide glyphs in text output |
 
@@ -468,9 +474,9 @@ Detection order:
    to `script`.
 
 Files that match neither a known filename/extension nor a shebang are skipped.
-Results are sorted by relative path, then truncated to `--limit`. At most 500
-script items are collected and the walk uses the shared 50,000-file/depth-24
-bounds.
+Results are sorted by relative path, then truncated to `--limit` when given.
+There is no script collection cap and the shared project walk has no
+file-count or depth cap; `scanned` covers all walked files.
 
 Glyphs: `sh`, `nu`, `script` use U+F120; `ps1`, `bat`, `vbs` use U+F17A;
 `python` U+F3E2; `ruby` U+F3A5; `node` U+F3D3; `php` U+F457; `r` U+F4F7;
@@ -525,7 +531,7 @@ Counts files, bytes and lines per language.
 | `[path]` | directory | project root | At most one positional directory; must exist and be a directory |
 | `--primary` | flag | off | Show only the predominant language (overrides `--limit`) |
 | `--json` | flag | off | Print JSON |
-| `--limit N` | integer | `20` | Also accepts `--limit=N`; values above `64` are clamped to `64` |
+| `--limit N` | integer | all | Also accepts `--limit=N`; caps listed languages (unlimited by default, no maximum clamp) |
 | `--glyphs` | flag | on | Show a Nerd Font glyph per language |
 | `--no-glyphs` | flag | off | Hide glyphs in text output |
 
@@ -573,11 +579,11 @@ Extensions by language:
 | Makefile (`makefile`) | `mk` (plus special filenames above) |
 | CMake (`cmake`) | `cmake` (plus `CMakeLists.txt`) |
 
-Lines are counted only for files larger than 0 bytes and up to 1 MiB, while a
-shared 64 MiB read budget lasts, skipping files with a NUL byte in the first
-4096 bytes. Bytes and file counts include all classified files. Sorting is by
-bytes descending, then files descending, then key ascending. `percent` is the
-share of total bytes rounded to one decimal.
+Lines are counted for every recognized non-binary file larger than 0 bytes,
+skipping files with a NUL byte in the first 4096 bytes; there is no per-file or
+total read budget. Bytes and file counts still include all recognized files.
+Sorting is by bytes descending, then files descending, then key ascending.
+`percent` is the share of total bytes rounded to one decimal.
 
 Text output (shown with `--no-glyphs`):
 
@@ -631,7 +637,7 @@ Detects frameworks and tooling from manifests and config filenames.
 | `--primary` | flag | off | Show only the first framework after filtering and sorting |
 | `--json` | flag | off | Print JSON |
 | `--kind <list>` | comma-separated kinds | all | Also accepts `--kind=<list>`; unknown or empty list is an error |
-| `--limit N` | integer | `20` | Also accepts `--limit=N`; values above `64` are clamped to `64` |
+| `--limit N` | integer | all | Also accepts `--limit=N`; caps listed frameworks (unlimited by default, no maximum clamp) |
 | `--glyphs` | flag | on | Show a Nerd Font glyph per framework |
 | `--no-glyphs` | flag | off | Hide glyphs in text output |
 
@@ -724,9 +730,10 @@ missing `--limit`/`--kind` value, unknown kind or two positional paths.
 xfetch dev project size [--limit N] [--json]
 ```
 
-Shows the largest files and top-level directories by bytes, using the bounded
-walk. `--limit N` (or `--limit=N`, default `15`) caps both lists. The sum of
-all walked file sizes is reported as `total_bytes`.
+Shows the largest files and top-level directories by bytes using the project
+walk (no file-count or depth cap). `--limit N` (or `--limit=N`, default
+unlimited) caps both lists with no maximum clamp. The sum of all walked file
+sizes is reported as `total_bytes`.
 
 Text output uses human-readable binary sizes (`B`, `KiB`, `MiB`, `GiB`,
 `TiB`) and sections `largest files:` and `largest directories:`.
@@ -792,42 +799,117 @@ Compose files exist, otherwise lists Dockerfile summaries, compose files and
 the `.dockerignore`/`devcontainer` booleans. Always exits `0` unless usage
 arguments are invalid.
 
+## `project ports`
+
+```text
+xfetch dev project ports [--json]
+```
+
+Lists ports exposed or published by container files at the project root:
+
+- Dockerfiles whose name starts with `Dockerfile` or ends with `.Dockerfile`
+  (sorted by path), emitting each `EXPOSE` argument;
+- Compose files in this fixed order: `docker-compose.yml`,
+  `docker-compose.yaml`, `compose.yml`, `compose.yaml`, emitting entries from
+  service `ports:` lists: short string entries (for example `"8080:80"`) and
+  long-form `target:` values.
+
+Entries are emitted in scan order (Dockerfiles first, then Compose files).
+`source` is the relative file name, `kind` is `dockerfile` or `compose`,
+`service` is the Compose service name or `null` for Dockerfiles, and `port` is
+the port string as written with quotes stripped. Malformed or unreadable files
+are skipped; missing files are not an error.
+
+JSON output:
+
+```json
+{
+  "ports": [
+    { "source": "Dockerfile", "kind": "dockerfile", "service": null, "port": "8080" },
+    { "source": "compose.yaml", "kind": "compose", "service": "web", "port": "8080:80" },
+    { "source": "compose.yaml", "kind": "compose", "service": "db", "port": "5432" }
+  ]
+}
+```
+
+Text output prints one `source: port (service)` line per entry, omitting
+` (service)` when service is `null`, or `no exposed or published ports found`.
+Exits `0` whether or not ports are found; exits `2` only for usage errors.
+
 ## `project workspace`
 
 ```text
 xfetch dev project workspace [--json]
 ```
 
-Inspects `Cargo.toml` and `Cargo.lock`:
+Discovers workspaces across Cargo, Node (npm/pnpm/yarn), Go and Python
+(uv/Poetry) at the project root:
 
-- Missing `Cargo.toml`: text `not a Cargo workspace (no Cargo.toml)` or JSON
-  `{ "is_workspace": false }`.
-- No `[workspace] members`: text `not a Cargo workspace` or JSON
-  `{ "is_workspace": false, "members": [], "duplicate_versions": [] }`.
-- An unparsable `Cargo.toml` is an error (exit `2`).
+| Ecosystem | Root declaration | Member manifest | Member fields |
+| --- | --- | --- | --- |
+| `cargo` | `Cargo.toml` `[workspace].members` | `Cargo.toml` | `[package].name`, `[package].version` |
+| `node` (npm/pnpm/yarn) | `package.json` `workspaces` (array or object `packages`) | `package.json` | `name`, `version` |
+| `go` | `go.work` `use` paths (single value or `use (...)` block) | `go.mod` | `module` as `name`, `go` directive as `version` |
+| `python` (uv/Poetry) | `pyproject.toml` `[tool.uv.workspace].members` and `[tool.poetry] packages` (`include`/`from` or string entries) | `pyproject.toml` | `[project].name`/`version` or `[tool.poetry].name`/`version` |
 
-Members expand `prefix/*` globs (sorted directories containing `Cargo.toml`)
-and direct member paths. Each member reports relative `path`, `name` and
-`version`. `duplicate_versions` groups packages appearing more than once in
-`Cargo.lock` with their sorted distinct `versions`.
+Member patterns accept exact relative paths and `prefix/*` globs (immediate
+child directories containing the ecosystem manifest); patterns are trimmed and
+a leading `./` is ignored. Unreadable or unparsable member manifests are
+skipped. Members are sorted by relative `path`, then `ecosystem`, then `name`;
+`ecosystems` lists the detected workspace ecosystems in discovery order
+(Cargo, Node, Go, Python).
+
+Dependency versions feed duplicate detection from:
+
+- Cargo member `dependencies`, `dev-dependencies` and `build-dependencies`
+  (string or table `version`), plus duplicate packages in a root `Cargo.lock`;
+- Node member `dependencies`, `devDependencies`, `peerDependencies` and
+  `optionalDependencies`;
+- Go member `require` entries (single or block form, `v` versions);
+- Python `[project].dependencies` and `[tool.poetry].dependencies` (excluding
+  `python`).
+
+`duplicate_versions` merges those sources per `(ecosystem, dependency name)` and
+lists entries sorted by `ecosystem` then `name` with more than one distinct
+version, each with sorted `versions`.
 
 JSON output when a workspace exists:
 
 ```json
 {
   "is_workspace": true,
+  "ecosystems": ["cargo", "node"],
   "members": [
-    { "path": "crates/api", "name": "api", "version": "0.1.0" }
+    { "path": "crates/api", "name": "api", "version": "0.1.0", "ecosystem": "cargo" },
+    { "path": "packages/ui", "name": "@app/ui", "version": "1.2.0", "ecosystem": "node" }
   ],
   "duplicate_versions": [
-    { "name": "syn", "versions": ["1.0.109", "2.0.90"] }
+    { "ecosystem": "cargo", "name": "syn", "versions": ["1.0.109", "2.0.90"] },
+    { "ecosystem": "node", "name": "left-pad", "versions": ["1.0.0", "2.0.0"] }
   ]
 }
 ```
 
-Text output lists members and either `no duplicate dependency versions` or the
-duplicates. Exits `0` for non-workspace projects, `2` for usage errors or a
-malformed `Cargo.toml`.
+Text output:
+
+```text
+ecosystems: cargo, node
+workspace members: 2
+  crates/api (api 0.1.0, cargo)
+  packages/ui (@app/ui 1.2.0, node)
+duplicate dependency versions:
+  cargo syn: 1.0.109, 2.0.90
+  node left-pad: 1.0.0, 2.0.0
+```
+
+Text output lists `ecosystems: ...`, `workspace members: N`, one
+`  path (name version, ecosystem)` line per member, and then
+`no duplicate dependency versions` or `duplicate dependency versions:` with
+`  ecosystem name: versions` lines. Without a workspace, text output is
+`not a workspace` and JSON has `is_workspace: false` with empty `ecosystems`,
+`members` and `duplicate_versions` arrays. Exits `0` for non-workspace projects, `2` for usage errors,
+malformed root `Cargo.toml`, `package.json` or `pyproject.toml`, or an unreadable
+root workspace file.
 
 ## `project deps`
 

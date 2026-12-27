@@ -15,7 +15,7 @@ The version must agree in:
 - `CHANGELOG.md` (the release section)
 
 The catalog version is generated from the manifest by
-`scripts/generate_catalog.py`. The current release line is **0.1.0**.
+`scripts/generate_catalog.py`. The current release line is **0.1.1**.
 
 ## Release checklist
 
@@ -49,7 +49,7 @@ The catalog version is generated from the manifest by
 8. Verify the Git-side release checks in the `git` layer:
 
    ```bash
-   xfetch git release 0.1.0
+   xfetch git release 0.1.1
    ```
 
 9. Confirm that the `dev` route in `xfetch-layers/catalog` points at this
@@ -101,7 +101,7 @@ live in the sibling `dirrs` library
 ([rscluster/dirrs](https://github.com/rscluster/dirrs)), also published
 independently on crates.io. The layer owns CLI parsing and text/JSON/JSONL
 rendering; `reviewers` remains a pure in-memory library with no filesystem
-access. Production and released builds use `dirrs = "0.1.1"` from crates.io;
+access. Production and released builds use `dirrs = "0.1.2"` from crates.io;
 local development may temporarily patch it to a workspace checkout. Update its
 version when a newer release is published.
 

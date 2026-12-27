@@ -74,6 +74,7 @@ fn execute(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> 
         "frameworks" => frameworks::frameworks(rest, cwd),
         "size" => hygiene::size(rest, cwd),
         "container" => ecosystem::container(rest, cwd),
+        "ports" => ecosystem::ports(rest, cwd),
         "workspace" => ecosystem::workspace(rest, cwd),
         "deps" => ecosystem::deps(rest, cwd),
         "ci" => ecosystem::ci(rest, cwd),

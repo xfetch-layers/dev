@@ -36,8 +36,9 @@ python3 scripts/generate_catalog.py --check
 
 ## Qué se cubre
 
-El crate contiene actualmente 94 tests unitarios en sus módulos `tests.rs`
-hermanos.
+El crate contiene actualmente 98 tests unitarios en sus módulos `tests.rs`
+hermanos, con suites grandes como `tree/tests/`, `review/doc/tests/` y
+`review/lines/tests/` divididas por responsabilidad en directorios `tests/`.
 
 - Jerarquía gradual de `--help`, precedencia, alias y contratos del texto de
   ayuda en la capa, cada feature y cada subcomando.
@@ -45,14 +46,16 @@ hermanos.
   inferencia de formato con `--all` y contexto de línea/diagnósticos de
   `--line`; `review links --all` y el informe combinado `review all`.
 - Helpers de proyecto para formatos, frameworks (catálogo, manifiestos,
-  matchers y escaneo), lenguajes, scripts y chequeos de salud/higiene
+  matchers y escaneo), lenguajes, scripts, descubrimiento de workspaces
+  multi-ecosistema, parseo de puertos Compose y chequeos de salud/higiene
   seleccionados, incluido el cableado del comando `.editorconfig`; el chequeo de
   versión en changelog de release usa el modelo parseado de changelog.
 - Orquestación de comandos de `review`: validación de documentos, extracción
   de enlaces y chequeo de anclas entre archivos, chequeos de higiene de
   archivos, comandos de changelog y schema, recorrido de directorios, `--all`,
   diagnósticos de `--line`, comprobaciones de extracción/resolución de
-  `review imports` y renderizado de TOC. Los chequeos puros de formato,
+  `review imports`, renderizado de TOC y agregación por directorio, summary y
+  métrica de `review lines`. Los chequeos puros de formato,
   enlaces, encabezados, imports, instancias JSON Schema, changelog, higiene de
   archivos y claves dotenv viven y se prueban en el crate `reviewers`;
   `project env` cubre el diff de claves sin exponer valores.
@@ -68,8 +71,9 @@ hermanos.
 - Manejo de argumentos de `release semver` y parsing compartido de semver.
 - Paridad de generación del catálogo (`index.json` coincide con
   `xfetch-layer.json`) y sintaxis JSON.
-- La capa no tiene un crate `tests/` separado; los tests unitarios viven en
-  archivos `tests.rs` hermanos declarados con `#[cfg(test)] mod tests;`.
+- La capa no tiene un crate de tests separado; los tests unitarios viven en
+  archivos `tests.rs` hermanos declarados con `#[cfg(test)] mod tests;`, con
+  suites grandes divididas en directorios `tests/` hermanos.
 
 ## CI
 

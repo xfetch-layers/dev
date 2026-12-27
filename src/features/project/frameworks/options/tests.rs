@@ -16,7 +16,7 @@ fn parses_options() {
     assert_eq!(options.path.as_deref(), Some("site"));
     assert!(!options.glyphs);
     assert!(options.primary);
-    assert_eq!(options.limit, 5);
+    assert_eq!(options.limit, Some(5));
     assert_eq!(
         options.kinds,
         Some(vec![Kind::Backend, Kind::Testing])

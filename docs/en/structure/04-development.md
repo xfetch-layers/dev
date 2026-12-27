@@ -2,6 +2,30 @@
 
 [Structure index](../structure.md) · [Español](../../es/structure/04-development.md)
 
+## Before you start
+
+Read [01 Architecture](01-architecture.md) and follow its
+[Target Structure Model](01-architecture.md#target-structure-model). Before
+editing, decide the owning feature and the exact responsibility of the change:
+
+- Keep each `.rs` file at 100 lines or fewer (`wc -l`, including tests). If a
+  file crosses 100 lines or mixes workflows, replace it with a same-named
+  folder (`foo.rs` -> `foo/mod.rs` plus focused child files) and repeat
+  recursively if a child grows again. Do not create speculative empty folders
+  or catch-all `utils` files.
+- Keep `mod.rs` as a facade: submodule declarations and narrow re-exports only;
+  business logic lives in named child modules.
+- Default to private visibility. Use `pub(super)` for parent/sibling helpers and
+  `pub(crate)` only for curated internal seams shared across modules/features.
+  Do not import another feature's private submodules.
+- Delegate reusable pure text logic to `reviewers`, tree scanning/base
+  rendering to `dirrs`, and layer protocol to `xfetch-layer-api`; do not add
+  filesystem IO to `reviewers` or duplicate pure validators in features.
+- Keep collection, model and rendering separate. Limits and traversal caps are
+  explicit opt-in flags; do not add hidden count caps.
+- Put tests beside the changed module (`tests.rs` or `tests/`) and keep layer
+  protocol/help contract tests under `src/features/layer/tests/`.
+
 ## Adding a feature
 
 1. Create `src/features/<name>/mod.rs` with its `Feature` implementation and
@@ -78,7 +102,7 @@ Production and released builds resolve all dependencies from crates.io:
 [dependencies]
 xfetch-layer-api = "0.3.3"
 reviewers = "0.1.3"
-dirrs = "0.1.1"
+dirrs = "0.1.2"
 ```
 
 During local multi-repo development, an optional gitignored

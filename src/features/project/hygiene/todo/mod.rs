@@ -1,86 +1,36 @@
 mod help;
 use help::help;
+mod options;
+mod render;
+mod scan;
+
 use serde_json::json;
 
 use crate::features::FeatureResult;
 use crate::features::util::project_root;
 use crate::features::to_json;
-use crate::features::util;
 
-use super::super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
+use super::super::walk::walk;
 
-const MAX_TEXT_FILE: u64 = 1024 * 1024;
-const MAX_TODO_MATCHES: usize = 500;
+use options::parse;
 
 pub(crate) fn todo(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
-    let Some(json_output) = util::parse_json_args(args, help)? else {
+    let Some(options) = parse(args)? else {
         return Ok(FeatureResult::ok(help()));
     };
     let root = project_root(cwd)?;
-    let files = walk(&root, MAX_WALK_FILES, MAX_WALK_DEPTH);
-    let mut matches = Vec::new();
-    for file in &files {
-        if matches.len() >= MAX_TODO_MATCHES {
-            break;
-        }
-        let Ok(metadata) = std::fs::metadata(file) else {
-            continue;
-        };
-        if metadata.len() > MAX_TEXT_FILE {
-            continue;
-        }
-        let Ok(bytes) = std::fs::read(file) else {
-            continue;
-        };
-        if bytes[..bytes.len().min(4096)].contains(&0) {
-            continue;
-        }
-        let Ok(text) = String::from_utf8(bytes) else {
-            continue;
-        };
-        let relative = relative_path(&root, file);
-        for (index, line) in text.lines().enumerate() {
-            if let Some(kind) = marker(line) {
-                let comment = util::truncate(line.trim(), 200);
-                matches.push(json!({
-                    "file": relative,
-                    "line": index + 1,
-                    "marker": kind,
-                    "text": comment,
-                }));
-                if matches.len() >= MAX_TODO_MATCHES {
-                    break;
-                }
-            }
-        }
-    }
+    let files = walk(&root);
+    let matches = scan::scan(&root, &files, options.limit);
 
     let value = json!({
         "scanned": files.len(),
         "matches": matches.len(),
         "items": matches,
     });
-    let output = if json_output {
+    let output = if options.json {
         to_json(&value)?
-    } else if matches.is_empty() {
-        format!("no TODO/FIXME/HACK/XXX markers ({} files scanned)", files.len())
     } else {
-        let mut text = format!(
-            "{} marker(s) in {} files\n\n",
-            matches.len(),
-            files.len()
-        );
-        for item in &matches {
-            text.push_str(&format!(
-                "{}:{}: [{}] {}\n",
-                item["file"].as_str().unwrap_or(""),
-                item["line"].as_u64().unwrap_or(0),
-                item["marker"].as_str().unwrap_or(""),
-                item["text"].as_str().unwrap_or("")
-            ));
-        }
-        text.truncate(text.trim_end().len());
-        text
+        render::text(&matches, files.len())
     };
     Ok(FeatureResult::ok(output))
 }

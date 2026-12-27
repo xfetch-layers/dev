@@ -1,7 +1,6 @@
 mod help;
 use help::help;
-
-use serde_json::{Value, json};
+mod render;
 
 use reviewers::formats::env::keys;
 
@@ -40,16 +39,8 @@ pub(crate) fn env(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         .copied()
         .find(|name| files.iter().any(|file| file.name == *name))
     else {
-        let value = json!({
-            "template": Value::Null,
-            "files": [],
-            "missing": [],
-            "extra": [],
-            "in_sync": true,
-            "note": "no env files",
-        });
         let output = if json_output {
-            to_json(&value)?
+            to_json(&render::no_env_value())?
         } else {
             "no .env, .env.example or .env.sample".to_string()
         };
@@ -78,47 +69,12 @@ pub(crate) fn env(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, S
         }
     }
     let in_sync = missing.is_empty() && extra.is_empty();
-    let value = json!({
-        "template": template,
-        "files": files
-            .iter()
-            .map(|file| json!({ "path": file.name, "keys": file.keys.len() }))
-            .collect::<Vec<_>>(),
-        "missing": missing
-            .iter()
-            .map(|(file, key)| json!({ "file": file, "key": key }))
-            .collect::<Vec<_>>(),
-        "extra": extra
-            .iter()
-            .map(|(file, key)| json!({ "file": file, "key": key }))
-            .collect::<Vec<_>>(),
-        "in_sync": in_sync,
-    });
     let output = if json_output {
-        to_json(&value)?
+        to_json(&render::value(
+            template, &files, &missing, &extra, in_sync,
+        ))?
     } else {
-        let mut text = format!("template: {template}\n");
-        for file in &files {
-            text.push_str(&format!("{}: {} key(s)\n", file.name, file.keys.len()));
-        }
-        if in_sync {
-            text.push_str("in sync");
-        } else {
-            if !missing.is_empty() {
-                text.push_str("missing:\n");
-                for (file, key) in &missing {
-                    text.push_str(&format!("  {file}: {key}\n"));
-                }
-            }
-            if !extra.is_empty() {
-                text.push_str("extra:\n");
-                for (file, key) in &extra {
-                    text.push_str(&format!("  {file}: {key}\n"));
-                }
-            }
-            text = text.trim_end().to_string();
-        }
-        text
+        render::text(template, &files, &missing, &extra, in_sync)
     };
     Ok(FeatureResult::ok(output))
 }

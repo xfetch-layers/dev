@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.1] - 2026-12-27
 
 ### Added
 
@@ -29,6 +29,26 @@
   `entry` records followed by a `summary` record, streams through `dirrs::visit`
   unless `--size` requires the full `dirrs::scan` tree, and is mutually
   exclusive with `--json` (usage error, exit `2`).
+- Developer commands now traverse and count without hidden file-count, depth or
+  byte-budget caps by default: the shared project walker, `project` inventories,
+  `review` file scanners, `review lines`, `project languages` and `tree` return
+  complete results. Existing `--limit` flags are opt-in caps without clamp;
+  `project todo` and `review doc`, `links`, `imports`, `hygiene` and `shell`
+  accept `--limit N` to bound their work explicitly.
+- `xfetch dev project workspace` now discovers Cargo, Node (npm/pnpm/yarn), Go
+  and Python (uv/Poetry) workspaces, reports `ecosystems` and sorted
+  multi-ecosystem members with `ecosystem`, and merges duplicate dependency
+  versions from member manifests with root `Cargo.lock` duplicates per
+  `(ecosystem, name)`.
+- `xfetch dev project ports [--json]` lists `EXPOSE` ports from root Dockerfiles
+  (`Dockerfile*` / `*.Dockerfile`) and published `ports:` entries from Compose
+  service definitions in scan order.
+- `xfetch dev review lines` adds `--by-dir`/`--folders` directory aggregation,
+  `--summary` totals-only output, and text-only
+  `--metric code|code-comments|blank|all` (aliases `code+comments`,
+  `code_comments` and `lines`); JSON totals and file/directory entries now
+  include `lines` and `code_comments`, and `--by-dir` emits `directories`
+  instead of `files`.
 
 ### Fixed
 
@@ -48,8 +68,14 @@
 
 ### Changed
 
+- All `dev` feature source and test files are split by responsibility so every
+  Rust file is at or below 100 lines, including `tree`, `review`, `project`,
+  `layer`, `check`, `tools`, `summary` and `util`; CLI and output behavior are
+  unchanged.
+- Documentation now sets an explicit 100-line module-size convention, splitting
+  larger source and test files by responsibility.
 - Updated the external `reviewers` dependency to `0.1.3` and `dirrs` to
-  `0.1.1` from crates.io.
+  `0.1.2` from crates.io.
 - Documentation now distinguishes production crates.io dependencies from
   optional local workspace overrides.
 

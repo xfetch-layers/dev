@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "dirrs"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d8ab2fc2f0776d6fe23078b29efca87a0a56bc82a662a2b03b7b4bb2162f6f6"
+checksum = "70a2fd3a8827e3a513a2dca187a8242d84b2597451473ec32ff84ee0e21301df"
 
 [[package]]
 name = "equivalent"
@@ -203,7 +203,7 @@ dependencies = [
 
 [[package]]
 name = "xfetch-layer-dev"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dirrs",
  "reviewers",

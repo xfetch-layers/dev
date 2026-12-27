@@ -41,12 +41,13 @@ xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
 xfetch dev project env [--json]
-xfetch dev project todo [--json]
+xfetch dev project todo [--limit N] [--json]
 xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project frameworks [path] [--primary] [--kind <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
 xfetch dev project size [--limit N] [--json]
 xfetch dev project container [--json]
+xfetch dev project ports [--json]
 xfetch dev project workspace [--json]
 xfetch dev project deps [--json]
 xfetch dev project ci [--json]
@@ -54,18 +55,19 @@ xfetch dev project ci [--json]
 xfetch dev tools [versions|list] [--json]
 xfetch dev tools env [--json]
 xfetch dev tools path [nombre...] [--json]
+xfetch dev tools paths [nombre...] [--json]
 xfetch dev tools toolchain [--json]
 
-xfetch dev review doc <ruta> [--all] [--format auto|<format>] [--json] [--line]
-xfetch dev review links <ruta> [--all] [--json]
-xfetch dev review hygiene <ruta> [--max-line N] [--json]
-xfetch dev review file-hygiene <ruta> [--max-line N] [--json]
-xfetch dev review imports <ruta> [--all] [--json]
-xfetch dev review lines <ruta> [--language <lista>] [--total] [--json] [--limit N]
-xfetch dev review lines --all [--language <lista>] [--total] [--json] [--limit N]
+xfetch dev review doc <ruta> [--all] [--format auto|<format>] [--limit N] [--json] [--line]
+xfetch dev review links <ruta> [--all] [--limit N] [--json]
+xfetch dev review hygiene <ruta> [--max-line N] [--limit N] [--json]
+xfetch dev review file-hygiene <ruta> [--max-line N] [--limit N] [--json]
+xfetch dev review imports <ruta> [--all] [--limit N] [--json]
+xfetch dev review lines <ruta> [--language <lista>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <lista>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
 xfetch dev review manifest [ruta] [--json]
 xfetch dev review all <ruta> [--json] [--line]
-xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--json]
+xfetch dev review shell <ruta>... [--shell bash|sh|zsh] [--shellcheck] [--limit N] [--json]
 xfetch dev review changelog [ruta] [--json]
 xfetch dev review toc <ruta> [--check] [--json]
 xfetch dev review schema check <doc> --schema <archivo> [--json]
@@ -158,7 +160,8 @@ archivo y `in_sync`. Sin archivos env responde con una nota y sale con `0`.
 
 ### `project todo`
 
-Escanea marcadores TODO/FIXME/HACK/XXX.
+Escanea marcadores TODO/FIXME/HACK/XXX. `--limit <N>` limita las coincidencias
+recogidas (por defecto: todas) sobre el recorrido del proyecto sin tope.
 
 ```bash
 xfetch dev project todo --json
@@ -173,7 +176,7 @@ xfetch dev project size
 xfetch dev project size --limit 30 --json
 ```
 
-`--limit <N>` fija el número de entradas (por defecto: 15).
+`--limit <N>` limita ambas listas (por defecto: todas) sin recorte máximo.
 
 ### `project container`
 
@@ -183,12 +186,26 @@ Detecta Dockerfile, Compose, configuración de devcontainer y `.dockerignore`.
 xfetch dev project container --json
 ```
 
-### `project workspace`
+### `project ports`
 
-Lista los miembros del workspace Cargo y las versiones duplicadas de
-dependencias.
+Lista puertos expuestos por Dockerfiles raíz (`Dockerfile*` / `*.Dockerfile`) y
+publicados por `ports:` de servicios Compose (entradas string cortas y valores
+`target:` de formato largo) en orden de escaneo.
 
 ```bash
+xfetch dev project ports
+xfetch dev project ports --json
+```
+
+### `project workspace`
+
+Descubre miembros de workspace y versiones duplicadas de dependencias en
+workspaces Cargo, Node (npm/pnpm/yarn), Go y Python (uv/Poetry). El JSON agrega
+`ecosystems` y un `ecosystem` por miembro, y fusiona duplicados de `Cargo.lock`
+raíz con versiones de dependencias entre miembros por `(ecosystem, nombre)`.
+
+```bash
+xfetch dev project workspace
 xfetch dev project workspace --json
 ```
 
@@ -213,9 +230,9 @@ xfetch dev project ci --json
 Lista archivos script detectados por extensión o shebang, mostrando el nombre y
 la ruta debajo. Por defecto muestra un glifo Nerd Font por tipo; usá
 `--no-glyphs` para ocultarlo. `--type` filtra por tipo (por ejemplo `sh,ps1`) y
-`--limit` limita la cantidad de entradas. El `[path]` opcional elige la carpeta
-a escanear; por defecto usa la raíz del proyecto (el directorio de trabajo
-`LayerRequest`).
+`--limit` limita la cantidad de scripts listados (por defecto: todos). El
+`[path]` opcional elige la carpeta a escanear; por defecto usa la raíz del
+proyecto (el directorio de trabajo `LayerRequest`).
 
 ```bash
 xfetch dev project scripts
@@ -228,8 +245,10 @@ xfetch dev project scripts --json
 Cuenta archivos, bytes y líneas por lenguaje (detectado por extensión o nombre
 especial de archivo). Los lenguajes se ordenan por tamaño; por defecto muestra un
 glifo Nerd Font por lenguaje, oculto con `--no-glyphs`. `--limit` limita la
-lista, `--primary` muestra solo el lenguaje predominante y el `[path]` opcional
-elige la carpeta a escanear (por defecto la raíz del proyecto).
+lista (por defecto: todos), `--primary` muestra solo el lenguaje predominante y
+el `[path]` opcional elige la carpeta a escanear (por defecto la raíz del
+proyecto). Las líneas se cuentan para cada archivo reconocido no binario sin
+importar su tamaño.
 
 ```bash
 xfetch dev project languages
@@ -247,9 +266,9 @@ Detecta frameworks y herramientas a partir de manifiestos (`package.json`,
 `manage.py`, `tauri.conf.json`, ...). Los frameworks se agrupan por tipo, con un
 glifo Nerd Font por tipo por defecto, oculto con `--no-glyphs`. `--kind` filtra
 por tipo (frontend, backend, mobile, desktop, ml, ui, build, testing),
-`--primary` muestra solo el framework principal, `--limit` limita la lista,
-`--json` imprime los datos y el `[path]` opcional elige la carpeta a escanear
-(por defecto la raíz del proyecto).
+`--primary` muestra solo el framework principal, `--limit` limita la lista (por
+defecto: todos), `--json` imprime los datos y el `[path]` opcional elige la
+carpeta a escanear (por defecto la raíz del proyecto).
 
 ```bash
 xfetch dev project frameworks
@@ -288,13 +307,13 @@ parezcan secretos.
 
 ```bash
 xfetch dev tools path
-xfetch dev tools path cargo node --json
+xfetch dev tools paths cargo node --json
 ```
 
 Localiza las herramientas indicadas (por defecto: todas las de `tools
-versions`) en las entradas de `PATH` e informa instalaciones duplicadas. El
-JSON devuelve entradas en `tools` con `name`, `paths` y `duplicate`, más un
-contador `duplicates`.
+versions`) en las entradas de `PATH` e informa instalaciones duplicadas.
+`paths` es un alias de `path`. El JSON devuelve entradas en `tools` con
+`name`, `paths` y `duplicate`, más un contador `duplicates`.
 
 ### `tools toolchain`
 
@@ -333,10 +352,11 @@ xfetch dev review doc README.md --line
 `openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`, `.editorconfig` y
 `Cargo.lock`. Un directorio exige `--all` o un formato explícito; `--all`
 infiere el formato de cada archivo y prefija cada resultado con la ruta del
-documento. `--line` agrega la línea errónea con la anterior y la siguiente, o un
-arreglo `diagnostics` con `--json`. El crate puro `reviewers` aporta todos los
-validadores sin dependencias externas; ver [review](features/review.md) para la
-matriz completa de chequeos.
+documento. `--limit` limita los documentos validados en modo de directorio (por
+defecto: todos); un archivo único siempre se valida. `--line` agrega la línea
+errónea con la anterior y la siguiente, o un arreglo `diagnostics` con `--json`.
+El crate puro `reviewers` aporta todos los validadores sin dependencias
+externas; ver [review](features/review.md) para la matriz completa de chequeos.
 
 ### `review links`
 
@@ -351,7 +371,7 @@ destino cuyo formato define anclas) en Markdown, HTML, CSS, SVG, XML,
 reStructuredText, AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers,
 documentos estructurados JSON/YAML e iCalendar. Las URLs externas se ignoran.
 `--all` muestra todos los enlaces con su estado y prefija cada línea con la ruta
-del documento.
+del documento; `--limit` limita los archivos comprobados (por defecto: todos).
 
 ### `review hygiene`
 
@@ -365,8 +385,9 @@ Revisa higiene de texto plano con `reviewers::hygiene`: BOM UTF-8 inicial,
 finales de línea CRLF, espacios o tabulaciones finales, falta de salto de línea
 final y líneas más largas que `--max-line` (por defecto 120 caracteres).
 `file-hygiene` es un alias. Los archivos binarios o no UTF-8 se omiten en
-recorridos de directorio; un archivo explícito ilegible es error. Sale con `2`
-si hay problemas.
+recorridos de directorio; un archivo explícito ilegible es error. `--limit`
+limita los archivos comprobados en modo de directorio (por defecto: todos). Sale
+con `2` si hay problemas.
 
 ### `review imports`
 
@@ -381,24 +402,36 @@ Comprueba imports relativos en archivos fuente JavaScript y TypeScript usando
 externos; los especificadores relativos y absolutos se resuelven con
 extensiones fuente, fallbacks `index.*` y reemplazos TypeScript para
 extensiones JavaScript. Los imports rotos salen con código `2`. `--all` lista
-cada import con su estado; ver
+cada import con su estado y `--limit` limita los archivos comprobados (por
+defecto: todos); ver
 [review imports](features/review.md#review-imports).
 
 ### `review lines`
 
-Cuenta líneas de código, comentario y vacías por archivo. Pasá un archivo o un
-directorio, o `--all` para recorrer todos los archivos bajo el directorio
-actual; la salida de texto imprime un bloque por archivo con su nombre y
-extensión como encabezado (ruta relativa en recorridos de directorio).
-`--limit` limita los archivos listados (por defecto 200, máximo 500) y `--json`
-emite totales más un arreglo `files`. `--language` restringe el conteo a claves
-de lenguaje separadas por comas (repetible) y `--total` agrega totales de
-`code`/`comments` a la salida de texto. Ver
+Cuenta líneas de código, comentario y vacías por archivo o por directorio. Pasá
+un archivo o un directorio, o `--all` para recorrer todos los archivos bajo el
+directorio actual; la salida de texto imprime un bloque por archivo con su
+nombre y extensión como encabezado (ruta relativa en recorridos de directorio).
+Se cuentan todos los archivos UTF-8 legibles no binarios sin importar su
+tamaño, y los recorridos de directorio no tienen tope de archivos ni de
+profundidad. `--by-dir` (alias `--folders`) agrega conteos por directorio
+inmediato con `files: N` por directorio; `--summary` imprime solo totales
+agregados en texto y omite los arreglos de archivos/directorios en JSON.
+`--limit` limita los bloques de archivo o directorio listados (por defecto:
+todos) mientras los totales cubren todos los archivos contados, y `--json`
+emite totales más un arreglo `files` o `directories`, con `lines` y
+`code_comments` en totales y entradas. `--language` restringe el conteo a
+claves de lenguaje separadas por comas (repetible); `--metric` elige la métrica
+de texto (`code`, `code-comments`, `blank` o `all`); el texto por defecto
+mantiene las líneas `code:` y `comments:`; `--total` agrega totales agregados
+con la métrica seleccionada. Ver
 [review lines](features/review.md#review-lines).
 
 ```bash
 xfetch dev review lines src/main.rs
-xfetch dev review lines src
+xfetch dev review lines src --by-dir
+xfetch dev review lines src --metric code-comments
+xfetch dev review lines --all --summary
 xfetch dev review lines --all --json
 ```
 
@@ -443,7 +476,8 @@ xfetch dev review shell script.zsh --shell zsh --json
 
 `--shell` acepta `bash` (por defecto), `sh` o `zsh`. El intérprete se ejecuta
 con `-n`; no se ejecuta nada. `--shellcheck` ejecuta `shellcheck` en su lugar,
-si está disponible en `PATH`.
+si está disponible en `PATH`. `--limit` limita los scripts comprobados (por
+defecto: todos).
 
 ### `review changelog`
 
@@ -501,9 +535,9 @@ Git y del tag de release viven en la capa `git` (`xfetch git release <version>`)
 
 ```bash
 xfetch dev release semver
-xfetch dev release semver 0.1.0
+xfetch dev release semver 0.1.1
 xfetch dev release semver v1.2.3-rc.1+build
-xfetch dev release semver 0.1.0 --json
+xfetch dev release semver 0.1.1 --json
 ```
 
 Sin argumento valida todas las versiones de los manifiestos. Las versiones
@@ -512,7 +546,7 @@ inválidas salen con código `2`.
 ### `release notes`
 
 ```bash
-xfetch dev release notes 0.1.0
+xfetch dev release notes 0.1.1
 xfetch dev release notes --path CHANGELOG.md --json
 ```
 
@@ -581,19 +615,19 @@ xfetch dev tree --max-depth 2 --follow-symlinks --no-ignore
 ```
 
 Dibuja el árbol de directorios del proyecto actual o de la ruta indicada usando
-el crate externo `dirrs`. Por defecto el recorrido está acotado por `--limit`
-(por defecto 500, máximo 1000) y un límite interno de seguridad de 64;
-`--max-files` limita archivos regulares/seguidos y `--max-depth` fija el límite
-de profundidad de entradas (las de nivel superior tienen profundidad 1).
+el crate externo `dirrs`. El recorrido es ilimitado por defecto (sin tope de
+archivos ni de profundidad). `--limit` limita las entradas listadas, `--max-files`
+limita archivos regulares/seguidos y `--max-depth` fija el límite de profundidad
+de entradas (las de nivel superior tienen profundidad 1); los tres son topes
+explícitos opt-in.
 
 `--all`/`--unlimited` incluye entradas ocultas, desactiva la lista por defecto
-de directorios pesados y los límites por defecto de entradas/profundidad,
-activa conectores Unicode e iconos Nerd Font (glifos de carpeta, enlace, lenguaje
-y archivo genérico), y emite las entradas de texto en streaming mediante
-`dirrs::visit` salvo que se use `--json`, `--jsonl` o `--size`; `--details`
-sigue funcionando en esa ruta de streaming. Un `--limit`, `--max-files` o
-`--max-depth` explícito se sigue respetando; `--json` y `--size` usan el modelo
-de árbol completo, mientras que `--jsonl` emite en streaming salvo que se
+de directorios pesados, activa conectores Unicode e iconos Nerd Font (glifos de
+carpeta, enlace, lenguaje y archivo genérico), y emite las entradas de texto en
+streaming mediante `dirrs::visit` salvo que se use `--json`, `--jsonl` o
+`--size`; `--details` sigue funcionando en esa ruta de streaming. Un `--limit`,
+`--max-files` o `--max-depth` explícito se respeta; `--json` y `--size` usan el
+modelo de árbol completo, mientras que `--jsonl` emite en streaming salvo que se
 indique `--size`.
 
 `--hidden`/`-a` incluye entradas ocultas y `--dirs-only`/`-d` lista solo

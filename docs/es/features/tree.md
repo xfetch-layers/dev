@@ -18,10 +18,10 @@ Argumentos y opciones:
 | Argumento / opción | Valores | Por defecto | Notas |
 | --- | --- | --- | --- |
 | `[ruta]` | directorio | raíz del proyecto (`cwd`) | Relativa al directorio de trabajo del `LayerRequest` |
-| `--all`, `--unlimited` | flag | off | Árbol completo: incluye entradas ocultas, desactiva la lista por defecto de directorios pesados y los límites por defecto de entradas y profundidad, y activa conectores Unicode e iconos; en texto emite entradas en streaming si no se indica `--json`, `--jsonl` ni `--size` |
-| `--limit <N>` | entero | `500` | Máximo de entradas; los valores mayores que `1000` se limitan a `1000`. `--all` lo ignora salvo que se indique explícitamente |
+| `--all`, `--unlimited` | flag | off | Modo de árbol completo: incluye entradas ocultas, recorre directorios ignorados y activa conectores Unicode e iconos; en texto emite entradas en streaming si no se indica `--json`, `--jsonl` ni `--size`. Los límites de entradas y profundidad siguen siendo ilimitados por defecto; los límites explícitos se respetan |
+| `--limit <N>` | entero | ilimitado | Máximo de entradas; acepta `--limit=<N>`. Por defecto es ilimitado, sin recorte máximo |
 | `--max-files <N>` | entero | ninguno | Máximo de archivos regulares/seguidos; los directorios y los enlaces no seguidos no cuentan |
-| `--max-depth <N>` | entero | `64` interno (`--all`: ninguno) | Profundidad máxima de entradas; las entradas de nivel superior tienen profundidad `1`. Un valor explícito se respeta aunque se use `--all` |
+| `--max-depth <N>` | entero | ninguno | Profundidad máxima de entradas; las entradas de nivel superior tienen profundidad `1`. Por defecto es ilimitada; un valor explícito se respeta aunque se use `--all` |
 | `--hidden`, `-a` | flag | off | Incluye entradas ocultas: nombres con punto y banderas de ocultación de la plataforma (`UF_HIDDEN` en macOS, atributo oculto en Windows) |
 | `--dirs-only`, `-d` | flag | off | Lista solo directorios, omitiendo archivos y enlaces no seguidos |
 | `--no-ignore` | flag | off | No omite los directorios pesados por defecto (`.git`, `target`, `node_modules`, ...) |
@@ -49,19 +49,19 @@ Argumentos y opciones:
 | `--jsonl`, `--ndjson` | flag | off | Imprime un objeto JSON compacto por línea (registros de entrada más un registro resumen final); emite en streaming mediante `dirrs::visit` salvo que se indique `--size`; mutuamente excluyente con `--json` |
 | `-h`, `--help` | flag | off | Muestra la ayuda del comando |
 
-`xfetch dev tree` sin ruta escanea la raíz del proyecto actual. El recorrido por
-defecto está acotado por `--limit`, por `--max-files` si se indica y por un
-límite interno de seguridad de `64` niveles (`dirrs::MAX_DEPTH`).
+`xfetch dev tree` sin ruta escanea la raíz del proyecto actual. El recorrido es
+ilimitado por defecto (sin tope de archivos ni de profundidad); `--limit`,
+`--max-files` y `--max-depth` son topes explícitos opt-in.
 
-## Modo ilimitado y streaming
+## Modo de árbol completo y streaming
 
 `--all` (alias `--unlimited`) activa el modo de árbol completo:
 
 - Incluye las entradas ocultas.
 - Desactiva la lista por defecto de directorios pesados.
-- Elimina el límite por defecto de entradas (`500`) y de profundidad (`64`). Un
-  `--limit`, `--max-files` o `--max-depth` explícito se sigue respetando, y
-  `--limit` se sigue limitando a `1000`.
+- Los límites de entradas y profundidad siguen siendo ilimitados por defecto;
+  un `--limit`, `--max-files` o `--max-depth` explícito se respeta (los valores
+  nunca se recortan).
 - Activa los conectores Unicode y los iconos. Un `--no-glyphs`/`--ascii`
   explícito sigue desactivando tanto los conectores Unicode como los iconos.
 - Cuando no se indica `--json`, `--jsonl` ni `--size`, la salida de texto emite
@@ -71,10 +71,11 @@ límite interno de seguridad de `64` niveles (`dirrs::MAX_DEPTH`).
   simbólicos, y recolecta líneas de metadatos más estadísticas y errores
   resumidos para los bloques finales.
 - Con `--json`, o con `--size` en cualquier modo de salida, la capa usa el
-  modelo de árbol completo ilimitado de `dirrs::scan`. `--jsonl` emite en
-  streaming mediante `dirrs::visit` salvo que se indique `--size`, en cuyo caso
-  usa ese árbol (ver Salida JSONL). Por eso `--size` sigue permitiendo el
-  recorrido ilimitado mientras calcula totales recursivos de directorios.
+  modelo de árbol completo de `dirrs::scan` (ilimitado salvo que se indique un
+  límite explícito). `--jsonl` emite en streaming mediante `dirrs::visit` salvo
+  que se indique `--size`, en cuyo caso usa ese árbol (ver Salida JSONL). Por
+  eso `--size` sigue permitiendo el recorrido completo mientras calcula totales
+  recursivos de directorios.
 
 Los iconos se resuelven por entrada:
 
@@ -207,7 +208,7 @@ Cuando se omiten entradas por `--limit`, `--max-files` o `--max-depth`, se
 agrega una línea final (el marcador de texto no indica el motivo del recorte):
 
 ```text
-... truncated at 500 entries
+... truncated at 300 entries
 ```
 
 Con `--metadata`, se agrega un bloque de metadatos después del árbol (la raíz
@@ -323,9 +324,10 @@ metadatos portables de la raíz y de cada entrada:
   longitud cruda de metadatos de la plataforma, mientras que `size` de la entrada
   sigue controlado por `--size`.
 
-`--json` con `--all` usa el modelo de árbol completo ilimitado (salvo que se
-indique un límite explícito) e incluye entradas ocultas y normalmente ignoradas.
-`--json` no se puede combinar con `--jsonl` (error de uso, salida `2`).
+`--json` usa el modelo de árbol completo; el recorrido es ilimitado por defecto
+salvo que se indique un límite explícito, y con `--all` incluye entradas ocultas
+y normalmente ignoradas. `--json` no se puede combinar con `--jsonl` (error de
+uso, salida `2`).
 `--root-label`, `--no-root` y `--size-format` afectan solo a la salida de texto.
 
 ## Salida JSONL
@@ -361,8 +363,9 @@ Las líneas de entrada van seguidas de una línea resumen final. Por ejemplo, co
   indique `--size`.
 - El filtrado, orden, límites, seguimiento/ciclos de enlaces simbólicos,
   directorios omitidos, errores no fatales y códigos de salida se comparten con la
-  ruta normal de tree; `--all` sigue desactivando los límites y las omisiones por
-  defecto.
+  ruta normal de tree; los límites son ilimitados por defecto y los límites
+  explícitos se respetan, mientras `--all` sigue desactivando la lista de
+  directorios pesados.
 - `--root-label`, `--no-root`, `--size-format` y el estilo de conectores
   (`--glyphs`/`--no-glyphs`/`--ascii`) afectan solo a la salida de texto; los
   valores JSON/JSONL son bytes crudos y cadenas estructuradas. `--no-glyphs`/
@@ -385,8 +388,8 @@ validación salen con `2`:
 - raíz ausente, que no es directorio o ilegible.
 
 Los errores hijos no fatales no cambian el código de salida; se informan en
-`errors` de JSON y en el bloque de texto `errors:`. Los valores de `--limit`
-mayores que `1000` se limitan en lugar de rechazarse.
+`errors` de JSON y en el bloque de texto `errors:`. Los valores de `--limit` no
+se recortan; se acepta cualquier entero no negativo válido.
 
 ## Nota de implementación
 

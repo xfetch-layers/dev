@@ -2,14 +2,11 @@ use super::catalog::Kind;
 use super::help::help;
 use crate::features::util;
 
-const DEFAULT_LIMIT: usize = 20;
-const MAX_FRAMEWORKS: usize = 64;
-
 pub(super) struct Options {
     pub(super) json: bool,
     pub(super) glyphs: bool,
     pub(super) primary: bool,
-    pub(super) limit: usize,
+    pub(super) limit: Option<usize>,
     pub(super) kinds: Option<Vec<Kind>>,
     pub(super) path: Option<String>,
 }
@@ -22,7 +19,7 @@ pub(super) fn parse(args: &[String]) -> Result<Option<Options>, String> {
         json: false,
         glyphs: true,
         primary: false,
-        limit: DEFAULT_LIMIT,
+        limit: None,
         kinds: None,
         path: None,
     };
@@ -40,7 +37,7 @@ pub(super) fn parse(args: &[String]) -> Result<Option<Options>, String> {
                 let value = args
                     .get(index)
                     .ok_or_else(|| format!("--limit needs a value\n\n{}", help()))?;
-                options.limit = parse_limit(value)?;
+                options.limit = Some(parse_limit(value)?);
             }
             "--kind" => {
                 index += 1;
@@ -50,7 +47,7 @@ pub(super) fn parse(args: &[String]) -> Result<Option<Options>, String> {
                 options.kinds = Some(parse_kinds(value)?);
             }
             value if value.starts_with("--limit=") => {
-                options.limit = parse_limit(&value["--limit=".len()..])?;
+                options.limit = Some(parse_limit(&value["--limit=".len()..])?);
             }
             value if value.starts_with("--kind=") => {
                 options.kinds = Some(parse_kinds(&value["--kind=".len()..])?);
@@ -71,10 +68,9 @@ pub(super) fn parse(args: &[String]) -> Result<Option<Options>, String> {
 }
 
 fn parse_limit(value: &str) -> Result<usize, String> {
-    let limit: usize = value
+    value
         .parse()
-        .map_err(|_| format!("invalid --limit '{value}'\n\n{}", help()))?;
-    Ok(limit.min(MAX_FRAMEWORKS))
+        .map_err(|_| format!("invalid --limit '{value}'\n\n{}", help()))
 }
 
 fn parse_kinds(value: &str) -> Result<Vec<Kind>, String> {

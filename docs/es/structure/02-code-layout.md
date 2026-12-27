@@ -297,10 +297,41 @@ dev/
     │   │       ├── help.rs
     │   │       └── mod.rs
     │   ├── tree/
+    │   │   ├── json/
+    │   │   │   ├── jsonl.rs
+    │   │   │   ├── jsonl_entries.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── shared.rs
+    │   │   ├── options/
+    │   │   │   ├── display_options.rs
+    │   │   │   ├── filters.rs
+    │   │   │   ├── flags.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── parse.rs
+    │   │   │   ├── traversal.rs
+    │   │   │   └── values.rs
+    │   │   ├── tests/
+    │   │   │   ├── all.rs
+    │   │   │   ├── details.rs
+    │   │   │   ├── filters.rs
+    │   │   │   ├── fixtures.rs
+    │   │   │   ├── jsonl.rs
+    │   │   │   ├── limits.rs
+    │   │   │   ├── metadata.rs
+    │   │   │   ├── streaming.rs
+    │   │   │   ├── symlinks.rs
+    │   │   │   └── text.rs
+    │   │   ├── text/
+    │   │   │   ├── custom.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── stream.rs
+    │   │   ├── display.rs
     │   │   ├── help.rs
     │   │   ├── mod.rs
-    │   │   ├── options.rs
-    │   │   └── tests.rs
+    │   │   ├── scan.rs
+    │   │   ├── summary.rs
+    │   │   ├── tests.rs
+    │   │   └── time.rs
     │   └── util/
     │       ├── args.rs
     │       ├── fs.rs
@@ -332,8 +363,11 @@ desde una sola lista.
 - `registry.rs` resuelve una feature por nombre.
 
 Cada feature es una carpeta con su árbol de módulos y `help.rs`; cuando un
-módulo tiene tests, viven en un `tests.rs` hermano. El `mod.rs` de la feature
-posee la implementación de `Feature`, el dispatch de comandos y la ayuda del
+módulo tiene tests, viven en un `tests.rs` hermano, y las suites grandes
+dividen los casos bajo un directorio `tests/` hermano (por ejemplo
+`tree/tests/`, `review/doc/tests/`, `review/lines/tests/`,
+`review/links/tests/` y `layer/tests/`). El `mod.rs` de la feature posee la
+implementación de `Feature`, el dispatch de comandos y la ayuda del
 nivel feature; cada módulo de comando mantiene su propio parseo de argumentos,
 salida de texto, `help.rs` del comando y `tests.rs` hermano opcional; los
 helpers compartidos siguen la convención de una responsabilidad por módulo
@@ -366,14 +400,16 @@ Ejemplos de la división:
   helpers lectores de versión (`versions`).
 - `review/` da a cada subcomando su carpeta (`doc/`, `links/`, `hygiene/`,
   `imports/`, `lines/`, `manifest/`, `shell/`, `changelog/`, `toc/`,
-  `schema/`, `all/`) con parseo de argumentos, lecturas acotadas, resolución de
-  rutas y renderizado; `files.rs` es el colector acotado de archivos de texto
-  de la feature. `imports/` comprueba imports relativos de
+  `schema/`, `all/`) con parseo de argumentos, lecturas de archivo con topes
+  documentados por archivo, resolución de rutas y renderizado; `files.rs` es el
+  colector de archivos de texto de la feature (tope de 4 MiB por archivo;
+  recorrido de directorio sin tope). `imports/` comprueba imports relativos de
   JavaScript/TypeScript; `lines/` acepta un archivo, un directorio o `--all`,
-  filtra por `--language` y puede emitir totales agregados. `manifest/` valida
-  `Cargo.toml` / `package.json`; `shell/` soporta `--shellcheck`. Los chequeos
-  puros de texto vienen del crate externo `reviewers`: validadores de formato,
-  conteo genérico de líneas de código/comentario y presets de sintaxis,
+  filtra por `--language`, agrega por directorio (`--by-dir`), emite totales
+  resumidos (`--summary`) y elige la métrica de texto (`--metric`). `manifest/`
+  valida `Cargo.toml` / `package.json`; `shell/` soporta `--shellcheck`. Los
+  chequeos puros de texto vienen del crate externo `reviewers`: validadores de
+  formato, conteo genérico de líneas de código/comentario y presets de sintaxis,
   extracción de enlaces y anclas, extracción/resolución de imports, renderizado
   de TOC Markdown, validación de instancias JSON Schema, validación y notas de
   changelog, globs de EditorConfig, semver, higiene de archivos y claves dotenv.
@@ -382,15 +418,18 @@ Ejemplos de la división:
   ejecutables en PATH y marca duplicados. `check/` separa detección
   (`detect.rs`) de render (`render.rs`); `summary/` incluye opcionalmente totales
   de líneas con `--lines`.
-- `tree/` posee el parseo CLI (`options.rs`), la ayuda, el mapeo de opciones de
-  filtro/orden, la presentación de texto en streaming/con iconos/con detalles,
-  el renderizado JSON y JSONL y la búsqueda de iconos de lenguajes del proyecto
-  para `xfetch dev tree`; el escaneo de directorios, las visitas en streaming,
-  los metadatos, las estadísticas, el modelo del árbol y el renderizado de texto
-  base se delegan al crate externo `dirrs` (`scan`, `visit`, `render_text_with`,
-  `format_size`). `reviewers` sigue siendo una librería pura en memoria sin
-  acceso al sistema de archivos y no cambia; los metadatos del sistema de
-  archivos y el escaneo quedan en `dirrs`.
+- `tree/` posee el parseo CLI (`options/`), la ayuda, el mapeo de opciones de
+  filtro/orden (`scan.rs`), la presentación de texto (`text/` para base, custom y
+  streaming), el renderizado JSON y JSONL (`json/`), los detalles/iconos en línea
+  (`display.rs`, `time.rs`) y los bloques de resumen/metadatos/errores
+  (`summary.rs`) para `xfetch dev tree`; el escaneo de directorios, las visitas en
+  streaming, los metadatos, las estadísticas, el modelo del árbol y el
+  renderizado de texto base se delegan al crate externo `dirrs` (`scan`,
+  `visit`, `render_text_with`, `format_size`). Los tests viven bajo `tests/`
+  divididos por responsabilidad y declarados desde el `tests.rs` hermano.
+  `reviewers` sigue siendo una librería pura en memoria sin acceso al sistema de
+  archivos y no cambia; los metadatos del sistema de archivos y el escaneo quedan
+  en `dirrs`.
 
 Features actuales:
 
@@ -409,14 +448,14 @@ Features actuales:
 La feature review agrupa las comprobaciones de documentos:
 
 ```text
-xfetch dev review doc <path> [--all] [--format auto|<format>] [--line]
-xfetch dev review links <path> [--all]
-xfetch dev review hygiene <path> [--max-line N]
-xfetch dev review imports <path> [--all]
-xfetch dev review lines <path> [--language <list>] [--total] [--limit N]
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--limit N] [--line]
+xfetch dev review links <path> [--all] [--limit N]
+xfetch dev review hygiene <path> [--max-line N] [--limit N]
+xfetch dev review imports <path> [--all] [--limit N]
+xfetch dev review lines <path> [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--limit N]
 xfetch dev review manifest [path]
 xfetch dev review all <path> [--line]
-xfetch dev review shell <path>... [--shell bash|sh|zsh]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--limit N]
 xfetch dev review changelog [path]
 xfetch dev review toc <path> [--check]
 xfetch dev review schema check <doc> --schema <file>

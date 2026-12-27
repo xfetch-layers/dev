@@ -1,0 +1,85 @@
+pub(super) const LEAF_HELP_CASES: &[(&[&str], &str)] = &[
+    (
+        &["project", "detect"],
+        "Usage: xfetch dev project [detect|project]",
+    ),
+    (
+        &["project", "project"],
+        "Usage: xfetch dev project [detect|project]",
+    ),
+    (&["project", "doctor"], "Usage: xfetch dev project doctor"),
+    (&["project", "readme"], "Usage: xfetch dev project readme"),
+    (&["project", "license"], "Usage: xfetch dev project license"),
+    (
+        &["project", "editorconfig"],
+        "Usage: xfetch dev project editorconfig",
+    ),
+    (
+        &["project", "structure"],
+        "Usage: xfetch dev project structure",
+    ),
+    (
+        &["project", "gitignore"],
+        "Usage: xfetch dev project gitignore",
+    ),
+    (&["project", "env"], "Usage: xfetch dev project env"),
+    (&["project", "todo"], "Usage: xfetch dev project todo"),
+    (&["project", "scripts"], "Usage: xfetch dev project scripts"),
+    (
+        &["project", "languages"],
+        "Usage: xfetch dev project languages",
+    ),
+    (
+        &["project", "frameworks"],
+        "Usage: xfetch dev project frameworks",
+    ),
+    (&["project", "size"], "Usage: xfetch dev project size"),
+    (
+        &["project", "container"],
+        "Usage: xfetch dev project container",
+    ),
+    (&["project", "ports"], "Usage: xfetch dev project ports"),
+    (
+        &["project", "workspace"],
+        "Usage: xfetch dev project workspace",
+    ),
+    (&["project", "deps"], "Usage: xfetch dev project deps"),
+    (&["project", "ci"], "Usage: xfetch dev project ci"),
+    (
+        &["tools", "versions"],
+        "Usage: xfetch dev tools [versions|list]",
+    ),
+    (
+        &["tools", "list"],
+        "Usage: xfetch dev tools [versions|list]",
+    ),
+    (&["tools", "env"], "Usage: xfetch dev tools env"),
+    (&["tools", "path"], "Usage: xfetch dev tools path"),
+    (&["tools", "toolchain"], "Usage: xfetch dev tools toolchain"),
+    (&["review", "doc"], "Usage: xfetch dev review doc"),
+    (&["review", "links"], "Usage: xfetch dev review links"),
+    (&["review", "imports"], "Usage: xfetch dev review imports"),
+    (&["review", "lines"], "Usage: xfetch dev review lines"),
+    (&["review", "manifest"], "Usage: xfetch dev review manifest"),
+    (&["review", "shell"], "Usage: xfetch dev review shell"),
+    (
+        &["review", "changelog"],
+        "Usage: xfetch dev review changelog",
+    ),
+    (&["review", "toc"], "Usage: xfetch dev review toc"),
+    (
+        &["review", "schema"],
+        "Usage: xfetch dev review schema check",
+    ),
+    (
+        &["review", "schema", "check"],
+        "Usage: xfetch dev review schema check",
+    ),
+    (&["review", "hygiene"], "Usage: xfetch dev review hygiene"),
+    (&["release", "check"], "Usage: xfetch dev release [check]"),
+    (&["release", "semver"], "Usage: xfetch dev release semver"),
+    (&["release", "notes"], "Usage: xfetch dev release notes"),
+    (&["summary"], "Usage: xfetch dev summary"),
+    (&["check"], "Usage: xfetch dev check"),
+    (&["tree"], "Usage: xfetch dev tree"),
+];

@@ -10,7 +10,7 @@
 {
   "manifest_version": 1,
   "name": "dev",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Developer workflow toolkit for xfetch",
   "kind": "layer",
   "runtime": "native",
@@ -40,12 +40,12 @@ xfetch-layer-dev
 ```json
 {
   "schema_version": 1,
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.1.1",
   "entries": [
     {
       "name": "dev",
       "description": "Developer workflow toolkit for xfetch",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "kind": "layer",
       "runtime": "native",
       "path": ".",
@@ -90,7 +90,7 @@ crate.
 El escaneo, las visitas en streaming y el renderizado base de árboles de
 directorios viven en el crate hermano
 [`dirrs`](https://github.com/rscluster/dirrs), publicado en crates.io con su
-propio ciclo de release. Producción y las releases usan `dirrs = "0.1.1"` desde
+propio ciclo de release. Producción y las releases usan `dirrs = "0.1.2"` desde
 crates.io; el desarrollo local puede parchearlo temporalmente a un checkout
 del workspace. La capa posee el parseo CLI y el renderizado de texto, JSON y
 JSONL, y tampoco vende ni publica `dirrs`. `reviewers` sigue siendo una librería

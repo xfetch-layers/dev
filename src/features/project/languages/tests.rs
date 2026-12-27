@@ -14,7 +14,7 @@ fn parses_options() {
     assert_eq!(options.path.as_deref(), Some("site"));
     assert!(!options.glyphs);
     assert!(options.primary);
-    assert_eq!(options.limit, 5);
+    assert_eq!(options.limit, Some(5));
 
     assert!(parse(&["a".to_string(), "b".to_string()]).is_err());
     assert!(parse(&["--unknown".to_string()]).is_err());

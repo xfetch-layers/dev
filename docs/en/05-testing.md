@@ -35,7 +35,9 @@ python3 scripts/generate_catalog.py --check
 
 ## What is covered
 
-The crate currently contains 94 unit tests across its sibling `tests.rs` modules.
+The crate currently contains 98 unit tests across its sibling `tests.rs`
+modules, with larger suites such as `tree/tests/`, `review/doc/tests/` and
+`review/lines/tests/` split by concern under `tests/` directories.
 
 - Layer-level progressive `--help` hierarchy, precedence, alias and help-text
   contracts across every feature and subcommand.
@@ -43,13 +45,14 @@ The crate currently contains 94 unit tests across its sibling `tests.rs` modules
   inference and `--line` source context/diagnostics; `review links --all` and
   the combined `review all` report.
 - Project helpers for formats, frameworks (catalog, manifests, matchers and
-  scan), languages, scripts and selected health/hygiene checks, including
-  `.editorconfig` command wiring; release changelog version matching uses the
-  parsed changelog model.
+  scan), languages, scripts, multi-ecosystem workspace discovery, Compose port
+  parsing and selected health/hygiene checks, including `.editorconfig` command
+  wiring; release changelog version matching uses the parsed changelog model.
 - `review` command orchestration: document validation, link extraction and
   cross-file anchor checks, file hygiene checks, changelog and schema commands,
   directory traversal, `--all`, `--line` diagnostics, `review imports`
-  extraction/resolution checks and TOC rendering. Pure format, link, heading,
+  extraction/resolution checks, TOC rendering and `review lines` directory
+  aggregation, summary and metric rendering. Pure format, link, heading,
   import, JSON Schema instance, changelog, file hygiene and dotenv key checks
   live and are tested in the `reviewers` crate; `project env` covers key
   diffing without value output.
@@ -64,8 +67,9 @@ The crate currently contains 94 unit tests across its sibling `tests.rs` modules
 - `release semver` argument handling and shared semver parsing.
 - Catalog generation parity (`index.json` matches `xfetch-layer.json`) and JSON
   syntax.
-- The layer does not have a separate `tests/` crate; unit tests live in sibling
-  `tests.rs` files declared by `#[cfg(test)] mod tests;`.
+- The layer does not have a separate tests crate; unit tests live in sibling
+  `tests.rs` files declared by `#[cfg(test)] mod tests;`, with larger suites
+  split under sibling `tests/` directories.
 
 ## CI
 

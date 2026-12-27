@@ -1,9 +1,9 @@
 mod help;
 use help::help;
-use std::fs;
-use std::path::Path;
+mod detect;
+mod manifest;
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::features::FeatureResult;
 use crate::features::util::project_root;
@@ -11,6 +11,9 @@ use crate::features::to_json;
 use crate::features::util;
 
 use super::files::find_license;
+
+use detect::detect_license;
+use manifest::{license_matches, manifest_license};
 
 pub(crate) fn license(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     let Some(json_output) = crate::features::util::parse_json_args(args, help)? else {
@@ -62,62 +65,6 @@ pub(crate) fn license(args: &[String], cwd: Option<&str>) -> Result<FeatureResul
         Ok(FeatureResult::ok(output))
     } else {
         Ok(FeatureResult::invalid(output))
-    }
-}
-
-fn detect_license(text: &str) -> Option<String> {
-    let lower = text.to_ascii_lowercase();
-    if lower.contains("gnu affero general public license") {
-        Some("AGPL".to_string())
-    } else if lower.contains("gnu lesser general public license") {
-        Some("LGPL".to_string())
-    } else if lower.contains("gnu general public license") {
-        Some("GPL".to_string())
-    } else if lower.contains("apache license") {
-        Some("Apache-2.0".to_string())
-    } else if lower.contains("mozilla public license") {
-        Some("MPL-2.0".to_string())
-    } else if lower.contains("mit license") || lower.contains("permission is hereby granted, free of charge") {
-        Some("MIT".to_string())
-    } else if lower.contains("bsd 3-clause") || lower.contains("redistribution and use in source and binary forms") {
-        Some("BSD".to_string())
-    } else if lower.contains("isc license") || lower.contains("permission to use, copy, modify, and/or distribute") {
-        Some("ISC".to_string())
-    } else if lower.contains("this is free and unencumbered software released into the public domain") {
-        Some("Unlicense".to_string())
-    } else {
-        None
-    }
-}
-
-fn manifest_license(root: &Path) -> Option<String> {
-    if let Ok(text) = fs::read_to_string(root.join("Cargo.toml"))
-        && let Some(value) = util::parse_toml(&text)
-        && let Some(license) = value
-            .get("package")
-            .and_then(|package| package.get("license"))
-            .and_then(toml::Value::as_str)
-    {
-        return Some(license.to_string());
-    }
-    if let Ok(text) = fs::read_to_string(root.join("package.json"))
-        && let Ok(value) = serde_json::from_str::<Value>(&text)
-        && let Some(license) = value.get("license").and_then(Value::as_str)
-    {
-        return Some(license.to_string());
-    }
-    None
-}
-
-fn license_matches(detected: &str, manifest: &str) -> bool {
-    let detected = detected.to_ascii_lowercase();
-    let manifest = manifest.to_ascii_lowercase();
-    let token = manifest
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .find(|part| part.len() > 2);
-    match token {
-        Some(token) => detected.contains(token),
-        None => false,
     }
 }
 

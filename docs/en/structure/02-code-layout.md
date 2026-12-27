@@ -297,10 +297,41 @@ dev/
     │   │       ├── help.rs
     │   │       └── mod.rs
     │   ├── tree/
+    │   │   ├── json/
+    │   │   │   ├── jsonl.rs
+    │   │   │   ├── jsonl_entries.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── shared.rs
+    │   │   ├── options/
+    │   │   │   ├── display_options.rs
+    │   │   │   ├── filters.rs
+    │   │   │   ├── flags.rs
+    │   │   │   ├── mod.rs
+    │   │   │   ├── parse.rs
+    │   │   │   ├── traversal.rs
+    │   │   │   └── values.rs
+    │   │   ├── tests/
+    │   │   │   ├── all.rs
+    │   │   │   ├── details.rs
+    │   │   │   ├── filters.rs
+    │   │   │   ├── fixtures.rs
+    │   │   │   ├── jsonl.rs
+    │   │   │   ├── limits.rs
+    │   │   │   ├── metadata.rs
+    │   │   │   ├── streaming.rs
+    │   │   │   ├── symlinks.rs
+    │   │   │   └── text.rs
+    │   │   ├── text/
+    │   │   │   ├── custom.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── stream.rs
+    │   │   ├── display.rs
     │   │   ├── help.rs
     │   │   ├── mod.rs
-    │   │   ├── options.rs
-    │   │   └── tests.rs
+    │   │   ├── scan.rs
+    │   │   ├── summary.rs
+    │   │   ├── tests.rs
+    │   │   └── time.rs
     │   └── util/
     │       ├── args.rs
     │       ├── fs.rs
@@ -331,7 +362,10 @@ declares the feature modules and builds the registry from one list.
 - `registry.rs` resolves a feature by name.
 
 Each feature is a folder with its own module tree and `help.rs`; when a
-module has tests, they live in a sibling `tests.rs`. A feature `mod.rs` owns
+module has tests, they live in a sibling `tests.rs`, and larger suites split
+cases under a sibling `tests/` directory (for example `tree/tests/`,
+`review/doc/tests/`, `review/lines/tests/`, `review/links/tests/` and
+`layer/tests/`). A feature `mod.rs` owns
 the `Feature` implementation, command dispatch and feature-level help; each
 command module keeps its own argument parsing, text output, command `help.rs`
 and optional sibling `tests.rs`; shared helpers follow the
@@ -363,11 +397,13 @@ Examples of the split:
   version reader helpers (`versions`).
 - `review/` gives every subcommand its own folder (`doc/`, `links/`,
   `hygiene/`, `imports/`, `lines/`, `manifest/`, `shell/`, `changelog/`,
-  `toc/`, `schema/`, `all/`) with argument parsing, bounded file reads, path
-  resolution and rendering; `files.rs` is the feature's bounded text-file
-  collector. `imports/` checks relative JavaScript/TypeScript imports; `lines/`
-  accepts a file, a directory or `--all`, filters by `--language`, and can emit
-  aggregate totals. `manifest/` validates `Cargo.toml` / `package.json`;
+  `toc/`, `schema/`, `all/`) with argument parsing, file reads with documented
+  per-file caps, path resolution and rendering; `files.rs` is the feature's
+  text-file collector (4 MiB per-file cap; uncapped directory walk). `imports/`
+  checks relative JavaScript/TypeScript imports; `lines/`
+  accepts a file, a directory or `--all`, filters by `--language`, aggregates by
+  directory (`--by-dir`), emits summary totals (`--summary`) and selects the
+  text metric (`--metric`). `manifest/` validates `Cargo.toml` / `package.json`;
   `shell/` supports `--shellcheck`. Pure text checks come from the external
   `reviewers` crate: format validators, generic code/comment line counting and
   syntax presets, link extraction and anchors, import extraction/resolution,
@@ -379,13 +415,16 @@ Examples of the split:
   executables on PATH and flags duplicates. `check/` splits detection
   (`detect.rs`) from rendering (`render.rs`); `summary/` optionally includes
   aggregate line counts with `--lines`.
-- `tree/` owns CLI parsing (`options.rs`), help, filter/sort option mapping,
-  streaming/icon/details text presentation, JSON and JSONL rendering and the
-  project language icon lookup for `xfetch dev tree`; directory scanning,
-  streaming visits, metadata, stats, the tree model and base text rendering are
-  delegated to the external `dirrs` crate (`scan`, `visit`, `render_text_with`,
-  `format_size`). `reviewers` remains a pure in-memory library with no filesystem
-  access and is unchanged; filesystem metadata and scanning stay in `dirrs`.
+- `tree/` owns CLI parsing (`options/`), help, filter/sort option mapping
+  (`scan.rs`), text presentation (`text/` for base, custom and streaming), JSON
+  and JSONL rendering (`json/`), inline details/icons (`display.rs`, `time.rs`)
+  and summary/metadata/error blocks (`summary.rs`) for `xfetch dev tree`;
+  directory scanning, streaming visits, metadata, stats, the tree model and base
+  text rendering are delegated to the external `dirrs` crate (`scan`, `visit`,
+  `render_text_with`, `format_size`). Tests live under `tests/` split by concern
+  and declared from the sibling `tests.rs`. `reviewers` remains a pure in-memory
+  library with no filesystem access and is unchanged; filesystem metadata and
+  scanning stay in `dirrs`.
 
 Current features:
 
@@ -404,14 +443,14 @@ Current features:
 The review feature groups document checks:
 
 ```text
-xfetch dev review doc <path> [--all] [--format auto|<format>] [--line]
-xfetch dev review links <path> [--all]
-xfetch dev review hygiene <path> [--max-line N]
-xfetch dev review imports <path> [--all]
-xfetch dev review lines <path> [--language <list>] [--total] [--limit N]
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--limit N] [--line]
+xfetch dev review links <path> [--all] [--limit N]
+xfetch dev review hygiene <path> [--max-line N] [--limit N]
+xfetch dev review imports <path> [--all] [--limit N]
+xfetch dev review lines <path> [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--limit N]
 xfetch dev review manifest [path]
 xfetch dev review all <path> [--line]
-xfetch dev review shell <path>... [--shell bash|sh|zsh]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--limit N]
 xfetch dev review changelog [path]
 xfetch dev review toc <path> [--check]
 xfetch dev review schema check <doc> --schema <file>

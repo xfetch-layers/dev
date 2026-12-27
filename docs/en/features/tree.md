@@ -18,10 +18,10 @@ Arguments and options:
 | Argument / option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `[path]` | directory | project root (`cwd`) | Relative to the layer request working directory |
-| `--all`, `--unlimited` | flag | off | Full tree: includes hidden entries, disables the default heavy-directory skip list and the default entry/depth limits, enables Unicode connectors and icons; text output streams entries when none of `--json`, `--jsonl` or `--size` is set |
-| `--limit <N>` | integer | `500` | Maximum entries; values greater than `1000` are clamped to `1000`. Ignored by `--all` unless given explicitly |
+| `--all`, `--unlimited` | flag | off | Full-tree mode: includes hidden entries, traverses ignored directories, enables Unicode connectors and icons; text output streams entries when none of `--json`, `--jsonl` or `--size` is set. Entry and depth limits remain unlimited by default; explicit limits are honored |
+| `--limit <N>` | integer | all | Maximum entries; accepts `--limit=<N>`. Default is unlimited with no maximum clamp |
 | `--max-files <N>` | integer | none | Maximum regular/followed files; directories and unfollowed symlinks are not counted |
-| `--max-depth <N>` | integer | internal `64` (`--all`: none) | Maximum entry depth; top-level entries are depth `1`. An explicit value is honored even with `--all` |
+| `--max-depth <N>` | integer | none | Maximum entry depth; top-level entries are depth `1`. Default is unlimited; an explicit value is honored even with `--all` |
 | `--hidden`, `-a` | flag | off | Include hidden entries: dot-prefixed names and platform hidden flags (`UF_HIDDEN` on macOS, hidden attribute on Windows) |
 | `--dirs-only`, `-d` | flag | off | List directories only, omitting files and unfollowed symlinks |
 | `--no-ignore` | flag | off | Do not skip the default heavy directories (`.git`, `target`, `node_modules`, ...) |
@@ -49,19 +49,18 @@ Arguments and options:
 | `--jsonl`, `--ndjson` | flag | off | Print one compact JSON object per line (entry records plus a final summary record); streams via `dirrs::visit` unless `--size` is set; mutually exclusive with `--json` |
 | `-h`, `--help` | flag | off | Print command help |
 
-Running `xfetch dev tree` without a path scans the current project root. The
-default traversal is bounded by `--limit`, `--max-files` when given, and an
-internal safety depth of `64` levels (`dirrs::MAX_DEPTH`).
+Running `xfetch dev tree` without a path scans the current project root.
+Traversal is unlimited by default (no file-count or depth cap); `--limit`,
+`--max-files` and `--max-depth` are explicit opt-in caps.
 
-## Unlimited mode and streaming
+## Full-tree mode and streaming
 
 `--all` (alias `--unlimited`) switches to the full-tree mode:
 
 - Hidden entries are included.
 - The default heavy-directory skip list is disabled.
-- The default entry limit (`500`) and default depth limit (`64`) are removed.
-  An explicit `--limit`, `--max-files` or `--max-depth` is still honored, and
-  `--limit` is still clamped to `1000`.
+- Entry and depth limits remain unlimited by default; an explicit `--limit`,
+  `--max-files` or `--max-depth` is honored (values are never clamped).
 - Unicode connectors and icons are enabled. An explicit `--no-glyphs`/`--ascii`
   still disables both the Unicode connectors and the icons.
 - When none of `--json`, `--jsonl` or `--size` is set, text output streams
@@ -70,10 +69,10 @@ internal safety depth of `64` levels (`dirrs::MAX_DEPTH`).
   limits, sorting and symlink handling, and collects metadata lines plus summary
   stats and errors for the trailing blocks.
 - With `--json`, or with `--size` in any output mode, the layer uses the full
-  unlimited tree model from `dirrs::scan`. `--jsonl` streams through
-  `dirrs::visit` unless `--size` is set, in which case it uses that tree (see
-  JSONL output). `--size` therefore still allows unlimited traversal while
-  computing recursive directory totals.
+  tree model from `dirrs::scan` (unlimited unless an explicit limit is given).
+  `--jsonl` streams through `dirrs::visit` unless `--size` is set, in which
+  case it uses that tree (see JSONL output). `--size` therefore still allows
+  full traversal while computing recursive directory totals.
 
 Icons are resolved per entry:
 
@@ -201,7 +200,7 @@ When entries are omitted due to `--limit`, `--max-files` or `--max-depth`, a
 final line is appended (the text marker does not name the truncation reason):
 
 ```text
-... truncated at 500 entries
+... truncated at 300 entries
 ```
 
 With `--metadata`, a metadata block is appended after the tree (root shown as
@@ -313,9 +312,10 @@ portable metadata for the root and every entry:
   objects without printing the text metadata block; `metadata.len` is the raw
   platform metadata length, while entry `size` remains controlled by `--size`.
 
-`--json` with `--all` uses the full unlimited tree model (unless an explicit
-limit option is given) and includes hidden and normally-ignored entries.
-`--json` cannot be combined with `--jsonl` (usage error, exit `2`).
+`--json` uses the full tree model; traversal is unlimited by default unless an
+explicit limit option is given, and with `--all` it includes hidden and
+normally-ignored entries. `--json` cannot be combined with `--jsonl` (usage
+error, exit `2`).
 `--root-label`, `--no-root` and `--size-format` affect text output only.
 
 ## JSONL output
@@ -348,7 +348,8 @@ Entry lines are followed by a final summary line. For example, with `--size`,
   streams unless `--size` is set.
 - Filtering, sorting, limits, symlink following/cycle reporting, skip
   directories, non-fatal errors and exit codes are shared with the normal tree
-  path; `--all` still disables default limits and skip directories.
+  path; limits are unlimited by default and explicit limits are honored, while
+  `--all` still disables the heavy-directory skip list.
 - `--root-label`, `--no-root`, `--size-format` and connector style
   (`--glyphs`/`--no-glyphs`/`--ascii`) affect text output only; JSON/JSONL
   values are raw bytes and structured strings. `--no-glyphs`/`--ascii` also
@@ -370,8 +371,8 @@ Exit code is `0` for a successful scan or `--help`. Validation errors exit `2`:
 - a missing, non-directory or unreadable root.
 
 Non-fatal child errors do not change the exit code; they are reported in JSON
-`errors` and in the text `errors:` block. `--limit` values above `1000` are
-clamped rather than rejected.
+`errors` and in the text `errors:` block. `--limit` values are not clamped; any
+valid non-negative integer is accepted.
 
 ## Implementation note
 

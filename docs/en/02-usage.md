@@ -39,12 +39,13 @@ xfetch dev project editorconfig [--json]
 xfetch dev project structure [--json]
 xfetch dev project gitignore [--json]
 xfetch dev project env [--json]
-xfetch dev project todo [--json]
+xfetch dev project todo [--limit N] [--json]
 xfetch dev project scripts [path] [--json] [--type <list>] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project languages [path] [--primary] [--json] [--limit N] [--glyphs|--no-glyphs]
 xfetch dev project frameworks [path] [--primary] [--kind <list>] [--limit N] [--glyphs|--no-glyphs] [--json]
 xfetch dev project size [--limit N] [--json]
 xfetch dev project container [--json]
+xfetch dev project ports [--json]
 xfetch dev project workspace [--json]
 xfetch dev project deps [--json]
 xfetch dev project ci [--json]
@@ -52,18 +53,19 @@ xfetch dev project ci [--json]
 xfetch dev tools [versions|list] [--json]
 xfetch dev tools env [--json]
 xfetch dev tools path [name...] [--json]
+xfetch dev tools paths [name...] [--json]
 xfetch dev tools toolchain [--json]
 
-xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
-xfetch dev review links <path> [--all] [--json]
-xfetch dev review hygiene <path> [--max-line N] [--json]
-xfetch dev review file-hygiene <path> [--max-line N] [--json]
-xfetch dev review imports <path> [--all] [--json]
-xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
-xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--limit N] [--json] [--line]
+xfetch dev review links <path> [--all] [--limit N] [--json]
+xfetch dev review hygiene <path> [--max-line N] [--limit N] [--json]
+xfetch dev review file-hygiene <path> [--max-line N] [--limit N] [--json]
+xfetch dev review imports <path> [--all] [--limit N] [--json]
+xfetch dev review lines <path> [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
 xfetch dev review manifest [path] [--json]
 xfetch dev review all <path> [--json] [--line]
-xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--json]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--limit N] [--json]
 xfetch dev review changelog [path] [--json]
 xfetch dev review toc <path> [--check] [--json]
 xfetch dev review schema check <doc> --schema <file> [--json]
@@ -156,7 +158,8 @@ extra keys plus `in_sync`. With no env files it returns a note and exits `0`.
 
 ### `project todo`
 
-Scans TODO/FIXME/HACK/XXX markers.
+Scans TODO/FIXME/HACK/XXX markers. `--limit <N>` caps collected markers
+(default: all) across the uncapped project walk.
 
 ```bash
 xfetch dev project todo --json
@@ -171,7 +174,7 @@ xfetch dev project size
 xfetch dev project size --limit 30 --json
 ```
 
-`--limit <N>` sets the number of entries (default: 15).
+`--limit <N>` caps both lists (default: all) with no maximum clamp.
 
 ### `project container`
 
@@ -181,11 +184,26 @@ Detects Dockerfile, Compose, devcontainer and `.dockerignore` configuration.
 xfetch dev project container --json
 ```
 
-### `project workspace`
+### `project ports`
 
-Lists Cargo workspace members and duplicate dependency versions.
+Lists ports exposed by root Dockerfiles (`Dockerfile*` / `*.Dockerfile`) and
+published by Compose service `ports:` (short string entries and long-form
+`target:` values) in scan order.
 
 ```bash
+xfetch dev project ports
+xfetch dev project ports --json
+```
+
+### `project workspace`
+
+Discovers workspace members and duplicate dependency versions across Cargo,
+Node (npm/pnpm/yarn), Go and Python (uv/Poetry) workspaces. JSON adds
+`ecosystems` and a per-member `ecosystem`, and merges root `Cargo.lock`
+duplicates with cross-member dependency versions per `(ecosystem, name)`.
+
+```bash
+xfetch dev project workspace
 xfetch dev project workspace --json
 ```
 
@@ -210,9 +228,9 @@ xfetch dev project ci --json
 Lists script files detected by extension or shebang, showing the name and the
 path below it. A Nerd Font glyph is shown per type by default; use
 `--no-glyphs` to hide it. `--type` filters by type (for example `sh,ps1`) and
-`--limit` caps the number of entries. The optional `[path]` selects the
-directory to scan; it defaults to the project root (the layer request
-working directory).
+`--limit` caps the number of listed scripts (default: all). The optional
+`[path]` selects the directory to scan; it defaults to the project root (the
+layer request working directory).
 
 ```bash
 xfetch dev project scripts
@@ -224,9 +242,10 @@ xfetch dev project scripts --json
 
 Counts files, bytes and lines per language (detected by extension or special
 filename). Languages are sorted by size; a Nerd Font glyph is shown per language
-by default, hidden with `--no-glyphs`. `--limit` caps the list, `--primary`
-shows only the predominant language and the optional `[path]` selects the
-directory to scan (defaults to the project root).
+by default, hidden with `--no-glyphs`. `--limit` caps the list (default: all),
+`--primary` shows only the predominant language and the optional `[path]`
+selects the directory to scan (defaults to the project root). Lines are counted
+for every recognized non-binary file regardless of size.
 
 ```bash
 xfetch dev project languages
@@ -244,9 +263,9 @@ Detects frameworks and tooling from manifests (`package.json`, `Cargo.toml`,
 `manage.py`, `tauri.conf.json`, ...). Frameworks are grouped by kind, with a
 Nerd Font glyph per kind by default, hidden with `--no-glyphs`. `--kind` filters
 by kind (frontend, backend, mobile, desktop, ml, ui, build, testing),
-`--primary` shows only the top framework, `--limit` caps the list, `--json`
-prints the data and the optional `[path]` selects the directory to scan
-(defaults to the project root).
+`--primary` shows only the top framework, `--limit` caps the list (default:
+all), `--json` prints the data and the optional `[path]` selects the directory
+to scan (defaults to the project root).
 
 ```bash
 xfetch dev project frameworks
@@ -285,12 +304,13 @@ secret-looking variables.
 
 ```bash
 xfetch dev tools path
-xfetch dev tools path cargo node --json
+xfetch dev tools paths cargo node --json
 ```
 
 Locates the given tools (default: every tool checked by `tools versions`) in
-`PATH` entries and reports duplicate installations. JSON returns `tools` entries
-with `name`, `paths` and `duplicate`, plus a `duplicates` count.
+`PATH` entries and reports duplicate installations. `paths` is an alias of
+`path`. JSON returns `tools` entries with `name`, `paths` and `duplicate`, plus
+a `duplicates` count.
 
 ### `tools toolchain`
 
@@ -328,10 +348,11 @@ xfetch dev review doc README.md --line
 `openapi.yaml`, `asyncapi.yaml`, `*.schema.json`, `.env`, `.editorconfig` and
 `Cargo.lock`. A directory requires `--all` or an explicit format; `--all`
 infers each file's format and prefixes every result with the document path.
-`--line` adds the offending source line with the previous and next lines, or a
-`diagnostics` array with `--json`. The pure `reviewers` crate provides all
-validators without external dependencies; see [review](features/review.md) for
-the complete check matrix.
+`--limit` caps documents validated in directory mode (default: all); a single
+file is always validated. `--line` adds the offending source line with the
+previous and next lines, or a `diagnostics` array with `--json`. The pure
+`reviewers` crate provides all validators without external dependencies; see
+[review](features/review.md) for the complete check matrix.
 
 ### `review links`
 
@@ -345,7 +366,8 @@ Resolves relative links and `#anchors` (same-file and in target files whose
 format defines anchors) in Markdown, HTML, CSS, SVG, XML, reStructuredText,
 AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, JSON/YAML structured
 documents and iCalendar. External URLs are ignored. `--all` prints every link
-with its status and prefixes each line with the document path.
+with its status and prefixes each line with the document path; `--limit` caps
+the files checked (default: all).
 
 ### `review hygiene`
 
@@ -359,7 +381,8 @@ Checks plain-text hygiene with `reviewers::hygiene`: leading UTF-8 BOM, CRLF
 line endings, trailing spaces or tabs, missing final newline and lines longer
 than `--max-line` (default 120 characters). `file-hygiene` is an alias. Binary
 or non-UTF-8 files are skipped in directory traversal; an unreadable explicit
-file is an error. Exits with `2` when issues are found.
+file is an error. `--limit` caps files checked in directory mode (default:
+all). Exits with `2` when issues are found.
 
 ### `review imports`
 
@@ -373,23 +396,33 @@ Checks relative imports in JavaScript and TypeScript source files using
 `reviewers::imports`. Bare packages, URLs and path aliases are reported as
 external; relative and absolute specifiers are resolved with source extensions,
 `index.*` fallbacks and TypeScript replacements for JavaScript extensions.
-Broken imports exit with code `2`. `--all` lists every import with its status;
-see [review imports](features/review.md#review-imports).
+Broken imports exit with code `2`. `--all` lists every import with its status
+and `--limit` caps the files checked (default: all); see
+[review imports](features/review.md#review-imports).
 
 ### `review lines`
 
-Counts code, comment and blank lines per file. Pass a file or a directory, or
-`--all` to scan every file under the current directory; text output prints one
-block per file headed by its file name and extension (relative path for
-directory scans). `--limit` caps the listed files (default 200, maximum 500) and
-`--json` emits totals plus a `files` array. `--language` restricts counting to
-comma-separated language keys (repeatable) and `--total` appends aggregate
-`code`/`comments` totals to text output. See
-[review lines](features/review.md#review-lines).
+Counts code, comment and blank lines per file or per directory. Pass a file or
+a directory, or `--all` to scan every file under the current directory; text
+output prints one block per file headed by its file name and extension
+(relative path for directory scans). All readable UTF-8 non-binary files are
+counted regardless of size, and directory walks have no file-count or depth
+cap. `--by-dir` (alias `--folders`) aggregates counts by immediate directory
+with `files: N` per directory; `--summary` prints only aggregate totals in text
+and omits the file/directory arrays in JSON. `--limit` caps the listed file or
+directory blocks (default: all) while totals cover every counted file, and
+`--json` emits totals plus a `files` or `directories` array, with `lines` and
+`code_comments` on totals and entries. `--language` restricts counting to
+comma-separated language keys (repeatable); `--metric` selects the text metric
+(`code`, `code-comments`, `blank` or `all`); the default text keeps `code:` and
+`comments:` lines; `--total` appends aggregate totals using the selected metric.
+See [review lines](features/review.md#review-lines).
 
 ```bash
 xfetch dev review lines src/main.rs
-xfetch dev review lines src
+xfetch dev review lines src --by-dir
+xfetch dev review lines src --metric code-comments
+xfetch dev review lines --all --summary
 xfetch dev review lines --all --json
 ```
 
@@ -434,7 +467,7 @@ xfetch dev review shell script.zsh --shell zsh --json
 
 `--shell` accepts `bash` (default), `sh` or `zsh`. The interpreter runs with
 `-n`; nothing is executed. `--shellcheck` runs `shellcheck` instead, when it is
-available on `PATH`.
+available on `PATH`. `--limit` caps the scripts checked (default: all).
 
 ### `review changelog`
 
@@ -490,9 +523,9 @@ present version to be valid SemVer 2.0.0 (optional leading `v`). Git cleanliness
 
 ```bash
 xfetch dev release semver
-xfetch dev release semver 0.1.0
+xfetch dev release semver 0.1.1
 xfetch dev release semver v1.2.3-rc.1+build
-xfetch dev release semver 0.1.0 --json
+xfetch dev release semver 0.1.1 --json
 ```
 
 Without an argument it validates every version found in the manifests. Invalid
@@ -501,7 +534,7 @@ versions exit with code `2`.
 ### `release notes`
 
 ```bash
-xfetch dev release notes 0.1.0
+xfetch dev release notes 0.1.1
 xfetch dev release notes --path CHANGELOG.md --json
 ```
 
@@ -568,19 +601,18 @@ xfetch dev tree --max-depth 2 --follow-symlinks --no-ignore
 ```
 
 Draws the directory tree for the current project or the given path using the
-external `dirrs` crate. By default traversal is bounded by `--limit` (default
-500, maximum 1000) and an internal safety depth of 64; `--max-files` caps
-regular/followed files and `--max-depth` sets the entry depth limit (top-level
-entries are depth 1).
+external `dirrs` crate. Traversal is unlimited by default (no file-count or
+depth cap). `--limit` caps listed entries, `--max-files` caps regular/followed
+files and `--max-depth` sets the entry depth limit (top-level entries are depth
+1); all three are explicit opt-in caps.
 
 `--all`/`--unlimited` includes hidden entries, disables the default
-heavy-directory skip list and default entry/depth limits, enables Unicode
-connectors and Nerd Font icons (folder, link, language and generic file
-glyphs), and streams text entries through `dirrs::visit` unless `--json`,
-`--jsonl` or `--size` is used; `--details` still works in that streaming path.
-Explicit `--limit`, `--max-files` and `--max-depth` are still honored; `--json`
-and `--size` use the full tree model, while `--jsonl` streams unless `--size` is
-set.
+heavy-directory skip list, enables Unicode connectors and Nerd Font icons
+(folder, link, language and generic file glyphs), and streams text entries
+through `dirrs::visit` unless `--json`, `--jsonl` or `--size` is used;
+`--details` still works in that streaming path. Explicit `--limit`, `--max-files`
+and `--max-depth` are honored; `--json` and `--size` use the full tree model,
+while `--jsonl` streams unless `--size` is set.
 
 `--hidden`/`-a` includes hidden entries and `--dirs-only`/`-d` lists directories
 only. `--no-ignore` disables the heavy project directory skips (`.git`,

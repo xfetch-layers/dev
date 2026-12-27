@@ -42,7 +42,7 @@ dev/                                  -> raíz del repositorio: una capa instala
   streaming y el renderizado base de árboles de directorios viven en el crate
   externo `dirrs`; la capa posee el parseo CLI y el renderizado de texto, JSON y
   JSONL. Producción y las releases usan las versiones de crates.io
-  `reviewers = "0.1.3"` y `dirrs = "0.1.1"`; el desarrollo local puede apuntar
+  `reviewers = "0.1.3"` y `dirrs = "0.1.2"`; el desarrollo local puede apuntar
   temporalmente a checkouts del workspace cuyas rutas dependen del layout.
   Ambos crates viven en sus propios repositorios y se publican de forma
   independiente.
@@ -69,7 +69,8 @@ enfocados:
 
 - **Modelo y arquitectura:** una capa instalable con features como módulos de un
   crate, usando el crate externo `reviewers` para formatos de documento;
-  monolito modular feature-first con fachadas, dispatch de comandos y
+  monolito modular layer-first/feature-first con fachadas, divisiones
+  recursivas por responsabilidad, objetivo de 100 líneas por archivo y
   collect → model → render. El estado de Git vive en la capa `git` separada.
 - **Código y empaquetado:** árbol completo del repositorio, ejemplos de división
   por feature, recorrido de `review`, manifiesto de capa, entrada de catálogo y
@@ -80,7 +81,7 @@ enfocados:
 
 ## Índice de detalle de estructura
 
-- [01 Arquitectura](structure/01-architecture.md) — modelo, por qué existe, patrón de diseño y convenciones.
+- [01 Arquitectura](structure/01-architecture.md) — constitución, modelo de estructura objetivo, flujo de capa y convenciones.
 - [02 Layout del código](structure/02-code-layout.md) — árbol completo, núcleo, ejemplos de división y `review`.
 - [03 Capa y release](structure/03-layer-and-release.md) — manifiesto, entrada de catálogo y checklist de release.
 - [04 Desarrollo](structure/04-development.md) — añadir features, contratos, validación, instalación y dependencias.

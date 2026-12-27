@@ -1,5 +1,6 @@
 mod help;
 use help::help;
+mod toolchain;
 use serde_json::{Value, json};
 
 use crate::features::FeatureResult;
@@ -43,24 +44,7 @@ pub(crate) fn doctor(args: &[String], cwd: Option<&str>) -> Result<FeatureResult
     let lockfiles = lockfiles(&root);
     check("lockfile", !lockfiles.is_empty(), &if lockfiles.is_empty() { "none".to_string() } else { lockfiles.join(", ") });
 
-    let mut toolchain = Vec::new();
-    for pin in util::pinned_toolchain(&root) {
-        let installed = util::tool_version(&pin.tool);
-        let matches = installed
-            .as_deref()
-            .map(|value| util::version_matches(value, &pin.expected))
-            .unwrap_or(false);
-        if !matches {
-            warnings += 1;
-        }
-        toolchain.push(json!({
-            "tool": pin.tool,
-            "expected": pin.expected,
-            "source": pin.source,
-            "installed": installed,
-            "matches": matches,
-        }));
-    }
+    let toolchain = toolchain::collect(&root, &mut warnings);
 
     let value = json!({
         "project": project.name,
@@ -103,4 +87,3 @@ pub(crate) fn doctor(args: &[String], cwd: Option<&str>) -> Result<FeatureResult
     };
     Ok(FeatureResult::ok(output))
 }
-
