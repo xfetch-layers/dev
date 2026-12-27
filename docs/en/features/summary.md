@@ -28,8 +28,9 @@ directory.
 - Reports versions of `rustc`, `cargo`, `node`, `python3`, `go` and `docker`
   from the same collector used by `tools versions`.
 - Missing tools are rendered as `not found` in text output and `null` in JSON.
-- With `--lines`, walks the project root with the same bounded walk as
-  `review lines` and adds aggregate line counts to text and JSON output.
+- With `--lines`, walks the project root with the same project walk as
+  `review lines` (no file-count or depth cap) and adds aggregate line counts to
+  text and JSON output.
 - Git state is not included; use the separate `git` layer (`xfetch git ...`).
 - Read-only and offline; it does not write files or install tools.
 

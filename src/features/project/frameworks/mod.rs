@@ -5,7 +5,7 @@ use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, walk};
+use super::walk::walk;
 
 mod catalog;
 mod manifests;
@@ -33,7 +33,7 @@ pub(crate) fn frameworks(args: &[String], cwd: Option<&str>) -> Result<FeatureRe
         }
         None => project_root(cwd)?,
     };
-    let files = walk(&root, MAX_WALK_FILES, MAX_WALK_DEPTH);
+    let files = walk(&root);
     let scanned = files.len();
     let report = scan::scan(&root, &files);
     let manifests = report.manifests;
@@ -49,7 +49,10 @@ pub(crate) fn frameworks(args: &[String], cwd: Option<&str>) -> Result<FeatureRe
             .then_with(|| right_sources.len().cmp(&left_sources.len()))
             .then_with(|| left_definition.name.cmp(right_definition.name))
     });
-    items.truncate(if options.primary { 1 } else { options.limit });
+    let limit = if options.primary { Some(1) } else { options.limit };
+    if let Some(limit) = limit {
+        items.truncate(limit);
+    }
 
     let output = if options.json {
         to_json(&render::value(&items, scanned, manifests))?

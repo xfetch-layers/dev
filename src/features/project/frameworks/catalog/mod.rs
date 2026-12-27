@@ -77,8 +77,7 @@ impl Definition {
 }
 
 pub(super) fn catalog() -> impl Iterator<Item = &'static Definition> {
-    frontend::ENTRIES
-        .iter()
+    frontend::entries()
         .chain(backend::entries())
         .chain(mobile::ENTRIES.iter())
         .chain(desktop::ENTRIES.iter())

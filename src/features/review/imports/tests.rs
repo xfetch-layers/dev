@@ -1,4 +1,6 @@
-use super::*;
+use std::path::{Path, PathBuf};
+
+use super::run;
 
 fn temp_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(

@@ -1,13 +1,15 @@
 use std::io::Read;
 
 use xfetch_layer_api::{
-    LayerDescription, LayerOperation, LayerRequest, LayerResponse, parse_layer_request,
-    write_layer_description, write_layer_response,
+    LayerOperation, LayerRequest, LayerResponse, parse_layer_request, write_layer_response,
 };
 
-use super::help::{DESCRIPTION, help};
+use super::help::help;
 use super::registry;
 use super::util::is_help;
+
+mod describe;
+mod post_render;
 
 pub(crate) fn run() {
     if let Err(err) = run_layer() {
@@ -25,9 +27,9 @@ fn run_layer() -> Result<(), String> {
     let request = read_request()?;
     match request.operation {
         LayerOperation::Command => command(&request),
-        LayerOperation::Describe => describe(),
+        LayerOperation::Describe => describe::describe(),
         LayerOperation::PreFetch => write_layer_response(&LayerResponse::default()),
-        LayerOperation::PostRender => post_render(&request),
+        LayerOperation::PostRender => post_render::post_render(&request),
     }
 }
 
@@ -68,38 +70,6 @@ fn command(request: &LayerRequest) -> Result<(), String> {
         exit_code: result.exit_code,
         ..LayerResponse::default()
     })
-}
-
-fn describe() -> Result<(), String> {
-    write_layer_description(&build_description())
-}
-
-fn build_description() -> LayerDescription {
-    let features = registry::features();
-    let names = features
-        .iter()
-        .map(|feature| feature.name())
-        .collect::<Vec<_>>()
-        .join("|");
-    let mut description = LayerDescription::new("dev", env!("CARGO_PKG_VERSION"), DESCRIPTION);
-    description.usage = format!("xfetch dev <{names}>");
-    description.commands = features.iter().map(|feature| feature.describe()).collect();
-    description.hooks = vec!["post_render".to_string()];
-    description
-}
-
-fn post_render(request: &LayerRequest) -> Result<(), String> {
-    write_layer_response(&apply_post_render(request))
-}
-
-fn apply_post_render(request: &LayerRequest) -> LayerResponse {
-    let Some(mut lines) = request.lines.clone() else {
-        return LayerResponse::default();
-    };
-    let counts = super::review::lines::summary(request.cwd.as_deref());
-    lines.push(format!("code: {}", counts.code));
-    lines.push(format!("comments: {}", counts.comments));
-    LayerResponse::lines(lines)
 }
 
 #[cfg(test)]

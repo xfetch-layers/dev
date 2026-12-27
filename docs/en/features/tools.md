@@ -13,12 +13,14 @@ xfetch dev tools versions [--json]
 xfetch dev tools list [--json]
 xfetch dev tools env [--json]
 xfetch dev tools path [name...] [--json]
+xfetch dev tools paths [name...] [--json]
 xfetch dev tools toolchain [--json]
 ```
 
 `xfetch dev tools` without a subcommand is the default `versions` command.
-`list` is an alias of `versions`. When the first argument starts with `-`, it is
-forwarded to `versions`, so `xfetch dev tools --json` works.
+`list` is an alias of `versions` and `paths` is an alias of `path`. When the
+first argument starts with `-`, it is forwarded to `versions`, so
+`xfetch dev tools --json` works.
 
 Help forms:
 
@@ -159,9 +161,11 @@ Exits `0` unless usage arguments are invalid.
 
 ```text
 xfetch dev tools path [name...] [--json]
+xfetch dev tools paths [name...] [--json]
 ```
 
-Locates each named executable (default: every tool in the versions table) across
+`paths` is an alias of `path`. Locates each named executable (default: every
+tool in the versions table) across
 `PATH` entries, keeping only executable files. Duplicate installations are
 flagged.
 

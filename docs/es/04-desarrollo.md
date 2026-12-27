@@ -30,7 +30,7 @@ Producción y las releases resuelven todas las dependencias desde crates.io:
 [dependencies]
 xfetch-layer-api = "0.3.3"
 reviewers = "0.1.3"
-dirrs = "0.1.1"
+dirrs = "0.1.2"
 ```
 
 Durante el desarrollo multi-repo, un `.cargo/config.toml` ignorado por git puede
@@ -97,6 +97,9 @@ No edites `src/main.rs`, `src/features/layer.rs` ni
   `docs/en/features/` y `docs/es/features/`.
 - Un subcomando = una carpeta con su nombre; los helpers de grupo quedan al lado
   de las carpetas de comandos y los de toda la feature en la raíz de la feature.
+- Mantené los archivos fuente en 100 líneas o menos, incluidos los tests;
+  dividí los más grandes por responsabilidad en una carpeta o módulos de apoyo
+  enfocados (ver [Arquitectura](structure/01-architecture.md)).
 - Los helpers compartidos solo van a `src/features/util/` cuando más de una
   feature los necesita; se dividen por responsabilidad (`fs`, `semver`,
   `process`, ...).

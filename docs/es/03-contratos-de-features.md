@@ -23,7 +23,8 @@ Cada feature:
 - imprime resultados en stdout y diagnósticos en stderr;
 - resuelve rutas relativas contra el directorio de trabajo del `LayerRequest`;
 - devuelve código de salida `2` para entrada inválida o fallos de validación;
-- hace solo lecturas acotadas y salida de subprocesos acotada;
+- realiza acceso de solo lectura al sistema de archivos, acota la salida de
+  subprocesos y documenta cualquier límite por archivo o de salida;
 - no escribe archivos del proyecto, no instala herramientas, no usa red y no
   imprime secretos (incluidos los valores de archivos `.env`).
 
@@ -33,10 +34,11 @@ Cada feature:
 
 **Comandos:** `detect` (por defecto), `doctor`, `readme`, `license`,
 `editorconfig`, `structure`, `gitignore`, `env`, `todo`, `scripts`, `languages`,
-`frameworks`, `size`, `container`, `workspace`, `deps`, `ci`.
+`frameworks`, `size`, `container`, `ports`, `workspace`, `deps`, `ci`.
 
 **Entradas:** el directorio del proyecto (`cwd` del request), más `--limit` para
-`size` (por defecto 15) y `--json` en todos.
+`scripts`, `languages`, `frameworks`, `todo` y `size` (ilimitado por defecto) y
+`--json` en todos.
 
 **Salidas:** comprobaciones legibles o un objeto JSON por comando. `doctor`
 agrega las comprobaciones individuales.
@@ -44,15 +46,32 @@ agrega las comprobaciones individuales.
 **Garantías:**
 - La detección se basa en archivos marcadores como `Cargo.toml`,
   `package.json`, `pyproject.toml`, `go.mod`, `CMakeLists.txt` y lockfiles.
-- Las lecturas omiten directorios pesados o generados y están acotadas.
+- Las lecturas omiten directorios pesados o generados; los recorridos de
+  proyecto no tienen tope de archivos ni de profundidad, y `scripts`,
+  `languages`, `frameworks`, `todo` y `size` usan `--limit` solo para limitar
+  la salida listada.
+- `ports` lista argumentos `EXPOSE` de Dockerfiles raíz (`Dockerfile*` /
+  `*.Dockerfile`) y entradas `ports:` de archivos Compose raíz (strings cortas
+  y valores `target:` de formato largo), en orden de escaneo; los archivos de
+  contenedor malformados o ilegibles se omiten.
+- `workspace` descubre workspaces Cargo (`Cargo.toml` `[workspace].members`),
+  Node (`package.json` `workspaces`), Go (`go.work` `use`) y Python
+  (uv/Poetry `pyproject.toml`), informa miembros ordenados con `path`
+  relativo, `name`, `version` y `ecosystem`, y fusiona versiones duplicadas de
+  dependencias de manifiestos de miembro con duplicados de `Cargo.lock` raíz
+  por `(ecosystem, nombre)`. Se admiten rutas exactas y patrones `prefijo/*`;
+  los manifiestos de miembro ilegibles se omiten.
 - `env` compara solo nombres de variables entre `.env`, `.env.example` y
   `.env.sample` (máximo 256 KiB por archivo) y nunca incluye valores en la
   salida.
 - No se ejecuta ninguna herramienta del proyecto ni se escribe ningún archivo.
 
 **Modos de fallo:** la ausencia de marcadores produce un informe mínimo, no un
-crash; límites inválidos son errores de uso; `size` y `todo` no recorren árboles
-sin límite.
+crash; límites u opciones inválidos son errores de uso; manifiestos raíz
+`Cargo.toml`, `package.json` o `pyproject.toml` malformados hacen que
+`workspace` salga con `2` (la ausencia de workspace devuelve
+`is_workspace: false` con salida `0`); los recorridos de proyecto son
+ilimitados por defecto y `--limit` limita la salida listada.
 
 ## Hooks de la capa
 
@@ -96,40 +115,65 @@ lugar de abortar el informe.
 **Entradas:** una o más rutas, `--format` y `--line` para `doc`, `--shell` y
 `--shellcheck` para `shell`, `--check` para `toc`, `--schema` para
 `schema check`, `--max-line` para `hygiene`, `--all` para
-`links`/`imports`/`lines`/`doc`, `--language`, `--total` y `--limit` para
-`lines`, y `--json`.
+`links`/`imports`/`lines`/`doc`, `--language`, `--total`, `--by-dir`/`--folders`,
+`--summary` y `--metric` para `lines`, `--limit` para `doc`, `links`,
+`hygiene`, `imports`, `lines` y `shell` (ilimitado por defecto), y `--json`.
 
 **Salidas:** un resultado de texto o un informe JSON con `path`, `format`,
 `valid` y `errors`; `doc --line` agrega contexto de líneas y `diagnostics` en
-JSON.
+JSON; los totales y entradas de archivo/directorio de `lines` en JSON siempre
+incluyen `lines` y `code_comments`, y `--by-dir` reemplaza `files` por
+`directories`.
 
 **Garantías:**
-- Los archivos están limitados a 4 MiB y deben ser UTF-8 válido.
+- Las lecturas de archivo son texto UTF-8; la mayoría de los comandos limita
+  cada archivo a 4 MiB (hay límites documentados menores donde se indica),
+  mientras `lines` cuenta cualquier archivo UTF-8 legible no binario sin
+  importar su tamaño.
+- `doc` valida árboles de directorio sin tope de archivos ni de profundidad y
+  limita los documentos validados con `--limit`; el modo de archivo único ignora
+  `--limit`; cada documento se limita a 4 MiB.
 - Las comprobaciones Markdown son estructurales (fences, espaciado ATX,
   caracteres de control), no un lint completo de CommonMark.
 - `shell` ejecuta el intérprete elegido solo con `-n`, o `shellcheck` si se usa
-  `--shellcheck`.
-- `lines` acepta un archivo, un directorio o `--all`; lee archivos UTF-8 de hasta
-  1 MiB cada uno con un presupuesto compartido de 64 MiB, imprime un bloque por
-  archivo con nombre y extensión como encabezado y delega la clasificación de
-  líneas en `reviewers::count`. Los archivos de texto desconocidos se cuentan sin
-  sintaxis de comentario. `--language` filtra por clave de lenguaje detectada y
-  `--total` agrega totales de código/comentario.
-- `imports` recorre archivos JavaScript/TypeScript hasta 500 archivos, 5,000
-  imports y profundidad 12, comprueba que los especificadores relativos y
-  absolutos tengan destino y reporta paquetes bare, URLs y alias como externos.
-  La extracción y resolución se delegan en `reviewers::imports`.
+  `--shellcheck`; `--limit` limita los scripts comprobados y los archivos sin
+  extensión de shell se inspeccionan por shebang solo hasta 64 KiB.
+- `lines` acepta un archivo, un directorio o `--all`; cuenta todos los archivos
+  UTF-8 legibles no binarios sin importar su tamaño (sin presupuesto de lectura
+  por archivo ni total), imprime un bloque por archivo con nombre y extensión
+  como encabezado, o por directorio inmediato con `--by-dir`/`--folders` (cada
+  directorio incluye `files: N`), y delega la clasificación de líneas en
+  `reviewers::count`. Los archivos de texto desconocidos se cuentan sin
+  sintaxis de comentario. `--language` filtra por clave de lenguaje detectada,
+  `--total` agrega totales a los bloques de archivo o directorio con la métrica
+  de texto elegida, `--metric` selecciona `code`, `code-comments` (alias
+  `code+comments`, `code_comments`), `blank` o `all` (alias `lines`), y
+  `--summary` imprime solo totales agregados en texto y omite los arreglos de
+  archivos/directorios en JSON. `--limit` limita los bloques de archivo o
+  directorio listados mientras los totales cubren todos los archivos contados
+  (summary ignora el límite para los totales). Los recorridos de directorio no
+  tienen tope de archivos ni de profundidad.
+- `imports` recorre archivos JavaScript/TypeScript con un recorrido de directorio
+  sin tope, limita cada archivo a 4 MiB, comprueba que los especificadores
+  relativos y absolutos tengan destino y reporta paquetes bare, URLs y alias
+  como externos. La extracción y resolución se delegan en `reviewers::imports`;
+  `--limit` limita los archivos comprobados y no hay tope de cantidad de
+  imports.
 - `manifest` valida la estructura y versiones semver de `Cargo.toml` /
   `package.json` sin ejecutar gestores de paquetes.
 - `links` extrae enlaces de Markdown, HTML, CSS, SVG, XML, reStructuredText,
   AsciiDoc, Org, TeX, Typst, BibTeX, Protocol Buffers, documentos
   estructurados JSON/YAML e iCalendar, ignora URLs externas y resuelve rutas
   relativas y anclas, incluidas las de archivos destino cuyo formato las
-  define.
-- `hygiene` (alias `file-hygiene`) escanea archivos de texto con los mismos
-  límites que `links`/`imports` y delega en `reviewers::hygiene` (`check_file`
-  y `check_files`) los chequeos de BOM, CRLF, espacios/tabulaciones finales,
-  falta de salto de línea final y líneas mayores que `--max-line` (por defecto
+  define. Los recorridos de directorio no tienen tope de archivos ni de
+  profundidad; `--limit` limita los archivos comprobados y no hay tope de
+  cantidad de enlaces.
+- `hygiene` (alias `file-hygiene`) escanea archivos de texto con el mismo
+  recorrido de directorio sin tope y lectura de 4 MiB por archivo que
+  `links`/`imports` (`--limit` limita los archivos comprobados en modo de
+  directorio) y delega en `reviewers::hygiene` (`check_file` y `check_files`)
+  los chequeos de BOM, CRLF, espacios/tabulaciones finales, falta de salto de
+  línea final y líneas mayores que `--max-line` (por defecto
   `DEFAULT_MAX_LINE_LENGTH`, 120). Sale con `2` si hay problemas.
 - `doc --all`, `links --all`, `imports --all` y `all`/`--all` prefijan cada
   línea de resultado con la ruta del documento; `all` combina validación de
@@ -140,13 +184,15 @@ JSON.
   estructurados, helpers de enlaces y encabezados, extracción y resolución de
   imports, validación de instancias JSON Schema, validación de changelog,
   validación de EditorConfig, higiene de archivos y claves de entorno) vienen
-  del crate `reviewers`; la capa posee el parseo de argumentos, lecturas
-  acotadas, resolución de rutas y renderizado de salida.
+  del crate `reviewers`; la capa posee el parseo de argumentos, lecturas de
+  archivos, resolución de rutas y renderizado de salida.
 - No se modifica nada ni se usa red.
 
 **Modos de fallo:** los documentos inválidos y los enlaces/imports rotos salen
-con `2`; los errores de documento incluyen errores con línea en el informe JSON.
-Un intérprete ausente para `shell` se reporta como error.
+con `2`; los errores de documento incluyen errores con línea en el informe JSON;
+opciones inválidas de `lines` (`--metric` desconocido, valor faltante de
+métrica/límite/lenguaje, `--limit` inválido) salen con `2`. Un intérprete
+ausente para `shell` se reporta como error.
 
 ## `release`
 
@@ -213,8 +259,8 @@ comando fallido incluye su stderr en el informe.
 ruta indicada.
 
 **Entradas:** ruta de directorio opcional (por defecto: `cwd` del
-`LayerRequest`), `--all`/`--unlimited`, `--limit` (por defecto 500, máximo
-1000), `--max-files`, `--max-depth` (por defecto 64 interno), `--hidden`/`-a`,
+`LayerRequest`), `--all`/`--unlimited`, `--limit` (ilimitado por defecto),
+`--max-files`, `--max-depth` (ilimitado por defecto), `--hidden`/`-a`,
 `--dirs-only`/`-d`, `--no-ignore`, `--follow-symlinks`, `--size`, `--metadata`,
 `--stats`, `--details`/`-l`/`--info`, `--ext`/`--extension`, `--exclude-ext`,
 `--include`, `--exclude`, `--min-size`, `--max-size`, `--sort
@@ -238,19 +284,18 @@ cuando los iconos están activos. Las líneas de entrada JSONL llevan los mismos
 campos opcionales más `depth`.
 
 **Garantías:**
-- El recorrido por defecto está acotado por `--limit` (por defecto 500, limitado
-  a 1000), `--max-files` opcional (archivos regulares/seguidos) y un límite
-  interno de seguridad de 64; `--max-depth` cuenta la profundidad de las
-  entradas con las de nivel superior en profundidad 1. Las entradas se ordenan
-  por `name` (por defecto), `size` (descendente) o `modified` (más recientes
+- El recorrido por defecto no tiene tope de archivos ni de profundidad.
+  `--limit` (entradas), `--max-files` (archivos regulares/seguidos) y
+  `--max-depth` (profundidad de entradas con las de nivel superior en
+  profundidad 1) son topes explícitos opt-in. Las entradas se ordenan por
+  `name` (por defecto), `size` (descendente) o `modified` (más recientes
   primero), con opción de agrupar directorios primero.
-- `--all` incluye entradas ocultas, desactiva la lista por defecto de
-  directorios pesados y los límites por defecto de entradas/profundidad, activa
-  conectores Unicode e iconos, y emite la salida de texto en streaming mediante
-  `dirrs::visit` cuando no se indica `--json`, `--jsonl` ni `--size`
-  (`--details` funciona en la ruta de streaming); un
-  `--limit`/`--max-files`/`--max-depth` explícito se sigue respetando. `--json` y
-  `--size` usan el modelo de árbol completo ilimitado.
+- `--all` incluye entradas ocultas, desactiva la lista de directorios pesados,
+  activa conectores Unicode e iconos, y emite la salida de texto en streaming
+  mediante `dirrs::visit` cuando no se indica `--json`, `--jsonl` ni `--size`
+  (`--details` funciona en la ruta de streaming). Los límites son ilimitados
+  por defecto; un `--limit`/`--max-files`/`--max-depth` explícito se respeta.
+  `--json` y `--size` usan el modelo de árbol completo.
 - `--details` (alias `-l`, `--info`) agrega un sufijo en línea
   `  (kind, size, modified-UTC, rw|ro)` después de cualquier destino de enlace
   en texto, recolecta metadatos de entradas y raíz para que JSON/JSONL incluyan
@@ -270,8 +315,9 @@ campos opcionales más `depth`.
   recursivos de directorios aparezcan en el `size` de la entrada; sin `--all`,
   emite en streaming salvo que se indique `--size`. Filtrado, orden, límites,
   manejo/ciclos de enlaces, directorios omitidos, errores y códigos de salida se
-  comparten con la ruta normal de tree, y `--all` sigue desactivando los límites
-  y las omisiones por defecto.
+  comparten con la ruta normal de tree; el recorrido es ilimitado por defecto y
+  los límites explícitos se respetan, mientras `--all` sigue desactivando la
+  lista de directorios pesados.
 - `--root-label`, `--no-root`, `--size-format` y el estilo de conectores afectan
   solo a la salida de texto; los tamaños y longitudes de metadatos JSON/JSONL son
   bytes crudos y los valores son estructurados (`kind`, timestamps).

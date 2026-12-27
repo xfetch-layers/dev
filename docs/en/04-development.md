@@ -29,7 +29,7 @@ Production and released builds resolve all dependencies from crates.io:
 [dependencies]
 xfetch-layer-api = "0.3.3"
 reviewers = "0.1.3"
-dirrs = "0.1.1"
+dirrs = "0.1.2"
 ```
 
 During multi-repo development, a gitignored `.cargo/config.toml` can
@@ -95,6 +95,9 @@ Do not edit `src/main.rs`, `src/features/layer.rs` or
   `docs/en/features/` and `docs/es/features/`.
 - One subcommand = one folder with its name; group helpers stay beside command
   folders and feature-wide helpers stay at the feature root.
+- Keep source files at 100 lines or fewer, including tests; split larger files
+  by responsibility into a folder or focused support modules
+  (see [Architecture](structure/01-architecture.md)).
 - Shared helpers only go in `src/features/util/` when more than one feature
   needs them; split them by concern (`fs`, `semver`, `process`, ...).
 - The layer stays offline and read-only unless a command explicitly states

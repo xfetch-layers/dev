@@ -41,7 +41,7 @@ dev/                                  -> repository root: one installable layer
   streaming visits and base rendering live in the external `dirrs` crate; the
   layer owns CLI parsing and text/JSON/JSONL rendering. Production and released
   builds use the crates.io
-  releases `reviewers = "0.1.3"` and `dirrs = "0.1.1"`; local development may
+  releases `reviewers = "0.1.3"` and `dirrs = "0.1.2"`; local development may
   temporarily point at workspace checkouts whose paths depend on the workspace
   layout. Both crates live in their own repositories and are released
   independently.
@@ -66,8 +66,9 @@ This page is the essential map; remaining material is split into focused docs:
 
 - **Model and architecture:** one installable layer crate with feature modules,
   using the external `reviewers` crate for document formats; feature-first
-  modular monolith with façades, command dispatch and collect → model → render.
-  Git state lives in the separate `git` layer.
+  layer-first modular monolith with façades, recursive responsibility splits,
+  a 100-line file target and collect → model → render. Git state lives in the
+  separate `git` layer.
 - **Code and packaging:** full repository tree, module split examples, `review`
   walkthrough, layer manifest, catalog entry and release checklist.
 - **Development and scope:** adding features/commands, contracts, validation,
@@ -76,7 +77,7 @@ This page is the essential map; remaining material is split into focused docs:
 
 ## Structure detail index
 
-- [01 Architecture](structure/01-architecture.md) — model, why it exists, design pattern and conventions.
+- [01 Architecture](structure/01-architecture.md) — constitution, target structure model, layer flow and conventions.
 - [02 Code layout](structure/02-code-layout.md) — full tree, core files, split examples and `review`.
 - [03 Layer and release](structure/03-layer-and-release.md) — manifest, catalog entry and release checklist.
 - [04 Development](structure/04-development.md) — adding features, contracts, validation, install and dependencies.

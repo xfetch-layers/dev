@@ -9,14 +9,14 @@ use crate::features::util::project_root;
 use crate::features::to_json;
 
 use super::super::format::human_bytes;
-use super::super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, relative_path, walk};
+use super::super::walk::{relative_path, walk};
 
 pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
     if args.iter().any(|arg| crate::features::util::is_help(arg)) {
         return Ok(FeatureResult::ok(help()));
     }
     let mut json_output = false;
-    let mut limit = 15usize;
+    let mut limit = None::<usize>;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -24,15 +24,18 @@ pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, 
             "-h" | "--help" => return Ok(FeatureResult::ok(help())),
             "--limit" => {
                 index += 1;
-                limit = args
-                    .get(index)
-                    .and_then(|value| value.parse().ok())
-                    .ok_or_else(|| format!("--limit needs a number\n\n{}", help()))?;
+                limit = Some(
+                    args.get(index)
+                        .and_then(|value| value.parse().ok())
+                        .ok_or_else(|| format!("--limit needs a number\n\n{}", help()))?,
+                );
             }
             value if value.starts_with("--limit=") => {
-                limit = value["--limit=".len()..]
-                    .parse()
-                    .map_err(|_| format!("invalid --limit\n\n{}", help()))?;
+                limit = Some(
+                    value["--limit=".len()..]
+                        .parse()
+                        .map_err(|_| format!("invalid --limit\n\n{}", help()))?,
+                );
             }
             value => return Err(format!("unknown argument '{value}'\n\n{}", help())),
         }
@@ -40,7 +43,7 @@ pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, 
     }
 
     let root = project_root(cwd)?;
-    let files = walk(&root, MAX_WALK_FILES, MAX_WALK_DEPTH);
+    let files = walk(&root);
     let mut total = 0u64;
     let mut entries: Vec<(String, u64)> = Vec::new();
     let mut dirs: std::collections::BTreeMap<String, u64> = std::collections::BTreeMap::new();
@@ -56,10 +59,12 @@ pub(crate) fn size(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, 
         entries.push((relative, size));
     }
     entries.sort_by_key(|(_, size)| Reverse(*size));
-    entries.truncate(limit);
     let mut dirs: Vec<(String, u64)> = dirs.into_iter().collect();
     dirs.sort_by_key(|(_, size)| Reverse(*size));
-    dirs.truncate(limit);
+    if let Some(limit) = limit {
+        entries.truncate(limit);
+        dirs.truncate(limit);
+    }
 
     let value = json!({
         "files": files.len(),

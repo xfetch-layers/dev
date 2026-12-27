@@ -2,6 +2,32 @@
 
 [Índice de estructura](../estructura.md) · [English version](../../en/structure/04-development.md)
 
+## Antes de empezar
+
+Leé [01 Arquitectura](01-architecture.md) y seguí su
+[Modelo de estructura objetivo](01-architecture.md#modelo-de-estructura-objetivo).
+Antes de editar, decidí la feature dueña y la responsabilidad exacta del cambio:
+
+- Mantené cada archivo `.rs` en 100 líneas o menos (`wc -l`, incluidos los
+  tests). Si un archivo supera las 100 líneas o mezcla flujos, reemplazalo por
+  una carpeta con el mismo nombre (`foo.rs` -> `foo/mod.rs` más archivos hijos
+  enfocados) y repetí recursivamente si un hijo vuelve a crecer. No crees
+  carpetas vacías especulativas ni archivos `utils` atrapatodo.
+- Mantené `mod.rs` como fachada: solo declaraciones de submódulos y
+  reexportaciones acotadas; la lógica de negocio vive en módulos hijos con
+  nombre.
+- Visibilidad privada por defecto. Usá `pub(super)` para helpers del
+  padre/hermanos y `pub(crate)` solo para seams internos curados compartidos
+  entre módulos/features. No importes submódulos privados de otra feature.
+- Delegá la lógica pura reutilizable de texto a `reviewers`, el escaneo/
+  renderizado base de árboles a `dirrs` y el protocolo de capa a
+  `xfetch-layer-api`; no agregues I/O de filesystem a `reviewers` ni dupliques
+  validadores puros en features.
+- Mantené separadas recolección, modelo y renderizado. Los límites y topes de
+  recorrido son flags explícitos opt-in; no agregues topes de conteo ocultos.
+- Poné los tests junto al módulo modificado (`tests.rs` o `tests/`) y mantené
+  los tests de protocolo de capa/ayuda bajo `src/features/layer/tests/`.
+
 ## Añadir una feature
 
 1. Crear `src/features/<name>/mod.rs` con su implementación de `Feature` y su
@@ -79,7 +105,7 @@ Producción y las releases resuelven todas las dependencias desde crates.io:
 [dependencies]
 xfetch-layer-api = "0.3.3"
 reviewers = "0.1.3"
-dirrs = "0.1.1"
+dirrs = "0.1.2"
 ```
 
 Durante el desarrollo local multi-repo, un `.cargo/config.toml` ignorado por

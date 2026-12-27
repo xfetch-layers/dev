@@ -4,9 +4,6 @@ use std::path::PathBuf;
 use super::classify::language_for;
 use super::language::Language;
 
-const MAX_LINE_FILE_BYTES: u64 = 1024 * 1024;
-const MAX_TOTAL_LINE_BYTES: u64 = 64 * 1024 * 1024;
-
 #[derive(Debug, Default)]
 pub(super) struct Stat {
     pub(super) files: u64,
@@ -16,7 +13,6 @@ pub(super) struct Stat {
 
 pub(super) fn collect(files: &[PathBuf]) -> BTreeMap<Language, Stat> {
     let mut stats: BTreeMap<Language, Stat> = BTreeMap::new();
-    let mut line_budget = MAX_TOTAL_LINE_BYTES;
     for file in files {
         let Some(language) = language_for(file) else {
             continue;
@@ -28,11 +24,10 @@ pub(super) fn collect(files: &[PathBuf]) -> BTreeMap<Language, Stat> {
         let entry = stats.entry(language).or_default();
         entry.files += 1;
         entry.bytes += size;
-        if size > 0 && size <= MAX_LINE_FILE_BYTES && size <= line_budget {
+        if size > 0 {
             let Ok(bytes) = std::fs::read(file) else {
                 continue;
             };
-            line_budget = line_budget.saturating_sub(bytes.len() as u64);
             if !bytes[..bytes.len().min(4096)].contains(&0) {
                 entry.lines += count_lines(&bytes);
             }

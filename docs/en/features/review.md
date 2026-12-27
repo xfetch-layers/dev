@@ -10,16 +10,16 @@ offline.
 ## Command morphology
 
 ```text
-xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
-xfetch dev review links <path> [--all] [--json]
-xfetch dev review hygiene <path> [--max-line N] [--json]
-xfetch dev review file-hygiene <path> [--max-line N] [--json]
-xfetch dev review imports <path> [--all] [--json]
-xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
-xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--limit N] [--json] [--line]
+xfetch dev review links <path> [--all] [--limit N] [--json]
+xfetch dev review hygiene <path> [--max-line N] [--limit N] [--json]
+xfetch dev review file-hygiene <path> [--max-line N] [--limit N] [--json]
+xfetch dev review imports <path> [--all] [--limit N] [--json]
+xfetch dev review lines <path> [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
 xfetch dev review manifest [path] [--json]
 xfetch dev review all <path> [--json] [--line]
-xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--json]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--limit N] [--json]
 xfetch dev review changelog [path] [--json]
 xfetch dev review toc <path> [--check] [--json]
 xfetch dev review schema check <doc> --schema <file> [--json]
@@ -38,8 +38,13 @@ Common behavior:
   one schema file. `lines` accepts a file or directory, or `--all` to scan the
   current directory; `manifest` defaults to project manifests.
 - Relative paths resolve against the layer request working directory.
-- Files are limited to 4 MiB unless a command documents a smaller limit and
-  must be valid UTF-8.
+- Most commands cap per-file reads at 4 MiB (smaller documented limits apply
+  where noted, such as 256 KiB for `changelog`) and require valid UTF-8; `review
+  lines` counts any readable UTF-8 non-binary file regardless of size.
+- Directory walks have no file-count or depth cap. `--limit N` (or `--limit=N`)
+  caps the files listed or checked by `doc` (directory modes), `links`,
+  `hygiene`, `imports`, `lines` and `shell` (for `lines`, listed files or
+  directories); the default is unlimited.
 - Text results go to stdout. Argument and file-access errors are returned as
   errors (exit `2`, diagnostics on stderr); validation reports are written to
   stdout and exit `2` when invalid.
@@ -50,7 +55,7 @@ Common behavior:
 ## `review doc`
 
 ```text
-xfetch dev review doc <path> [--all] [--format auto|<format>] [--json] [--line]
+xfetch dev review doc <path> [--all] [--format auto|<format>] [--limit N] [--json] [--line]
 ```
 
 Validates one document, or every document matching the format inside a
@@ -107,15 +112,17 @@ lines, marking the offending line with `>`. With `--json`, `--line` adds a
 
 A file is validated with the inferred or explicit format. A directory requires
 `--all` or an explicit `--format` (not `auto`) and validates every matching
-file, walking up to 500 files to depth 12 and skipping `.git`, `target`,
-`node_modules` and `vendor`. With `--all`, each file is validated with its
-inferred format and every text result starts with the document path
-(`path: ok (format)` or `path: - error`); if `--format` is also given, it
-filters the documents. In JSON, every result includes its `format`. An unknown
-extension with `auto`, an empty directory match, extra positional paths, missing
-paths and unsupported formats exit `2`. Each file is limited to 4 MiB; invalid
-UTF-8 is reported as a validation error rather than an access error. A UTF-8 BOM
-is ignored.
+file, walking without a file-count or depth cap and skipping `.git`, `target`,
+`node_modules` and `vendor`. `--limit N` (or `--limit=N`) caps the documents
+validated in directory modes (`--all` or an explicit `--format`); the default
+is unlimited, and single-file mode is unaffected by `--limit`. With `--all`,
+each file is validated with its inferred format and every text result starts
+with the document path (`path: ok (format)` or `path: - error`); if `--format`
+is also given, it filters the documents. In JSON, every result includes its
+`format`. An unknown extension with `auto`, an empty directory match, extra
+positional paths, missing paths and unsupported formats exit `2`. Each document
+is limited to 4 MiB; invalid UTF-8 is reported as a validation error rather than
+an access error. A UTF-8 BOM is ignored.
 
 Format checks (validators come from the external `reviewers` crate, pure `std` with no external dependencies):
 
@@ -256,13 +263,14 @@ Parse errors from the JSON and TOML validators are prefixed with `JSON:` or
 ## `review links`
 
 ```text
-xfetch dev review links <path> [--all] [--json]
+xfetch dev review links <path> [--all] [--limit N] [--json]
 ```
 
 Checks relative file links and anchors. `<path>` may be a supported file or a
-directory; directories are walked up to 500 supported files, depth 12, skipping
+directory; directories are walked without a file-count or depth cap, skipping
 `.git`, `target`, `node_modules` and `vendor`. No supported files is an error.
-Each file is read up to 4 MiB.
+`--limit N` (or `--limit=N`) caps files checked; the default is unlimited. Each
+file is read up to 4 MiB.
 
 Supported formats and extracted links:
 
@@ -324,7 +332,7 @@ Behavior:
   reStructuredText, AsciiDoc, Org, TeX or Typst), the anchor is checked against
   the target file's anchors; targets in other formats or unreadable targets are
   treated as existing without anchor verification.
-- At most 5,000 links are counted.
+- Links are not capped by count.
 - With `--all`, every extracted link is printed, including valid and external
   links, as `file:line target (status)`. Status is `ok`, `external`,
   `missing file` or `missing anchor`.
@@ -358,16 +366,18 @@ for every link. Exit code is `0` when no links are broken, `2` otherwise.
 ## `review hygiene`
 
 ```text
-xfetch dev review hygiene <path> [--max-line N] [--json]
-xfetch dev review file-hygiene <path> [--max-line N] [--json]
+xfetch dev review hygiene <path> [--max-line N] [--limit N] [--json]
+xfetch dev review file-hygiene <path> [--max-line N] [--limit N] [--json]
 ```
 
 Checks plain-text hygiene using `reviewers::hygiene` (`check_file` for one
 file and `check_files` for directory batches; the library owns issue checks,
 per-file reports and aggregation). `file-hygiene` is an alias. `<path>` may be
-a file or directory with the same traversal and read limits as `review links`
-(500 files, depth 12, 4 MiB per file; binary and non-UTF-8 files are skipped in
-directories, while an explicit invalid file is an error). `--max-line N` (or
+a file or directory with the same uncapped directory walk and 4 MiB per-file
+read cap as `review links` (binary and non-UTF-8 files are skipped in
+directories, while an explicit invalid file is an error). `--limit N` (or
+`--limit=N`) caps files checked in directory mode; the default is unlimited,
+and a single explicit file is always checked. `--max-line N` (or
 `--max-line=N`) sets the maximum line length in characters (default
 `DEFAULT_MAX_LINE_LENGTH`, 120); zero or a non-numeric value is a usage error.
 
@@ -422,15 +432,16 @@ clean and `2` when issues are found.
 ## `review imports`
 
 ```text
-xfetch dev review imports <path> [--all] [--json]
+xfetch dev review imports <path> [--all] [--limit N] [--json]
 ```
 
 Checks relative imports in JavaScript and TypeScript source files using
 `reviewers::imports`. `<path>` may be a supported file or a directory;
-directories are walked up to 500 supported files, depth 12, skipping `.git`,
+directories are walked without a file-count or depth cap, skipping `.git`,
 `target`, `node_modules` and `vendor`. Supported extensions are `.js`, `.jsx`,
 `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` and `.cts`. No supported files is an
-error. Each file is read up to 4 MiB.
+error. `--limit N` (or `--limit=N`) caps files checked; the default is
+unlimited. Each file is read up to 4 MiB.
 
 Extraction recognizes static `import` declarations, `export ... from`
 re-exports, `require()` calls and dynamic `import()`, skipping comments,
@@ -440,7 +451,7 @@ specifiers are resolved on disk. Resolution checks the exact path, source
 extensions, `index.*` fallbacks and TypeScript replacements for
 `.js`/`.jsx`/`.mjs`/`.cjs` specifiers after stripping `?query` and `#fragment`.
 
-At most 5,000 imports are counted. With `--all`, every extracted import is
+Imports are not capped by count. With `--all`, every extracted import is
 printed including valid and external imports as
 `file:line [kind] specifier (status)`, with status `ok`, `external` or
 `missing`.
@@ -475,28 +486,35 @@ broken, `2` otherwise.
 ## `review lines`
 
 ```text
-xfetch dev review lines <path> [--language <list>] [--total] [--json] [--limit N]
-xfetch dev review lines --all [--language <list>] [--total] [--json] [--limit N]
+xfetch dev review lines <path> [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
+xfetch dev review lines --all [--language <list>] [--by-dir|--folders] [--summary] [--metric code|code-comments|blank|all] [--total] [--json] [--limit N]
 ```
 
-Counts code, comment and blank lines per file. `<path>` may be a file or a
-directory; a directory is scanned recursively with the same bounded walk as
-`review doc --all`. `--all` scans every file under the current working
-directory and cannot be combined with a path.
+Counts code, comment and blank lines per file or per immediate directory.
+`<path>` may be a file or a directory; a directory is scanned recursively with
+a walk that has no file-count or depth cap (it skips the shared
+heavy-directory list such as `.git`, `target`, `node_modules`, `.venv`, `venv`,
+`dist`, `build`, `.next`, `.cache`, `vendor`, `.tox`, `.mypy_cache`,
+`.pytest_cache` and `__pycache__`). `--all` scans every file under the current
+working directory and cannot be combined with a path.
 
 | Argument / option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `<path>` | file or directory | required unless `--all` | Relative to the layer request working directory |
 | `--all` | flag | off | Count all files under the current directory |
 | `--language <list>` | comma-separated keys | all | Also accepts `--language=<list>` and repetition; unknown keys are errors |
-| `--total` | flag | off | Append aggregate `code`/`comments` totals to text output |
-| `--limit N` | integer | `200` | Also accepts `--limit=N`; caps listed files and clamps to `500` |
+| `--by-dir`, `--folders` | flag | off | Aggregate counts by immediate directory (parent relative path; `.` for files at the root); each directory includes `files: N` |
+| `--summary` | flag | off | Print only aggregate totals in text; in JSON omit the file/directory arrays; list output and `--limit` do not change totals |
+| `--metric <name>` | `code`, `code-comments`, `blank`, `all` | default (`code` + `comments`) | Text only; also accepts `--metric=<name>`; aliases `code+comments`, `code_comments` and `lines`; invalid names are errors |
+| `--total` | flag | off | Append aggregate totals to the file or directory list in text, using the selected metric |
+| `--limit N` | integer | all | Also accepts `--limit=N`; caps listed file or directory blocks only (unlimited by default, no maximum clamp) |
 | `--json` | flag | off | Print a JSON object |
 
-Files up to 1 MiB are read while a shared 64 MiB budget lasts; binary files
-(NUL byte in the first 4096 bytes) and invalid UTF-8 files are skipped.
-Directories and `--all` reuse the bounded walk (50,000 files, depth 24, skipping
-`.git`, `target`, `node_modules`, ...). Line classification comes from
+All readable UTF-8 non-binary files are counted regardless of size; there is no
+per-file 1 MiB or total 64 MiB read budget. Binary files (NUL byte in the first
+4096 bytes) and invalid UTF-8 files are skipped. Directories and `--all` use the
+same uncapped directory walk (no file-count or depth cap; heavy directories are
+skipped). Line classification comes from
 `reviewers::count`: line and block comments are recognized outside strings,
 blank lines inside a block comment count as comments, and a line with code
 before or after a comment counts as code. Comment tokens are selected from the
@@ -518,7 +536,42 @@ code: 45
 comments: 3
 ```
 
-Files are sorted by path. JSON always includes the per-file array plus totals:
+`--by-dir` (alias `--folders`) groups files by their immediate directory using
+the parent relative path, with `.` for files at the root, and adds a
+`files: N` line per directory block:
+
+```text
+src
+files: 2
+code: 165
+comments: 11
+```
+
+The default text metric keeps the `code:` and `comments:` lines. `--metric`
+selects the displayed text label and value for each item and for the total
+block: `code` prints `code: N`, `code-comments` prints `code+comments: N`
+(aliases `code+comments` and `code_comments`), `blank` prints `blank: N`, and
+`all` prints `lines: N` (alias `lines`). `--total` appends a `total` block to
+the file or directory list using the same metric.
+
+`--summary` prints only the aggregate totals, in this order, and ignores list
+output and `--limit` for totals:
+
+```text
+scanned: 42
+files: 3
+code: 1234
+comments: 456
+blank: 120
+lines: 1810
+code+comments: 1690
+```
+
+Files are sorted by path. JSON always includes top-level totals (`scanned`,
+`count`, `code`, `comments`, `blank`, `lines` and `code_comments`), and every
+file or directory entry also includes `lines` (`code + comments + blank`) and
+`code_comments` (`code + comments`). By default JSON includes the per-file
+array:
 
 ```json
 {
@@ -527,19 +580,44 @@ Files are sorted by path. JSON always includes the per-file array plus totals:
   "code": 1234,
   "comments": 456,
   "blank": 120,
+  "lines": 1810,
+  "code_comments": 1690,
   "files": [
-    { "path": "src/lib.rs", "code": 120, "comments": 8, "blank": 10 },
-    { "path": "src/main.rs", "code": 45, "comments": 3, "blank": 4 }
+    { "path": "src/lib.rs", "code": 120, "comments": 8, "blank": 10, "lines": 138, "code_comments": 128 },
+    { "path": "src/main.rs", "code": 45, "comments": 3, "blank": 4, "lines": 52, "code_comments": 48 }
   ]
 }
 ```
 
+With `--by-dir`, JSON emits `directories` (each with `path`, `files`, `code`,
+`comments`, `blank`, `lines` and `code_comments`) instead of `files`:
+
+```json
+{
+  "scanned": 42,
+  "count": 1,
+  "code": 1234,
+  "comments": 456,
+  "blank": 120,
+  "lines": 1810,
+  "code_comments": 1690,
+  "directories": [
+    { "path": "src", "files": 2, "code": 165, "comments": 11, "blank": 8, "lines": 184, "code_comments": 176 }
+  ]
+}
+```
+
+With `--summary`, JSON keeps only the top-level totals (and `count` is the
+total number of counted files) and omits both `files` and `directories`.
 `scanned` is the number of files returned by the walk before filters; `count`
-is the number of entries listed after `--limit`; totals cover every counted
-file. A single file is reported with its file name only. Errors exit `2`:
-missing path and `--all` together, missing path without `--all`, non-existent
-path, explicit file excluded by `--language`, unreadable/binary/oversized
-explicit file, unknown option, invalid `--language` or invalid `--limit`.
+is the number of listed entries after `--limit` (files by default, directories
+with `--by-dir`, or counted files with `--summary`), and the `code`,
+`comments`, `blank`, `lines` and `code_comments` totals cover every counted
+file even when the listing is truncated. A single file is reported with its
+file name only. Errors exit `2`: missing path and `--all` together, missing
+path without `--all`, non-existent path, explicit file excluded by
+`--language`, unreadable/binary/invalid UTF-8 explicit file, unknown option,
+missing or invalid `--metric`, invalid `--language` or invalid `--limit`.
 
 `review lines` is also the source for the layer `post_render` hook: when the
 layer is installed with `"hooks": ["post_render"]`, every fetch appends the
@@ -578,7 +656,7 @@ The command exits `2` if any document is invalid or any link is broken.
 ## `review shell`
 
 ```text
-xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--json]
+xfetch dev review shell <path>... [--shell bash|sh|zsh] [--shellcheck] [--limit N] [--json]
 ```
 
 Syntax-checks shell scripts with `<shell> -n` or `shellcheck`. One or more paths are required;
@@ -586,15 +664,17 @@ each may be a file or a directory. `--shell` defaults to `bash`, also accepts
 `sh` and `zsh`, and supports `--shell <value>` and `--shell=<value>`. The
 interpreter must exist on `PATH`; unsupported or missing interpreters are
 errors. `--shellcheck` requires `shellcheck` on `PATH` and runs it instead of
-the interpreter syntax check; the JSON report shape is unchanged.
+the interpreter syntax check; the JSON report shape is unchanged. `--limit N`
+(or `--limit=N`) caps the scripts checked; the default is unlimited.
 
 Collected files:
 
 - files with extension `.sh`, `.bash` or `.zsh`;
-- files up to 64 KiB whose first line starts with `#!` and contains `sh`;
-- directories are walked recursively, skipping `.git`, `target`,
-  `node_modules` and `vendor`;
-- at most 200 files are checked across all paths.
+- files without those extensions are inspected for a shebang only when up to
+  64 KiB; the first line must start with `#!` and contain `sh`;
+- directories are walked recursively without a file-count or depth cap,
+  skipping `.git`, `target`, `node_modules` and `vendor`;
+- there is no fixed script-count cap; `--limit` caps scripts checked.
 
 If no shell scripts are found, the command errors. Each file is passed to
 `<shell> -n <file>`; nothing is executed. Captured output is bounded to 96 KiB.

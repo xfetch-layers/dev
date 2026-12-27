@@ -16,7 +16,7 @@ La versión debe coincidir en:
 - `CHANGELOG.md` (la sección del release)
 
 La versión de catálogo se genera desde el manifiesto con
-`scripts/generate_catalog.py`. La línea actual es **0.1.0**.
+`scripts/generate_catalog.py`. La línea actual es **0.1.1**.
 
 ## Checklist de release
 
@@ -51,7 +51,7 @@ La versión de catálogo se genera desde el manifiesto con
 8. Verifica las comprobaciones Git del release en la capa `git`:
 
    ```bash
-   xfetch git release 0.1.0
+   xfetch git release 0.1.1
    ```
 
 9. Confirma que la ruta `dev` en `xfetch-layers/catalog` apunta a este
@@ -108,7 +108,7 @@ capa posee el parseo CLI y el renderizado de texto, JSON y JSONL, y `reviewers`
 sigue siendo una librería pura en memoria sin acceso al sistema de archivos.
 `dirrs` está publicada de forma independiente en
 [rscluster/dirrs](https://github.com/rscluster/dirrs) y en crates.io. Producción
-y las releases usan `dirrs = "0.1.1"` desde crates.io; el desarrollo local puede
+y las releases usan `dirrs = "0.1.2"` desde crates.io; el desarrollo local puede
 parchearlo temporalmente a un checkout del workspace. Actualizá su versión
 cuando se publique una release nueva.
 

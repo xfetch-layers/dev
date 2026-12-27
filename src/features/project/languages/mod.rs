@@ -6,31 +6,24 @@ use crate::features::util::project_root;
 use crate::features::to_json;
 use crate::features::util;
 
-use super::walk::{MAX_WALK_DEPTH, MAX_WALK_FILES, walk};
+use super::walk::walk;
 
 pub(crate) mod classify;
+mod glyphs;
 pub(crate) mod language;
+mod labels;
+mod options;
 mod render;
 mod stats;
 
 use language::Language;
+use options::parse;
 use render::{text, value};
 use stats::{Stat, collect};
-
-const DEFAULT_LIMIT: usize = 20;
-const MAX_LANGUAGES: usize = 64;
 
 pub(crate) fn icon_for_path(path: &Path) -> Option<(char, &'static str)> {
     let language = classify::language_for(path)?;
     Some((language.glyph(), language.key()))
-}
-
-struct Options {
-    json: bool,
-    glyphs: bool,
-    primary: bool,
-    limit: usize,
-    path: Option<String>,
 }
 
 pub(crate) fn languages(args: &[String], cwd: Option<&str>) -> Result<FeatureResult, String> {
@@ -52,7 +45,7 @@ pub(crate) fn languages(args: &[String], cwd: Option<&str>) -> Result<FeatureRes
         }
         None => project_root(cwd)?,
     };
-    let files = walk(&root, MAX_WALK_FILES, MAX_WALK_DEPTH);
+    let files = walk(&root);
     let scanned = files.len();
     let stats = collect(&files);
 
@@ -68,7 +61,10 @@ pub(crate) fn languages(args: &[String], cwd: Option<&str>) -> Result<FeatureRes
             .then_with(|| right.files.cmp(&left.files))
             .then_with(|| left_lang.key().cmp(right_lang.key()))
     });
-    items.truncate(if options.primary { 1 } else { options.limit });
+    let limit = if options.primary { Some(1) } else { options.limit };
+    if let Some(limit) = limit {
+        items.truncate(limit);
+    }
 
     let output = if options.json {
         to_json(&value(&items, scanned, total_files, total_bytes, total_lines))?
@@ -83,58 +79,6 @@ pub(crate) fn languages(args: &[String], cwd: Option<&str>) -> Result<FeatureRes
         )
     };
     Ok(FeatureResult::ok(output))
-}
-
-fn parse(args: &[String]) -> Result<Option<Options>, String> {
-    if args.iter().any(|arg| util::is_help(arg)) {
-        return Ok(None);
-    }
-    let mut options = Options {
-        json: false,
-        glyphs: true,
-        primary: false,
-        limit: DEFAULT_LIMIT,
-        path: None,
-    };
-    let mut index = 0;
-    while index < args.len() {
-        let arg = args[index].as_str();
-        match arg {
-            "--json" => options.json = true,
-            "--glyphs" => options.glyphs = true,
-            "--no-glyphs" => options.glyphs = false,
-            "--primary" => options.primary = true,
-            "-h" | "--help" => return Ok(None),
-            "--limit" => {
-                index += 1;
-                let value = args
-                    .get(index)
-                    .ok_or_else(|| format!("--limit needs a value\n\n{}", help()))?;
-                options.limit = parse_limit(value)?;
-            }
-            value if value.starts_with("--limit=") => {
-                options.limit = parse_limit(&value["--limit=".len()..])?;
-            }
-            value if value.starts_with('-') => {
-                return Err(format!("unknown argument '{value}'\n\n{}", help()));
-            }
-            value => {
-                if options.path.is_some() {
-                    return Err(format!("unexpected argument '{value}'\n\n{}", help()));
-                }
-                options.path = Some(value.to_string());
-            }
-        }
-        index += 1;
-    }
-    Ok(Some(options))
-}
-
-fn parse_limit(value: &str) -> Result<usize, String> {
-    let limit: usize = value
-        .parse()
-        .map_err(|_| format!("invalid --limit '{value}'\n\n{}", help()))?;
-    Ok(limit.min(MAX_LANGUAGES))
 }
 
 #[cfg(test)]

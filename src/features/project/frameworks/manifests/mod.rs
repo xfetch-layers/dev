@@ -3,6 +3,8 @@ mod go;
 mod json;
 mod python;
 mod ruby;
+mod version;
+pub(super) use version::clean_version;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Manifest {
@@ -85,24 +87,5 @@ pub(super) fn dependencies(manifest: Manifest, text: &str) -> Vec<(String, Optio
         | Manifest::MixExs
         | Manifest::Csproj
         | Manifest::PackageSwift => Vec::new(),
-    }
-}
-
-pub(super) fn clean_version(value: &str) -> Option<String> {
-    let mut rest = value.trim();
-    rest = match rest.strip_prefix('[') {
-        Some(stripped) => match stripped.find(']') {
-            Some(close) => stripped[close + 1..].trim(),
-            None => rest,
-        },
-        None => rest,
-    };
-    let rest = rest.trim_start_matches(|value: char| {
-        value.is_whitespace() || matches!(value, '^' | '~' | '=' | '>' | '<' | '!' | '@')
-    });
-    if rest.is_empty() {
-        None
-    } else {
-        Some(rest.to_string())
     }
 }
