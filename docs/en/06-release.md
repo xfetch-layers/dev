@@ -96,11 +96,14 @@ builds use `reviewers = "0.1.3"` from crates.io; local development may
 temporarily patch it to a workspace checkout whose path depends on the
 workspace layout. Update the dependency when a newer crate release is needed.
 
-Directory tree scanning, tree models and text rendering live in the sibling
-`dirrs` library ([rscluster/dirrs](https://github.com/rscluster/dirrs)), also
-published independently on crates.io. Production and released builds use
-`dirrs = "0.1.1"` from crates.io; local development may temporarily patch it to
-a workspace checkout. Update its version when a newer release is published.
+Directory tree scanning, streaming visits, tree models and base text rendering
+live in the sibling `dirrs` library
+([rscluster/dirrs](https://github.com/rscluster/dirrs)), also published
+independently on crates.io. The layer owns CLI parsing and text/JSON/JSONL
+rendering; `reviewers` remains a pure in-memory library with no filesystem
+access. Production and released builds use `dirrs = "0.1.1"` from crates.io;
+local development may temporarily patch it to a workspace checkout. Update its
+version when a newer release is published.
 
 ## Related documents
 

@@ -379,9 +379,13 @@ Examples of the split:
   executables on PATH and flags duplicates. `check/` splits detection
   (`detect.rs`) from rendering (`render.rs`); `summary/` optionally includes
   aggregate line counts with `--lines`.
-- `tree/` owns CLI parsing (`options.rs`), help and JSON/text presentation for
-  `xfetch dev tree`; directory scanning, metadata, stats, the owned tree model
-  and text rendering are delegated to the external `dirrs` crate.
+- `tree/` owns CLI parsing (`options.rs`), help, filter/sort option mapping,
+  streaming/icon/details text presentation, JSON and JSONL rendering and the
+  project language icon lookup for `xfetch dev tree`; directory scanning,
+  streaming visits, metadata, stats, the tree model and base text rendering are
+  delegated to the external `dirrs` crate (`scan`, `visit`, `render_text_with`,
+  `format_size`). `reviewers` remains a pure in-memory library with no filesystem
+  access and is unchanged; filesystem metadata and scanning stay in `dirrs`.
 
 Current features:
 
@@ -393,7 +397,7 @@ Current features:
 | `release/` | `xfetch dev release` | Release preflight, version checks and changelog notes | [release](../features/release.md) |
 | `summary/` | `xfetch dev summary` | Project, tool and optional line-count overview | [summary](../features/summary.md) |
 | `check/` | `xfetch dev check` | Detect and run formatters, linters and tests | [check](../features/check.md) |
-| `tree/` | `xfetch dev tree` | Directory tree with Unicode or ASCII connectors | [tree](../features/tree.md) |
+| `tree/` | `xfetch dev tree` | Directory tree with Unicode/ASCII connectors, filters, sizes, details, icons and JSON/JSONL | [tree](../features/tree.md) |
 
 ## The `review` feature
 

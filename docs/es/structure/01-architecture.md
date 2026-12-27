@@ -36,9 +36,14 @@ local puede apuntar temporalmente a un checkout del workspace cuya ruta depende
 del layout. Cuando la capa se configura con el hook
 `post_render`, `layer.rs` agrega el resumen de `review lines` (`code: N` y
 `comments: N`) a la salida renderizada con la misma primitiva
-`reviewers::count`. El escaneo de árboles de directorios, su modelo propio y el
-renderizado de texto vienen del crate externo `dirrs` (`scan`, `Tree`, `Entry`,
-`render_text`). El estado de git vive en la capa `git` independiente publicada
+`reviewers::count`. El escaneo de árboles de directorios, las visitas en
+streaming, el modelo del árbol, los metadatos/estadísticas y el renderizado de
+texto base vienen del crate externo `dirrs` (`scan`, `visit`, `Tree`, `Entry`,
+`render_text_with`, `format_size`); el slice `tree` posee el parseo CLI y el
+renderizado de texto (incluido `--details`), JSON y JSONL. `reviewers` sigue
+siendo una librería pura en memoria sin acceso al sistema de archivos y no
+cambia. El estado de git vive en la capa `git`
+independiente publicada
 desde `xfetch-layers/git`; usá `xfetch git ...` para los comandos de repositorio.
 
 ## Por qué este modelo

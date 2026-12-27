@@ -206,29 +206,95 @@ command includes its stderr in the report.
 
 **Purpose:** display a directory tree for the current project or a given path.
 
-**Inputs:** optional directory path (default: layer request `cwd`), `--limit`
-(default 500, max 1000), `--hidden`/`-a`, `--dirs-only`/`-d`, `--size`,
-`--metadata`, `--stats`, `--glyphs`/`--no-glyphs`/`--ascii`, `--json`.
+**Inputs:** optional directory path (default: layer request `cwd`),
+`--all`/`--unlimited`, `--limit` (default 500, max 1000), `--max-files`,
+`--max-depth` (default internal 64), `--hidden`/`-a`, `--dirs-only`/`-d`,
+`--no-ignore`, `--follow-symlinks`, `--size`, `--metadata`, `--stats`,
+`--details`/`-l`/`--info`, `--ext`/`--extension`, `--exclude-ext`, `--include`,
+`--exclude`, `--min-size`, `--max-size`, `--sort name|size|modified`,
+`--dirs-first`, `--root-label`, `--no-root`, `--size-format human|bytes`,
+`--icons`, `--glyphs`/`--no-glyphs`/`--ascii`, and `--json` or `--jsonl`
+(alias `--ndjson`; `--json` and `--jsonl` are mutually exclusive). Value
+options also accept `--flag=value`.
 
-**Outputs:** a text tree with Unicode or ASCII connectors, optional file and
-recursive directory sizes, metadata/stats blocks and errors, or a JSON object
-with `path`, `entries`, `truncated`, `tree`, `errors` and optional `metadata`
-and `stats`.
+**Outputs:** a text tree with Unicode or ASCII connectors, optional icons,
+custom or hidden root line, file and recursive directory sizes (human or raw
+bytes), optional inline `--details` suffix (`kind, size, modified-UTC, rw|ro`),
+metadata/stats blocks and errors; a JSON object with `path`, `entries`,
+`truncated`, `truncated_by`, `tree`, `errors` and optional `metadata` and
+`stats`; or JSONL lines with one `"record":"entry"` object per entry (`name`,
+`path`, `kind`, `depth` and optional `size`, `metadata`, `target`, `glyph` and
+`language`) followed by a `"record":"summary"` object (`path`, `entries`,
+`truncated`, `truncated_by`, `errors` and optional `stats` and root `metadata`).
+JSON entries include `size`, `metadata` and `target` when applicable, and
+`glyph` plus optional `language` when icons are enabled. JSONL entry lines carry
+the same optional fields plus `depth`.
 
 **Guarantees:**
-- The whole path is traversed recursively with no depth flag, bounded by
-  `--limit` and the internal safety depth; entries are sorted by name.
-- Hidden entries are skipped unless `--hidden`; heavy project directories are
-  always skipped; symbolic links are shown without being followed.
-- Scanning, metadata, stats, tree model and text rendering are delegated to the
-  external `dirrs` crate (`scan`, `Tree`, `Entry`, `Metadata`, `Stats`,
-  `render_text`); metadata and stats are returned as data by the library.
-- Non-fatal traversal errors from `dirrs::Tree::errors` are exposed in JSON
-  and in a text `errors:` block.
-- Read-only and offline; scans perform bounded reads only.
+- Default traversal is bounded by `--limit` (default 500, clamped to 1000),
+  optional `--max-files` (regular/followed files) and an internal safety depth
+  of 64; `--max-depth` counts entry depth with top-level entries at depth 1.
+  Entries are sorted by `name` (default), `size` (descending) or `modified`
+  (newest first), optionally grouping directories first.
+- `--all` includes hidden entries, disables the default heavy-directory skip
+  list and default entry/depth limits, enables Unicode connectors and icons,
+  and streams text output via `dirrs::visit` when none of `--json`, `--jsonl`
+  or `--size` is set (`--details` works in the streaming path); explicit
+  `--limit`/`--max-files`/`--max-depth` are still honored. `--json` and `--size`
+  use the full unlimited tree model.
+- `--details` (aliases `-l`, `--info`) appends an inline
+  `  (kind, size, modified-UTC, rw|ro)` suffix after any symlink target in text,
+  collects metadata for entries and the root so JSON/JSONL include `metadata`
+  objects, and does not print the trailing text `metadata:` block unless
+  `--metadata` is also set. It does not enable `--size`: with `--size`, inline
+  sizes use `Entry.size` (recursive directory totals and file sizes); otherwise
+  they use `Metadata.len` (platform metadata length for directories, file byte
+  size for files, symlink metadata when unfollowed). It works with and without
+  `--all`; `--all --details` without `--json`, `--jsonl` or `--size` still
+  streams text via `dirrs::visit`.
+- `--jsonl` (alias `--ndjson`) writes one compact JSON object per line: `entry`
+  records (with `path` relative to the root and top-level `depth` 1) followed by
+  one `summary` record. `--jsonl` is mutually exclusive with `--json` (usage
+  error, exit `2`). With `--all` and without `--size`, JSONL streams via
+  `dirrs::visit`; with `--size` (including `--all --size --jsonl`), it uses the
+  full `dirrs::scan` tree so recursive directory totals appear in entry `size`;
+  without `--all`, it streams unless `--size` is set. Filtering, sorting,
+  limits, symlink handling/cycles, skip directories, errors and exit codes are
+  shared with the normal tree path, and `--all` still disables default limits
+  and skip directories.
+- `--root-label`, `--no-root`, `--size-format` and connector style affect text
+  output only; JSON/JSONL sizes and metadata lengths are raw bytes and values
+  are structured (`kind`, timestamps). `--no-glyphs`/`--ascii` disables icons,
+  so JSON/JSONL include `glyph`/`language` only when icons are enabled.
+- Hidden entries are skipped unless `--hidden` or `--all`; the heavy project
+  directory skip list is applied unless `--no-ignore` or `--all`.
+- Symbolic links are shown as `name -> target` without being followed by
+  default; `--follow-symlinks` classifies links by target and reports directory
+  cycles in `errors`.
+- Extension filters are case-insensitive with an optional leading dot;
+  `--include` matches non-directory names (`*`, `?`) and `--exclude` prunes
+  matching directories; size filters apply to regular/followed files with byte
+  or binary K/M/G/T suffixes.
+- Scanning, streaming visits, metadata, stats, tree model and base text
+  rendering are delegated to the external `dirrs` crate (`scan`, `visit`,
+  `Tree`, `Entry`, `Metadata`, `Stats`, `render_text_with`, `format_size`); the
+  layer owns CLI parsing, path resolution, filter/option mapping, icon lookup
+  through the project language helper, streaming/icon/details text presentation
+  and JSON/JSONL rendering. `reviewers` remains a pure in-memory text library
+  with no filesystem access and is unchanged; filesystem metadata and scanning
+  stay in `dirrs`.
+- After the tree and optional truncation marker, `--stats`, `--metadata` and
+  `errors:` blocks are appended in that order; the streaming path collects
+  metadata lines and summary stats/errors for the same blocks.
+- Non-fatal traversal errors from `dirrs` scanning/streaming are exposed in JSON
+  (including `truncated_by` reasons `entries`, `files`, `depth` or `null`) and
+  in a text `errors:` block.
+- Read-only and offline; scans perform filesystem reads only.
 
-**Failure modes:** missing or non-directory paths, unreadable roots, invalid
-`--limit` and unknown flags exit `2`.
+**Failure modes:** missing, non-directory or unreadable roots, unknown flags,
+missing values, invalid `--limit`/`--max-files`/`--max-depth`/`--sort`/
+`--size-format`/size values, `--min-size` greater than `--max-size`, combining
+`--json` with `--jsonl`, and two paths exit `2`.
 
 ## Boundaries
 

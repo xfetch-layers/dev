@@ -1,5 +1,6 @@
 mod help;
 use help::help;
+use std::path::Path;
 use crate::features::FeatureResult;
 use crate::features::util::project_root;
 use crate::features::to_json;
@@ -18,6 +19,11 @@ use stats::{Stat, collect};
 
 const DEFAULT_LIMIT: usize = 20;
 const MAX_LANGUAGES: usize = 64;
+
+pub(crate) fn icon_for_path(path: &Path) -> Option<(char, &'static str)> {
+    let language = classify::language_for(path)?;
+    Some((language.glyph(), language.key()))
+}
 
 struct Options {
     json: bool,

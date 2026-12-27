@@ -38,8 +38,10 @@ dev/                                  -> raíz del repositorio: una capa instala
 - **Los validadores y helpers puros viven en un crate externo.** `reviewers`
   usa solo `std`, sin IO ni dependencias externas, y no depende de la capa
   (validadores de formato, higiene de archivos, claves dotenv y otros helpers
-  puros). El escaneo y renderizado de árboles de directorios viven en el crate
-  externo `dirrs`. Producción y las releases usan las versiones de crates.io
+  puros), y no tiene acceso al sistema de archivos. El escaneo, las visitas en
+  streaming y el renderizado base de árboles de directorios viven en el crate
+  externo `dirrs`; la capa posee el parseo CLI y el renderizado de texto, JSON y
+  JSONL. Producción y las releases usan las versiones de crates.io
   `reviewers = "0.1.3"` y `dirrs = "0.1.1"`; el desarrollo local puede apuntar
   temporalmente a checkouts del workspace cuyas rutas dependen del layout.
   Ambos crates viven en sus propios repositorios y se publican de forma

@@ -102,13 +102,15 @@ parchearlo temporalmente a un checkout del workspace cuya ruta depende del
 layout. Actualizá la dependencia cuando haga falta una versión más nueva del
 crate.
 
-El escaneo de árboles de directorios, los modelos de árbol y el renderizado de
-texto viven en la librería hermana `dirrs`
-([rscluster/dirrs](https://github.com/rscluster/dirrs)), también publicada de
-forma independiente en crates.io. Producción y las releases usan
-`dirrs = "0.1.1"` desde crates.io; el desarrollo local puede parchearlo
-temporalmente a un checkout del workspace. Actualizá su versión cuando se
-publique una release nueva.
+El escaneo de árboles de directorios, las visitas en streaming, los modelos de
+árbol y el renderizado de texto base viven en la librería hermana `dirrs`; la
+capa posee el parseo CLI y el renderizado de texto, JSON y JSONL, y `reviewers`
+sigue siendo una librería pura en memoria sin acceso al sistema de archivos.
+`dirrs` está publicada de forma independiente en
+[rscluster/dirrs](https://github.com/rscluster/dirrs) y en crates.io. Producción
+y las releases usan `dirrs = "0.1.1"` desde crates.io; el desarrollo local puede
+parchearlo temporalmente a un checkout del workspace. Actualizá su versión
+cuando se publique una release nueva.
 
 ## Documentos relacionados
 

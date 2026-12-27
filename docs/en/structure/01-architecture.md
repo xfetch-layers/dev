@@ -35,9 +35,13 @@ production and released builds; local development may temporarily point at a
 workspace checkout whose path depends on the workspace layout. When the
 layer is configured with the `post_render` hook, `layer.rs` appends the
 `review lines` summary (`code: N` and `comments: N`) to the rendered output
-using the same `reviewers::count` primitive. Directory tree scanning, its
-owned tree model and text rendering come from the external `dirrs` crate
-(`scan`, `Tree`, `Entry`, `render_text`). Git state lives in the separate `git`
+using the same `reviewers::count` primitive. Directory tree scanning, streaming
+visits, the tree model, metadata/stats and base text rendering come from the
+external `dirrs` crate (`scan`, `visit`, `Tree`, `Entry`, `render_text_with`,
+`format_size`); the `tree` slice owns CLI parsing and text (including
+`--details`), JSON and JSONL rendering. `reviewers` remains a pure in-memory
+library with no filesystem access and is unchanged. Git state lives in the
+separate `git`
 layer published from `xfetch-layers/git`; use `xfetch git ...` for repository
 commands.
 
