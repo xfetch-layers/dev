@@ -3,24 +3,24 @@
   "kind": "layer",
   "artifacts": {
     "aarch64-apple-darwin": {
-      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-aarch64-apple-darwin",
-      "sha256": "106a18449f8e134aa3b11d5fb5edf6dcf27fa9ca3ff38f019b0dced9f1a1c647"
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.1/xfetch-layer-dev-aarch64-apple-darwin",
+      "sha256": "018b419b790fdf383d49fadedd652aa8c2af07bf39bb2bd86b20823880ce17c0"
     },
     "aarch64-unknown-linux-gnu": {
-      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-aarch64-unknown-linux-gnu",
-      "sha256": "7f23f435fd1d5440f46154143f6c42469c52f3c559539cd86cbd632449efc018"
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.1/xfetch-layer-dev-aarch64-unknown-linux-gnu",
+      "sha256": "0b90e26274a9a6daa0e0a6026dd33fa30cd9a086fa679b9682f2674e521a61f8"
     },
     "x86_64-apple-darwin": {
-      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-x86_64-apple-darwin",
-      "sha256": "de81d573aeb57d00dad33af747f8473e977d0a9752a5bcd79aa504f085c27a7d"
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.1/xfetch-layer-dev-x86_64-apple-darwin",
+      "sha256": "daf085e081625079063460f21b1b9ef3d298363ce1832a83a79caf223d31f8a7"
     },
     "x86_64-pc-windows-msvc": {
-      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-x86_64-pc-windows-msvc",
-      "sha256": "95eacc11a1f324f1862b5afe7eed877117979cbf1bb776390196fabc1f618a01"
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.1/xfetch-layer-dev-x86_64-pc-windows-msvc",
+      "sha256": "38e644368121f6b2ec83fa78ded91df8cfdd277e2c197f8c419db6d820448545"
     },
     "x86_64-unknown-linux-gnu": {
-      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.0/xfetch-layer-dev-x86_64-unknown-linux-gnu",
-      "sha256": "bc413118207dd445b986b16b02716e1734305deab17129d5587c7598cf969922"
+      "url": "https://github.com/xfetch-layers/dev/releases/download/v0.1.1/xfetch-layer-dev-x86_64-unknown-linux-gnu",
+      "sha256": "9dd92b3158475410138d8cbf762d7b9180a898f6f4d28844c45f8e9eff648a3c"
     }
   }
 }
