@@ -213,32 +213,105 @@ comando fallido incluye su stderr en el informe.
 ruta indicada.
 
 **Entradas:** ruta de directorio opcional (por defecto: `cwd` del
-`LayerRequest`), `--limit` (por defecto 500, máximo 1000), `--hidden`/`-a`,
-`--dirs-only`/`-d`, `--size`, `--metadata`, `--stats`,
-`--glyphs`/`--no-glyphs`/`--ascii`, `--json`.
+`LayerRequest`), `--all`/`--unlimited`, `--limit` (por defecto 500, máximo
+1000), `--max-files`, `--max-depth` (por defecto 64 interno), `--hidden`/`-a`,
+`--dirs-only`/`-d`, `--no-ignore`, `--follow-symlinks`, `--size`, `--metadata`,
+`--stats`, `--details`/`-l`/`--info`, `--ext`/`--extension`, `--exclude-ext`,
+`--include`, `--exclude`, `--min-size`, `--max-size`, `--sort
+name|size|modified`, `--dirs-first`, `--root-label`, `--no-root`,
+`--size-format human|bytes`, `--icons`, `--glyphs`/`--no-glyphs`/`--ascii`, y
+`--json` o `--jsonl` (alias `--ndjson`; `--json` y `--jsonl` son mutuamente
+excluyentes). Las opciones con valor también aceptan `--flag=valor`.
 
-**Salidas:** árbol de texto con conectores Unicode o ASCII, tamaños opcionales
-de archivo y de directorio recursivos, bloques de metadatos/estadísticas y
-errores, u objeto JSON con `path`, `entries`, `truncated`, `tree`, `errors` y
-`metadata`/`stats` opcionales.
+**Salidas:** árbol de texto con conectores Unicode o ASCII, iconos opcionales,
+línea de raíz personalizada u omitida, tamaños de archivo y de directorio
+recursivos (humanos o bytes crudos), sufijo opcional en línea de `--details`
+(`kind, size, modified-UTC, rw|ro`), bloques de metadatos/estadísticas y
+errores; un objeto JSON con `path`, `entries`, `truncated`, `truncated_by`,
+`tree`, `errors` y `metadata`/`stats` opcionales; o líneas JSONL con un objeto
+`"record":"entry"` por entrada (`name`, `path`, `kind`, `depth` y `size`,
+`metadata`, `target`, `glyph` y `language` opcionales) seguidas de un objeto
+`"record":"summary"` (`path`, `entries`, `truncated`, `truncated_by`, `errors`
+y `stats` y `metadata` de raíz opcionales). Las entradas JSON incluyen `size`,
+`metadata` y `target` cuando corresponde, y `glyph` más `language` opcional
+cuando los iconos están activos. Las líneas de entrada JSONL llevan los mismos
+campos opcionales más `depth`.
 
 **Garantías:**
-- Toda la ruta se recorre recursivamente sin flag de profundidad, acotada por
-  `--limit` y el límite interno de seguridad; las entradas se ordenan por
-  nombre.
-- Las entradas ocultas se omiten salvo con `--hidden`; los directorios pesados
-  del proyecto se omiten siempre; los enlaces simbólicos se muestran sin
-  seguirse.
-- El escaneo, los metadatos, las estadísticas, el modelo del árbol y el
-  renderizado de texto se delegan al crate externo `dirrs` (`scan`, `Tree`,
-  `Entry`, `Metadata`, `Stats`, `render_text`); los metadatos y estadísticas
-  se devuelven como datos desde la librería.
-- Los errores no fatales de recorrido de `dirrs::Tree::errors` se exponen en
-  JSON y en un bloque de texto `errors:`.
-- Solo lectura y offline; los escaneos realizan únicamente lecturas acotadas.
+- El recorrido por defecto está acotado por `--limit` (por defecto 500, limitado
+  a 1000), `--max-files` opcional (archivos regulares/seguidos) y un límite
+  interno de seguridad de 64; `--max-depth` cuenta la profundidad de las
+  entradas con las de nivel superior en profundidad 1. Las entradas se ordenan
+  por `name` (por defecto), `size` (descendente) o `modified` (más recientes
+  primero), con opción de agrupar directorios primero.
+- `--all` incluye entradas ocultas, desactiva la lista por defecto de
+  directorios pesados y los límites por defecto de entradas/profundidad, activa
+  conectores Unicode e iconos, y emite la salida de texto en streaming mediante
+  `dirrs::visit` cuando no se indica `--json`, `--jsonl` ni `--size`
+  (`--details` funciona en la ruta de streaming); un
+  `--limit`/`--max-files`/`--max-depth` explícito se sigue respetando. `--json` y
+  `--size` usan el modelo de árbol completo ilimitado.
+- `--details` (alias `-l`, `--info`) agrega un sufijo en línea
+  `  (kind, size, modified-UTC, rw|ro)` después de cualquier destino de enlace
+  en texto, recolecta metadatos de entradas y raíz para que JSON/JSONL incluyan
+  objetos `metadata`, y no imprime el bloque de texto `metadata:` salvo que
+  también se indique `--metadata`. No activa `--size`: con `--size`, los tamaños
+  en línea usan `Entry.size` (totales recursivos de directorios y tamaños de
+  archivo); si no, usan `Metadata.len` (longitud de metadatos de la plataforma
+  para directorios, tamaño en bytes para archivos, metadatos del enlace cuando no
+  se sigue). Funciona con y sin `--all`; `--all --details` sin `--json`, `--jsonl`
+  ni `--size` sigue emitiendo texto en streaming mediante `dirrs::visit`.
+- `--jsonl` (alias `--ndjson`) escribe un objeto JSON compacto por línea:
+  registros `entry` (con `path` relativa a la raíz y `depth` `1` en el nivel
+  superior) seguidos de un registro `summary`. `--jsonl` es mutuamente excluyente
+  con `--json` (error de uso, salida `2`). Con `--all` y sin `--size`, JSONL emite
+  en streaming mediante `dirrs::visit`; con `--size` (incluido `--all --size
+  --jsonl`), usa el árbol completo de `dirrs::scan` para que los totales
+  recursivos de directorios aparezcan en el `size` de la entrada; sin `--all`,
+  emite en streaming salvo que se indique `--size`. Filtrado, orden, límites,
+  manejo/ciclos de enlaces, directorios omitidos, errores y códigos de salida se
+  comparten con la ruta normal de tree, y `--all` sigue desactivando los límites
+  y las omisiones por defecto.
+- `--root-label`, `--no-root`, `--size-format` y el estilo de conectores afectan
+  solo a la salida de texto; los tamaños y longitudes de metadatos JSON/JSONL son
+  bytes crudos y los valores son estructurados (`kind`, timestamps).
+  `--no-glyphs`/`--ascii` desactiva los iconos, así que JSON/JSONL incluyen
+  `glyph`/`language` solo cuando los iconos están activos.
+- Las entradas ocultas se omiten salvo con `--hidden` o `--all`; la lista de
+  directorios pesados se aplica salvo con `--no-ignore` o `--all`.
+- Los enlaces simbólicos se muestran como `name -> target` sin seguirse por
+  defecto; `--follow-symlinks` clasifica los enlaces por destino e informa
+  ciclos de directorios en `errors`.
+- Los filtros de extensión no distinguen mayúsculas/minúsculas y aceptan punto
+  inicial opcional; `--include` coincide con nombres que no son directorios
+  (`*`, `?`) y `--exclude` poda directorios coincidentes; los filtros de tamaño
+  se aplican a archivos regulares/seguidos con sufijos de bytes o binarios
+  K/M/G/T.
+- El escaneo, las visitas en streaming, los metadatos, las estadísticas, el
+  modelo del árbol y el renderizado de texto base se delegan al crate externo
+  `dirrs` (`scan`, `visit`, `Tree`, `Entry`, `Metadata`, `Stats`,
+  `render_text_with`, `format_size`); la capa posee el parseo CLI, la resolución
+  de rutas, el mapeo de filtros/opciones, la búsqueda de iconos mediante el
+  helper de lenguajes del proyecto, la presentación de texto en
+  streaming/con iconos/con detalles y el renderizado JSON/JSONL. `reviewers`
+  sigue siendo una librería de texto pura en memoria sin acceso al sistema de
+  archivos y no cambia; los metadatos del sistema de archivos y el escaneo
+  quedan en `dirrs`.
+- Después del árbol y del marcador de truncado opcional, los bloques `--stats`,
+  `--metadata` y `errors:` se agregan en ese orden; la ruta de streaming
+  recolecta líneas de metadatos y estadísticas/errores resumidos para los mismos
+  bloques.
+- Los errores no fatales de recorrido del escaneo/streaming de `dirrs` se exponen
+  en JSON (incluidos los motivos de `truncated_by`: `entries`, `files`, `depth` o
+  `null`) y en un bloque de texto `errors:`.
+- Solo lectura y offline; los escaneos realizan únicamente lecturas del sistema
+  de archivos.
 
-**Modos de fallo:** rutas ausentes o que no son directorio, raíces ilegibles,
-`--limit` inválido y flags desconocidos salen con `2`.
+**Modos de fallo:** raíces ausentes, que no son directorio o ilegibles, flags
+desconocidos, valores faltantes, valores inválidos de
+`--limit`/`--max-files`/`--max-depth`/`--sort`/`--size-format`/tamaño,
+`--min-size` mayor que `--max-size`, combinar `--json` con `--jsonl` y dos rutas
+salen con `2`.
 
 ## Límites
 

@@ -330,7 +330,8 @@ fn help_text_matches_implemented_contracts() {
     assert!(tree.contains("--stats"));
     assert!(tree.contains("--ascii"));
     assert!(tree.contains("--json"));
-    assert!(!tree.contains("depth"));
+    assert!(tree.contains("--all"));
+    assert!(tree.contains("--max-depth"));
 }
 
 #[test]

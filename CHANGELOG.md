@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Added
+
+- `tree --all` (alias `--unlimited`) displays the full tree with hidden
+  entries, no default heavy-directory skipping, no default entry/depth limits,
+  Unicode connectors and language/file icons; text mode streams entries through
+  `dirrs::visit`, while `--json` and `--size` use the complete tree model
+  (`--jsonl` also streams unless `--size` is set).
+- `tree` limits and traversal options: `--max-files N`, `--max-depth N`,
+  `--follow-symlinks` with cycle reporting, and `--no-ignore` to disable the
+  default heavy-directory skip list. Explicit limits are honored with `--all`.
+- `tree` filters and ordering: `--ext`/`--extension`, `--exclude-ext`,
+  `--include`, `--exclude`, `--min-size`, `--max-size`, `--sort
+  name|size|modified` (with `mtime` alias) and `--dirs-first`.
+- `tree` display options: `--root-label`, `--no-root`, `--size-format
+  human|bytes`, `--icons`, and `--glyphs`/`--no-glyphs`/`--ascii`; value flags
+  also accept `--option=value`.
+- JSON output from `tree` now includes `truncated_by`, and adds `glyph` and
+  optional `language` fields when icons are enabled.
+- `tree --details` (aliases `-l`, `--info`) shows inline kind, size,
+  modified-UTC date and `rw`/`ro` per entry and collects metadata for JSON/JSONL
+  without printing the trailing text metadata block unless `--metadata` is also
+  given; it does not enable `--size`, and `--all --details` still streams text
+  when neither `--json`, `--jsonl` nor `--size` is set.
+- `tree --jsonl` (alias `--ndjson`) emits one compact JSON object per line with
+  `entry` records followed by a `summary` record, streams through `dirrs::visit`
+  unless `--size` requires the full `dirrs::scan` tree, and is mutually
+  exclusive with `--json` (usage error, exit `2`).
+
 ### Fixed
 
 - `tools versions` and `tools toolchain` treat tools whose version command

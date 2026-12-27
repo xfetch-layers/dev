@@ -87,8 +87,11 @@ multi-repo puede parchearlo temporalmente a un checkout del workspace, con una
 ruta que depende del layout del workspace. La capa no vende ni publica el
 crate.
 
-El escaneo y renderizado de árboles de directorios viven en el crate hermano
+El escaneo, las visitas en streaming y el renderizado base de árboles de
+directorios viven en el crate hermano
 [`dirrs`](https://github.com/rscluster/dirrs), publicado en crates.io con su
 propio ciclo de release. Producción y las releases usan `dirrs = "0.1.1"` desde
 crates.io; el desarrollo local puede parchearlo temporalmente a un checkout
-del workspace. La capa tampoco lo vende ni lo publica.
+del workspace. La capa posee el parseo CLI y el renderizado de texto, JSON y
+JSONL, y tampoco vende ni publica `dirrs`. `reviewers` sigue siendo una librería
+pura en memoria sin acceso al sistema de archivos.

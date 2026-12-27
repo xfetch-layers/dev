@@ -382,10 +382,15 @@ Ejemplos de la división:
   ejecutables en PATH y marca duplicados. `check/` separa detección
   (`detect.rs`) de render (`render.rs`); `summary/` incluye opcionalmente totales
   de líneas con `--lines`.
-- `tree/` posee el parseo CLI (`options.rs`), la ayuda y la presentación
-  JSON/texto de `xfetch dev tree`; el escaneo de directorios, los metadatos,
-  las estadísticas, el modelo propio del árbol y el renderizado de texto se
-  delegan al crate externo `dirrs`.
+- `tree/` posee el parseo CLI (`options.rs`), la ayuda, el mapeo de opciones de
+  filtro/orden, la presentación de texto en streaming/con iconos/con detalles,
+  el renderizado JSON y JSONL y la búsqueda de iconos de lenguajes del proyecto
+  para `xfetch dev tree`; el escaneo de directorios, las visitas en streaming,
+  los metadatos, las estadísticas, el modelo del árbol y el renderizado de texto
+  base se delegan al crate externo `dirrs` (`scan`, `visit`, `render_text_with`,
+  `format_size`). `reviewers` sigue siendo una librería pura en memoria sin
+  acceso al sistema de archivos y no cambia; los metadatos del sistema de
+  archivos y el escaneo quedan en `dirrs`.
 
 Features actuales:
 
@@ -397,7 +402,7 @@ Features actuales:
 | `release/` | `xfetch dev release` | Preflight de release, checks de versión y notas de changelog | [release](../features/release.md) |
 | `summary/` | `xfetch dev summary` | Resumen de proyecto, herramientas y líneas opcionales | [summary](../features/summary.md) |
 | `check/` | `xfetch dev check` | Detectar y ejecutar formatters, linters y tests | [check](../features/check.md) |
-| `tree/` | `xfetch dev tree` | Árbol de directorios con conectores Unicode o ASCII | [tree](../features/tree.md) |
+| `tree/` | `xfetch dev tree` | Árbol de directorios con conectores Unicode/ASCII, filtros, tamaños, detalles, iconos y JSON/JSONL | [tree](../features/tree.md) |
 
 ## La feature `review`
 

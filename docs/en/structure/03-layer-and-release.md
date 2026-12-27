@@ -85,8 +85,10 @@ builds use `reviewers = "0.1.3"` from crates.io; local multi-repo development
 may temporarily patch it to a workspace checkout, with a path that depends on
 your workspace layout. The layer does not vendor or publish the crate.
 
-Directory tree scanning and rendering live in the sibling
-[`dirrs`](https://github.com/rscluster/dirrs) crate, published on crates.io
-with its own release cycle. Production and released builds use
+Directory tree scanning, streaming visits and base rendering live in the
+sibling [`dirrs`](https://github.com/rscluster/dirrs) crate, published on
+crates.io with its own release cycle. Production and released builds use
 `dirrs = "0.1.1"` from crates.io; local development may temporarily patch it to
-a workspace checkout. The layer does not vendor or publish it either.
+a workspace checkout. The layer owns CLI parsing and text/JSON/JSONL rendering,
+and does not vendor or publish `dirrs` either. `reviewers` remains a pure
+in-memory library with no filesystem access.

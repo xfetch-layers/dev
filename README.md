@@ -39,7 +39,7 @@ xfetch dev release notes
 | `xfetch dev release [check\|semver\|notes]` | [release](docs/en/features/release.md) | Release preflight, version checks and changelog notes |
 | `xfetch dev summary [--lines] [--json]` | [summary](docs/en/features/summary.md) | Project, tool and optional line-count overview in one call |
 | `xfetch dev check [--run]` | [check](docs/en/features/check.md) | Detect and run formatters, linters and tests |
-| `xfetch dev tree [path] [--json]` | [tree](docs/en/features/tree.md) | Display a directory tree with Unicode or ASCII connectors |
+| `xfetch dev tree [path] [options]` | [tree](docs/en/features/tree.md) | Directory tree with Unicode/ASCII connectors, filters, sizes, details, icons, unlimited mode and JSON/JSONL |
 
 Enable the `post_render` hook to append the `review lines` summary
 (`code: N` and `comments: N`) to every fetch:

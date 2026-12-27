@@ -76,7 +76,7 @@ xfetch dev summary [--lines] [--json]
 
 xfetch dev check [--list|--run] [--json]
 
-xfetch dev tree [path] [--limit N] [--hidden] [--dirs-only] [--size] [--metadata] [--stats] [--glyphs|--no-glyphs|--ascii] [--json]
+xfetch dev tree [path] [--all] [--limit N] [--max-files N] [--max-depth N] [--hidden] [--dirs-only] [--no-ignore] [--size] [--metadata] [--stats] [--details] [--ext LIST] [--exclude-ext LIST] [--include GLOB] [--exclude GLOB] [--min-size SIZE] [--max-size SIZE] [--sort name|size|modified] [--dirs-first] [--follow-symlinks] [--root-label LABEL] [--no-root] [--size-format human|bytes] [--icons] [--glyphs|--no-glyphs|--ascii] [--json|--jsonl]
 ```
 
 ## project
@@ -559,19 +559,65 @@ xfetch dev tree
 xfetch dev tree src
 xfetch dev tree . --limit 200 --size --metadata --stats --json
 xfetch dev tree docs --hidden --dirs-only --ascii
+xfetch dev tree --all --json
+xfetch dev tree src --details
+xfetch dev tree --all --jsonl
+xfetch dev tree . --size --jsonl
+xfetch dev tree --ext rs,md --exclude target --sort size --dirs-first
+xfetch dev tree --max-depth 2 --follow-symlinks --no-ignore
 ```
 
 Draws the directory tree for the current project or the given path using the
-external `dirrs` crate. There is no depth flag: the path is traversed
-recursively up to `--limit` entries (default 500, max 1000) and an internal
-safety depth. Hidden entries are skipped unless `--hidden`/`-a` is passed,
-`--dirs-only`/`-d` lists directories only, `--size` adds file and recursive
-directory sizes, `--metadata` returns portable metadata and `--stats` adds
-file/directory/symlink/byte totals. The heavy project directories (`.git`,
-`target`, `node_modules`, ...) are always skipped; symlinks are shown without
-being followed, and non-fatal traversal errors are exposed in `errors`.
+external `dirrs` crate. By default traversal is bounded by `--limit` (default
+500, maximum 1000) and an internal safety depth of 64; `--max-files` caps
+regular/followed files and `--max-depth` sets the entry depth limit (top-level
+entries are depth 1).
 
-See [tree](features/tree.md) for the complete option and JSON contracts.
+`--all`/`--unlimited` includes hidden entries, disables the default
+heavy-directory skip list and default entry/depth limits, enables Unicode
+connectors and Nerd Font icons (folder, link, language and generic file
+glyphs), and streams text entries through `dirrs::visit` unless `--json`,
+`--jsonl` or `--size` is used; `--details` still works in that streaming path.
+Explicit `--limit`, `--max-files` and `--max-depth` are still honored; `--json`
+and `--size` use the full tree model, while `--jsonl` streams unless `--size` is
+set.
+
+`--hidden`/`-a` includes hidden entries and `--dirs-only`/`-d` lists directories
+only. `--no-ignore` disables the heavy project directory skips (`.git`,
+`target`, `node_modules`, ...); they are skipped by default. Symlinks are shown
+as `name -> target` without being followed unless `--follow-symlinks` is given,
+which classifies links by target and reports cycles in `errors`. Filters
+accept case-insensitive `--ext`/`--extension` and `--exclude-ext` lists,
+`*`/`?` name globs with `--include` (non-directories only) and `--exclude`
+(which prunes matching directories), and inclusive `--min-size`/`--max-size`
+bounds with byte or K/M/G/T binary suffixes. `--sort` selects `name` (default),
+`size` (descending; directories use platform metadata before recursive totals)
+or `modified` (newest first), and `--dirs-first` groups directories first.
+
+`--size` adds file and recursive directory sizes (`--size-format human|bytes`
+controls text; JSON always uses raw bytes), `--metadata` returns portable
+metadata, `--stats` adds file/directory/symlink/byte totals, `--root-label` and
+`--no-root` control the text root line, and `--icons` adds icons/JSON glyph and
+language fields (disabled by `--no-glyphs`/`--ascii`). `--details` (`-l`,
+`--info`) appends `(kind, size, modified-UTC, rw|ro)` after any symlink target
+in text output and collects metadata objects for JSON/JSONL, but does not print
+the trailing metadata block unless `--metadata` is also given and does not
+enable recursive sizes; with `--size` the inline size uses recursive directory
+totals, otherwise platform metadata lengths. Trailing blocks are shown in the
+order `truncated` marker, `stats`, `metadata`, `errors`. JSON includes
+`truncated_by` (`"entries"`, `"files"`, `"depth"` or `null`). `--jsonl`
+(`--ndjson`) prints one compact JSON object per line (an `entry` record per
+entry plus a final `summary` record) and is mutually exclusive with `--json`
+(exit `2`); it streams through `dirrs::visit` unless `--size` requires the full
+`dirrs::scan` tree, and shares filtering, limits, sorting, symlink handling,
+errors and exit codes with the normal tree path. JSON/JSONL report raw bytes
+and structured values; `--root-label`, `--no-root` and `--size-format` affect
+text only. Non-fatal traversal errors are exposed in `errors`; validation
+errors, two paths, invalid values, `--min-size` greater than `--max-size` and
+missing/non-directory/unreadable roots exit `2`. Value options accept
+`--flag value` or `--flag=value`.
+
+See [tree](features/tree.md) for the complete option and JSON/JSONL contracts.
 
 ## JSON output
 

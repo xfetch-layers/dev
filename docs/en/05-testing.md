@@ -35,6 +35,8 @@ python3 scripts/generate_catalog.py --check
 
 ## What is covered
 
+The crate currently contains 94 unit tests across its sibling `tests.rs` modules.
+
 - Layer-level progressive `--help` hierarchy, precedence, alias and help-text
   contracts across every feature and subcommand.
 - `review doc` JSON/Markdown validation, directory collection, `--all` format
@@ -52,8 +54,13 @@ python3 scripts/generate_catalog.py --check
   live and are tested in the `reviewers` crate; `project env` covers key
   diffing without value output.
 - `tree` command tests cover Unicode/ASCII rendering, hidden and directories-only
-  filters, limits, sizes, symlinks and argument errors; scanning and text
-  rendering themselves are tested in the `dirrs` crate.
+  filters, limits, sizes, metadata/stats, symlinks, argument errors, `--all`
+  streaming with icons and language detection, JSON `truncated_by` reasons,
+  extension/name/size filters, sorting, depth/file limits, root labels and size
+  formats, `--details` inline details and JSON metadata, `--jsonl` streaming,
+  `--jsonl` with `--size`, the `--json`/`--jsonl` conflict, and
+  `--follow-symlinks` cycle reporting; scanning and text rendering themselves are
+  tested in the `dirrs` crate.
 - `release semver` argument handling and shared semver parsing.
 - Catalog generation parity (`index.json` matches `xfetch-layer.json`) and JSON
   syntax.

@@ -78,7 +78,7 @@ xfetch dev summary [--lines] [--json]
 
 xfetch dev check [--list|--run] [--json]
 
-xfetch dev tree [ruta] [--limit N] [--hidden] [--dirs-only] [--size] [--metadata] [--stats] [--glyphs|--no-glyphs|--ascii] [--json]
+xfetch dev tree [ruta] [--all] [--limit N] [--max-files N] [--max-depth N] [--hidden] [--dirs-only] [--no-ignore] [--size] [--metadata] [--stats] [--details] [--ext LIST] [--exclude-ext LIST] [--include GLOB] [--exclude GLOB] [--min-size SIZE] [--max-size SIZE] [--sort name|size|modified] [--dirs-first] [--follow-symlinks] [--root-label LABEL] [--no-root] [--size-format human|bytes] [--icons] [--glyphs|--no-glyphs|--ascii] [--json|--jsonl]
 ```
 
 ## project
@@ -572,20 +572,70 @@ xfetch dev tree
 xfetch dev tree src
 xfetch dev tree . --limit 200 --size --metadata --stats --json
 xfetch dev tree docs --hidden --dirs-only --ascii
+xfetch dev tree --all --json
+xfetch dev tree src --details
+xfetch dev tree --all --jsonl
+xfetch dev tree . --size --jsonl
+xfetch dev tree --ext rs,md --exclude target --sort size --dirs-first
+xfetch dev tree --max-depth 2 --follow-symlinks --no-ignore
 ```
 
 Dibuja el árbol de directorios del proyecto actual o de la ruta indicada usando
-el crate externo `dirrs`. No hay flag de profundidad: la ruta se recorre
-recursivamente hasta `--limit` entradas (por defecto 500, máximo 1000) y un
-límite interno de seguridad. Las entradas ocultas se omiten salvo que se pase
-`--hidden`/`-a`, `--dirs-only`/`-d` lista solo directorios, `--size` agrega
-tamaños de archivo y totales recursivos de directorios, `--metadata` devuelve
-metadatos portables y `--stats` agrega totales de archivos/directorios/enlaces/
-bytes. Los directorios pesados del proyecto (`.git`, `target`, `node_modules`,
-...) se omiten siempre; los enlaces simbólicos se muestran sin seguirse y los
-errores no fatales de recorrido se exponen en `errors`.
+el crate externo `dirrs`. Por defecto el recorrido está acotado por `--limit`
+(por defecto 500, máximo 1000) y un límite interno de seguridad de 64;
+`--max-files` limita archivos regulares/seguidos y `--max-depth` fija el límite
+de profundidad de entradas (las de nivel superior tienen profundidad 1).
 
-Ver [tree](features/tree.md) para los contratos completos de opciones y JSON.
+`--all`/`--unlimited` incluye entradas ocultas, desactiva la lista por defecto
+de directorios pesados y los límites por defecto de entradas/profundidad,
+activa conectores Unicode e iconos Nerd Font (glifos de carpeta, enlace, lenguaje
+y archivo genérico), y emite las entradas de texto en streaming mediante
+`dirrs::visit` salvo que se use `--json`, `--jsonl` o `--size`; `--details`
+sigue funcionando en esa ruta de streaming. Un `--limit`, `--max-files` o
+`--max-depth` explícito se sigue respetando; `--json` y `--size` usan el modelo
+de árbol completo, mientras que `--jsonl` emite en streaming salvo que se
+indique `--size`.
+
+`--hidden`/`-a` incluye entradas ocultas y `--dirs-only`/`-d` lista solo
+directorios. `--no-ignore` desactiva la omisión de directorios pesados del
+proyecto (`.git`, `target`, `node_modules`, ...), que se omiten por defecto. Los
+enlaces simbólicos se muestran como `name -> target` sin seguirse salvo que se
+pase `--follow-symlinks`, que los clasifica por destino e informa ciclos en
+`errors`. Los filtros aceptan listas `--ext`/`--extension` y `--exclude-ext` sin
+distinguir mayúsculas/minúsculas, globs de nombre `*`/`?` con `--include` (solo
+no directorios) y `--exclude` (que poda directorios coincidentes), y límites
+inclusivos `--min-size`/`--max-size` con sufijos binarios K/M/G/T o bytes.
+`--sort` elige `name` (por defecto), `size` (descendente; los directorios usan
+metadatos de plataforma antes de los totales recursivos) o `modified` (más
+recientes primero), y `--dirs-first` agrupa directorios primero.
+
+`--size` agrega tamaños de archivo y totales recursivos de directorios
+(`--size-format human|bytes` controla el texto; JSON siempre usa bytes crudos),
+`--metadata` devuelve metadatos portables, `--stats` agrega totales de
+archivos/directorios/enlaces/bytes, `--root-label` y `--no-root` controlan la
+línea de raíz del texto, y `--icons` agrega iconos y campos `glyph`/`language`
+en JSON (se desactivan con `--no-glyphs`/`--ascii`). `--details` (`-l`,
+`--info`) agrega `(kind, size, modified-UTC, rw|ro)` después de cualquier
+destino de enlace en la salida de texto y recolecta objetos de metadatos para
+JSON/JSONL, pero no imprime el bloque de metadatos final salvo que también se
+indique `--metadata` y no activa tamaños recursivos; con `--size`, el tamaño en
+línea usa totales recursivos de directorios y, si no, longitudes de metadatos de
+la plataforma. Los bloques finales se muestran en el orden marcador de truncado,
+`stats`, `metadata`, `errors`. JSON incluye `truncated_by` (`"entries"`,
+`"files"`, `"depth"` o `null`). `--jsonl` (`--ndjson`) imprime un objeto JSON
+compacto por línea (un registro `entry` por entrada más un registro `summary`
+final) y es mutuamente excluyente con `--json` (salida `2`); emite en streaming
+mediante `dirrs::visit` salvo que `--size` requiera el árbol completo de
+`dirrs::scan`, y comparte filtrado, límites, orden, manejo de enlaces, errores y
+códigos de salida con la ruta normal de tree. JSON/JSONL informan bytes crudos y
+valores estructurados; `--root-label`, `--no-root` y `--size-format` afectan
+solo al texto. Los errores no fatales de recorrido se exponen en `errors`; los
+errores de validación, dos rutas, valores inválidos, `--min-size` mayor que
+`--max-size` y raíces ausentes/que no son directorio/ilegibles salen con `2`.
+Las opciones con valor aceptan `--flag valor` o `--flag=valor`.
+
+Ver [tree](features/tree.md) para los contratos completos de opciones y
+JSON/JSONL.
 
 ## Salida JSON
 

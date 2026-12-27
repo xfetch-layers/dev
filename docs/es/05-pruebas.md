@@ -36,6 +36,9 @@ python3 scripts/generate_catalog.py --check
 
 ## Qué se cubre
 
+El crate contiene actualmente 94 tests unitarios en sus módulos `tests.rs`
+hermanos.
+
 - Jerarquía gradual de `--help`, precedencia, alias y contratos del texto de
   ayuda en la capa, cada feature y cada subcomando.
 - Validación JSON/Markdown de `review doc`, recolección en directorios,
@@ -54,9 +57,14 @@ python3 scripts/generate_catalog.py --check
   archivos y claves dotenv viven y se prueban en el crate `reviewers`;
   `project env` cubre el diff de claves sin exponer valores.
 - Los tests del comando `tree` cubren renderizado Unicode/ASCII, filtros de
-  ocultos y solo directorios, límites, tamaños, enlaces simbólicos y errores de
-  argumentos; el escaneo y el renderizado de texto se prueban en el crate
-  `dirrs`.
+  ocultos y solo directorios, límites, tamaños, metadatos/estadísticas, enlaces
+  simbólicos, errores de argumentos, streaming de `--all` con iconos y detección
+  de lenguaje, motivos `truncated_by` en JSON, filtros de extensión/nombre/
+  tamaño, orden, límites de profundidad/archivos, etiquetas de raíz y formatos
+  de tamaño, detalles en línea y metadatos JSON de `--details`, streaming de
+  `--jsonl`, `--jsonl` con `--size`, el conflicto `--json`/`--jsonl`, y reporte
+  de ciclos con `--follow-symlinks`; el escaneo y el renderizado de texto se
+  prueban en el crate `dirrs`.
 - Manejo de argumentos de `release semver` y parsing compartido de semver.
 - Paridad de generación del catálogo (`index.json` coincide con
   `xfetch-layer.json`) y sintaxis JSON.
